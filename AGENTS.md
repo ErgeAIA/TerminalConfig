@@ -7,7 +7,7 @@
 IMPORTANT: TerminalConfig 是 PowerShell 终端配置的唯一真源仓库
 YOU MUST 会话开始先读 docs/.ai/ 三件套与 docs/handoff/ 最新一份
 YOU MUST 先复述现状与待确认项，再动手
-YOU MUST 改码前先读 Profile/ 下配置与 docs/.ai/decision-log.md
+YOU MUST 改码前先读 PowerShell/ 与 Bash/ 下配置与 docs/.ai/decision-log.md
 YOU MUST 每次会话更新 docs/.ai/project-progress.md
 YOU MUST 改 AGENTS.md 前先读、改后追加 docs/.ai/agents-changelog.md
 YOU MUST 改某领域代码前先读 docs/.ai/experience/<领域>/（存在时）
@@ -21,8 +21,9 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 
 | 工具 | 精确版本 | 锁定位置 |
 | ---- | -------- | -------- |
-| PowerShell | 7+ | Profile/Microsoft.PowerShell_profile.ps1 |
-| oh-my-posh | 未锁定 | 同上 |
+| PowerShell | 7+ | PowerShell/Microsoft.PowerShell_profile.ps1 |
+| Git Bash | 随 Git for Windows | Bash/.bashrc（入口）+ Bash/lib/*.sh（模块） |
+| oh-my-posh | 未锁定 | 同上（两侧同款主题 unicorn） |
 | zoxide | 未锁定 | 同上 |
 | PSFzf | 未锁定 | 同上 |
 | bat | 未锁定 | 同上 |
@@ -32,8 +33,9 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 
 | 场景 | 命令原文 | 来源 |
 | ---- | -------- | ---- |
-| 部署生效配置 | `Copy-Item Profile\Microsoft.PowerShell_profile.ps1, Profile\erge-tools.ps1, Profile\erge-cyberpunk.omp.json -Destination (Split-Path $PROFILE -Parent) -Force` | README.md |
-| 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\Profile\Microsoft.PowerShell_profile.ps1` | README.md |
+| 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`，及 `~/.bashrc` 符号链接 → `Bash/.bashrc`；运行态为软链接，项目即唯一权威源 |
+| 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1` | README.md |
+| 生成配置总览页 | `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` | 产物 `config-preview.html` |
 
 ## Conventions
 
@@ -46,13 +48,14 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | 改 docs/.ai 或 handoff 须同步 updated | 改完立刻把 frontmatter updated 改为当日 |
 | 改 AGENTS.md 须留一行变更记录 | 在 docs/.ai/agents-changelog.md 追加「旧值 → 处置 → 去处」，无记录视为静默丢失 |
 | 经验库按领域分目录 | 可复用经验落 docs/.ai/experience/<领域>/；正文可改写、历史靠 changelog.md，与 docs/.ai 其余三份的「只追加」不同 |
-| 生效配置位于 Profile/ | 改配置先改 Profile/ 下文件，勿直接改 $PROFILE 副本 |
+| 生效配置位于 PowerShell/ 与 Bash/ | 改配置先改这两处文件，勿直接改 $PROFILE / ~/.bashrc 副本（它们是指向仓库的软链接） |
 | 推送远程流程固定 | 本地 commit 并经 review 后直接 `git push`（origin=ErgeAIA/TerminalConfig，跟踪 main）；首次推送用 `git push -u origin main` |
 
 ## References
 
 见 README.md
-见 Profile/
+见 PowerShell/
+见 Bash/
 见 docs/.ai/agents-changelog.md
 见 docs/.ai/decision-log.md
 见 docs/.ai/debug-log.md

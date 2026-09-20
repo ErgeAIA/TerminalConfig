@@ -16,6 +16,13 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-003: 部署方式改为目录 junction 软连接，项目为唯一权威源
+
+- **日期**：2026-09-20
+- **背景**：live 系统 profile 目录（`C:\Users\GigaByte\Documents\PowerShell`）含项目缺失的本地专属内容（Modules/、Scripts/、powershell.config.json），且此前与项目三件套分叉（live=unicorn+绝对路径，项目=erge-cyberpunk+$PSScriptRoot 相对）；复制式部署会双源漂移
+- **决策**：先把 live 独有文件收编进项目 Profile/，再清空 live 目录、用目录 junction 把 live 链接回项目 Profile/，使项目成为唯一权威源、运行期经 junction 读取；项目 profile 主题改为 unicorn+$PSScriptRoot 相对引用（live 现运行 unicorn）
+- **验证**：live 已是 Junction→D:\Workspace\Code\TerminalConfig\Profile；经链接读取 profile/erge-tools/erge-cyberpunk.omp.json/Modules/Scripts/powershell.config.json 全部命中；新开 pwsh profile 正常加载、oh-my-posh 横幅渲染（相对引用经 junction 命中）
+
 ## DEC-001: TerminalConfig 作为终端配置唯一真源
 
 - **日期**：2026-09-20

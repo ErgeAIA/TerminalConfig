@@ -1,45 +1,51 @@
 # TerminalConfig
 
-终端配置（PowerShell）统一保存目录 —— 仓库即唯一真源。
+终端配置统一保存目录 —— 仓库即唯一真源，按终端分目录：`PowerShell/`、`Bash/`（WezTerm 待收编）。
 
-> 本仓库承接原 `PSScript` 项目，仅收编 PowerShell 相关配置；其余过期/不再维护的资料已归档至 `archive/`。
+> 本仓库承接原 `PSScript` 项目。运行态（`Documents\PowerShell`、`~/.bashrc`）均为指向本仓库的软链接，**改仓库即改生效配置**。
 
 ## 目录结构
 
 ```
 TerminalConfig/
-├── Profile/                         # 当前生效的 PowerShell 配置（真源）
-│   ├── Microsoft.PowerShell_profile.ps1   # 主配置文件
-│   ├── erge-tools.ps1                     # 工具函数（go/erge/sysmon/vram-watch 等，按需加载）
-│   ├── erge-cyberpunk.omp.json           # 自定义 oh-my-posh 主题（与 profile 同目录）
-│   └── themes/                           # 11 个备选/原味 oh-my-posh 主题备份
-├── archive/                         # 从 PSScript 归档的旧资料（保留可回查，不再维护）
-│   ├── Microsoft.PowerShell_profile.copy.ps1  # 重构前的旧版完整配置
-│   ├── color.txt                           # 旧版颜色配置（已被 Color Palette OKLCH 方案取代）
-│   ├── DevDoc/                             # PowerShell 官方文档与学习资料
-│   ├── docs/                               # 旧的最佳实践文档
-│   ├── temp/                               # 临时文件
-│   ├── start-llama-server.ps1             # 本地 LLM 启动脚本
-│   └── README.md / UPDATE_LOG.md / AGENTS.md / CLAUDE.md  # 旧项目说明文档
-└── README.md
+├── PowerShell/                      # PowerShell 配置（真源）
+│   ├── Microsoft.PowerShell_profile.ps1   # 主配置（入口）
+│   ├── erge-tools.ps1                     # 工具函数（go/erge/sysmon/vram-watch 等，懒加载）
+│   ├── erge-cyberpunk.omp.json            # 自定义 oh-my-posh 主题
+│   ├── powershell.config.json
+│   ├── themes/                            # 11 个备选/原味 oh-my-posh 主题
+│   └── Modules/  Scripts/                 # 收编自 live 的模块与脚本
+├── Bash/                            # Git Bash 配置（真源，模块化）
+│   ├── .bashrc                            # 入口：非交互守卫 + 解析仓库根 + 加载 lib
+│   └── lib/                               # 00-colors / 10-logo / 20-fortune /
+│                                          # 30-welcome / 40-aliases / 50-zoxide / 60-prompt
+├── tools/                           # 仓库工具（非终端配置）
+│   ├── Deploy.ps1                         # 一键建立 live 软链接（junction + 符号链接）
+│   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页
+├── docs/                            # 过程文档
+│   ├── .ai/                               # 进度 / 决策 / 调试 / 契约变更 / 经验库
+│   └── handoff/                           # 会话交接
+├── .vscode/settings.json            # 集成终端字体（Nerd Font）
+├── config-preview.html              # 生成产物（配置总览页）
+└── AGENTS.md  CHANGELOG.md  README.md
 ```
 
 ## 部署方式
 
-`Profile/` 下的三个核心文件通过 `$PSScriptRoot` 互相引用（主题与 erge-tools 都和 profile 同目录），因此**整目录复制**即可生效：
+运行 `tools/Deploy.ps1` 建立 live 软链接（幂等，可重复执行）：
 
 ```powershell
-# 1. 复制核心三件套到 PowerShell 配置目录（覆盖即可）
-$target = Split-Path $PROFILE -Parent   # 通常为 ~\Documents\PowerShell
-Copy-Item Profile\Microsoft.PowerShell_profile.ps1, Profile\erge-tools.ps1, Profile\erge-cyberpunk.omp.json -Destination $target -Force
-
-# 2. 备选主题按需复制到 $target\themes\
+pwsh -NoProfile -File tools\Deploy.ps1
 ```
 
-或者直接在现有 `$PROFILE` 里 dot-source 本仓库（此时三个文件仍需保持同目录）：
+它会：
+- 把 `C:\Users\<u>\Documents\PowerShell` 建成指向 `PowerShell/` 的**目录 junction**（免提权）；
+- 把 `C:\Users\<u>\.bashrc` 建成指向 `Bash/.bashrc` 的**文件符号链接**（提权不足时降级为 loader 文件）。
+
+之后**只改本仓库**，运行态自动跟随。也可直接加载仓库配置：
 
 ```powershell
-. D:\Workspace\Code\TerminalConfig\Profile\Microsoft.PowerShell_profile.ps1
+. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1
 ```
 
 ## 依赖

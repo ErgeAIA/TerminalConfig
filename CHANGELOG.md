@@ -10,9 +10,24 @@
 - 生成协作契约 `AGENTS.md` 与 `docs/.ai/` 过程文档（项目进度、决策日志、调试日志、契约变更记录、初始化报告、经验库）
 - 初始化 Git 仓库（默认分支 `main`）与 CodeGraph 索引
 - 配置远程仓库 `origin` = `ErgeAIA/TerminalConfig`
+- 新增 `config-preview.html`：配置总览页（自包含、暗色赛博风），可视化项目已配置的全部内容——部署形态、当前主题（含 oh-my-posh 真实渲染提示符）、工具链、PSReadLine 键位、别名、Profile/工具函数、Modules、Scripts、powershell.config.json、OKLCH 配色板、变更日志摘要
+- 新增 `New-ConfigPreview.ps1` 生成器：实时读取 `Profile/` 产出 `config-preview.html`，与单一真源同步；主题提示符由 oh-my-posh 真实渲染（不可用时降级为样式示意）
+- 新增 `Bash/.bashrc`：Git Bash 赛博朋克配置收编为项目权威源（ErgeAIA 像素 Logo + 黄历欢迎屏、别名、zoxide 及 MSYS 修复），Prompt 改用 oh-my-posh 渲染，与 PowerShell 同款主题 `unicorn`；live `~/.bashrc` 为指向本文件的软链接
+- 新增 `Deploy.ps1`：一键建立 live 软链接（`Documents\PowerShell` 目录 junction + `~/.bashrc` 文件符号链接，提权不足时降级为 loader）
 
 ### 变更
 - oh-my-posh 主题路径改为基于 `$PSScriptRoot` 的相对引用，仓库即真源，不再依赖 `$PROFILE` 绝对路径
+- 部署方式由「复制三件套」改为「目录 junction 软连接」：live 系统 profile 目录链接到项目 `Profile/`，项目成为唯一权威源；收编 live 独有 `Modules/`、`Scripts/`、`powershell.config.json` 入项目
+- oh-my-posh 主题由 erge-cyberpunk 切换为 unicorn（仍经 `$PSScriptRoot` 相对引用 `themes/unicorn.omp.json`）；erge-cyberpunk 保留为备选主题
+- 修复 `config-preview.html`：提示符字体栈自动探测已安装 Nerd Font（如 `JetBrainsMono NF`）以正确渲染图标字形，并剥离 oh-my-posh 输出的 OSC 窗口标题转义序列
+
+- 修复 `config-preview.html` 主题预览三处问题：① 抓取 oh-my-posh 输出统一按 UTF-8 解码（改用独立进程 + `StandardOutputEncoding`，原先在 GBK 控制台下整体乱码）；② 每套主题渲染前固定 `POSH_THEME`，避免继承终端环境导致 `--config` 失效、12 套主题全部渲染成同一个；③ ANSI 转换器支持背景色/反显/256 色，还原 powerline 色条，并折叠右对齐填充的长空格
+- 新增 `.vscode/settings.json`：把集成终端字体设为 Nerd Font（`JetBrainsMono NF`），修复 CodeBuddy/VS Code 集成终端里 oh-my-posh 图标字形回退成中文乱码的问题
+- 美化 `config-preview.html`：重写为统一强调色（青）/锁定暗色/单一圆角体系的结构化页面；变更日志由源码 `<pre>` 改为解析 `CHANGELOG.md` 的结构化 HTML 渲染；主题选择器改为胶囊式并修正此前错位（标签与实际布局不符）的问题
+- 升级 `config-preview.html` 为「终端配置手册」：手册各分组改为手风琴（首个展开、其余收起）；新增左侧浮动跳转菜单（由卡片标题自动生成、点击平滑滚动 + 滚动高亮）；当前主题名独立成行；Git Bash 卡片改为展示权威源文件与软链接部署状态；渲染失败的主题不再进入切换列表；WezTerm 快捷键改为读取本机真实 `bindings.lua`
+- 目录按终端整理：`Profile/` → `PowerShell/`（live junction 同步重建指向新路径）；仓库工具（`Deploy.ps1`、`New-ConfigPreview.ps1`）从根目录移入 `tools/`；新增 `docs/.ai/agents-changelog.md`
+- Git Bash 配置模块化：`.bashrc` 收敛为入口（非交互守卫 + 解析仓库根 + 按序加载模块），功能拆分为 `Bash/lib/` 下 `00-colors` / `10-logo` / `20-fortune` / `30-welcome` / `40-aliases` / `50-zoxide` / `60-prompt` 七个模块，对齐 PowerShell 的分离式写法
+- Git Bash 欢迎屏的 ErgeAIA 像素 Logo 改为按终端宽度**自动水平居中**（对齐 PowerShell 的 `Get-CenteredIndent` 逻辑），窗口过窄放不下方块 Logo 时降级为单行 `⚡ ERGEAIA`，避免折行
 
 ### 移除
 - 删除 `archive/` 归档目录（旧 PSScript 资料，含会误导 AI 的旧 `AGENTS.md`/`CLAUDE.md`）

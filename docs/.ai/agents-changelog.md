@@ -2,7 +2,7 @@
 title: AGENTS.md Changelog
 type: agents-changelog
 project: TerminalConfig
-updated: 2026-09-20
+updated: 2026-09-21
 description: >
   AGENTS.md 的变更记录，AGENTS.md 每改动一次就追加一行，不随日常开发更新。
   只追加，不删除或改写历史。AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -20,3 +20,6 @@ description: >
 
 <无旧标准契约> → 半程合成 → 从 README.md/代码/archive 摘录现行约定沉淀入 AGENTS.md（Profile/ 为真源、部署=复制三件套、主题 $PSScriptRoot 引用、旧资料归档 archive/）
 <(新增)> → update → Conventions 新增「推送远程流程：本地 commit 经 review 后 git push origin main（跟踪 main）」
+Profile/ 为真源 → update → PowerShell/（目录改名，live junction 重建指向新路径）
+部署=复制三件套 → drop → tools/Deploy.ps1（改为软链接部署：`Documents\PowerShell` 目录 junction + `~/.bashrc` 文件符号链接）
+<(新增)> → update → Toolchain 新增「Git Bash → Bash/.bashrc（入口）+ Bash/lib/*.sh（模块）」；Commands 新增「生成配置总览页 pwsh -File tools\New-ConfigPreview.ps1」；Conventions 更新「生效配置位于 PowerShell/ 与 Bash/」
