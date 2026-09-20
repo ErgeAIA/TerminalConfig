@@ -1,0 +1,151 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "upgrade": {
+    "source": "cdn",
+    "interval": "168h",
+    "auto": false,
+    "notice": false
+  },
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "leading_diamond": "\ue0b6",
+          "template": "{{ .Icon }} ErgeAIA ",
+          "foreground": "#00c983",
+          "background": "#003543",
+          "type": "os",
+          "style": "diamond"
+        },
+        {
+          "options": {
+            "folder_icon": "\uf115",
+            "folder_separator_icon": "\\",
+            "home_icon": "\ueb06",
+            "style": "full"
+          },
+          "template": " <#000>\uf07b \uea9c</> {{ .Path }} ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#DA627D",
+          "type": "path",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "branch_icon": " <#ffffff>\ue0a0 </>",
+            "fetch_status": true,
+            "fetch_upstream_icon": true
+          },
+          "template": " ➜ ({{ .UpstreamIcon }}{{ .HEAD }}{{ if .BranchStatus }} {{ .BranchStatus }}{{ end }}{{ if .Working.Changed }} \uf044 {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }} \uf046 {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }} \ueb4b{{ .StashCount }}{{ end }}) ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#FCA17D",
+          "background_templates": [
+            "{{ if or .Working.Changed .Staging.Changed }}#D75F5F{{ end }}"
+          ],
+          "type": "git",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "fetch_version": true
+          },
+          "template": " \ue718 {{ if .PackageManagerIcon }}{{ .PackageManagerIcon }} {{ end }}{{ .Full }} ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#76b367",
+          "type": "node",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "display_mode": "files",
+            "fetch_virtual_env": false
+          },
+          "template": " \ue235 {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }} ",
+          "foreground": "#111111",
+          "powerline_symbol": "\ue0b0",
+          "background": "#FFDE57",
+          "type": "python",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "threshold": 500.0
+          },
+          "template": " \ueba2 {{ .FormattedMs }} ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#83769c",
+          "type": "executiontime",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "time_format": "3:04 PM"
+          },
+          "template": " \uf017 {{ .CurrentDate | date .Format }} ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#33658A",
+          "type": "time",
+          "style": "powerline"
+        },
+        {
+          "options": {
+            "always_enabled": true
+          },
+          "trailing_diamond": "\ue0b4",
+          "template": " {{ if gt .Code 0 }}\uf421{{ else }}\uf469{{ end }} ",
+          "foreground": "#ffffff",
+          "powerline_symbol": "\ue0b0",
+          "background": "#2e9599",
+          "type": "status",
+          "style": "diamond",
+          "background_templates": [
+            "{{ if gt .Code 0 }}red{{ end }}"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "template": "\ue3bf ",
+          "foreground": "#cd5e42",
+          "type": "root",
+          "style": "plain"
+        },
+        {
+          "template": " <#45F1C2><b>⚡</b></><b>B站🔥宝藏二哥AIA</b> <#26C6DA>❯</><#45F1C2>❯</>",
+          "foreground": "#CD4277",
+          "type": "text",
+          "style": "plain"
+        }
+      ],
+      "newline": true
+    },
+    {
+      "type": "rprompt",
+      "segments": [
+        {
+          "type": "sysinfo",
+          "style": "plain",
+          "foreground": "#11BC6D",
+          "foreground_templates": [
+            "{{ if gt .PhysicalPercentUsed 90.0 }}#E96E50{{ end }}",
+            "{{ if gt .PhysicalPercentUsed 80.0 }}#E69825{{ end }}"
+          ],
+          "template": " 󰍛 {{ $total := divf .PhysicalTotalMemory 1073741824.0 }}{{ $used := mulf $total (divf .PhysicalPercentUsed 100.0) }}{{ printf \"%.1f/%.0fGB (%.0f%%)\" $used $total .PhysicalPercentUsed }}"
+        }
+      ]
+    }
+  ],
+  "version": 4,
+  "final_space": true
+}

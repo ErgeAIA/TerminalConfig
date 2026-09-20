@@ -1,0 +1,69 @@
+<!-- mode: 半程合成 -->
+
+# AGENTS.md
+
+## Permissions
+
+IMPORTANT: TerminalConfig 是 PowerShell 终端配置的唯一真源仓库
+YOU MUST 会话开始先读 docs/.ai/ 三件套与 docs/handoff/ 最新一份
+YOU MUST 先复述现状与待确认项，再动手
+YOU MUST 改码前先读 Profile/ 下配置与 docs/.ai/decision-log.md
+YOU MUST 每次会话更新 docs/.ai/project-progress.md
+YOU MUST 改 AGENTS.md 前先读、改后追加 docs/.ai/agents-changelog.md
+YOU MUST 改某领域代码前先读 docs/.ai/experience/<领域>/（存在时）
+YOU MUST 每次只推进一个阶段，完成即停，等用户验证
+禁止自行宣称已修复，修复结果须由用户验证
+禁止整文件重写既有文件，只做最小精确补丁
+禁止在用户未确认时改动 Profile/ 下的生效配置
+禁止不记录就改动 AGENTS.md 的约定
+
+## Toolchain
+
+| 工具 | 精确版本 | 锁定位置 |
+| ---- | -------- | -------- |
+| PowerShell | 7+ | Profile/Microsoft.PowerShell_profile.ps1 |
+| oh-my-posh | 未锁定 | 同上 |
+| zoxide | 未锁定 | 同上 |
+| PSFzf | 未锁定 | 同上 |
+| bat | 未锁定 | 同上 |
+| nvidia-smi | 未锁定 | 同上 |
+
+## Commands
+
+| 场景 | 命令原文 | 来源 |
+| ---- | -------- | ---- |
+| 部署生效配置 | `Copy-Item Profile\Microsoft.PowerShell_profile.ps1, Profile\erge-tools.ps1, Profile\erge-cyberpunk.omp.json -Destination (Split-Path $PROFILE -Parent) -Force` | README.md |
+| 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\Profile\Microsoft.PowerShell_profile.ps1` | README.md |
+
+## Conventions
+
+| 观察到的现象 | 要求 Agent 的行为 |
+| ------------ | ----------------- |
+| 会话文档体系固定 | 进度写 docs/.ai/project-progress.md；决策写 docs/.ai/decision-log.md；两者只追加不删历史 |
+| bug 追加 docs/.ai/debug-log.md | 格式 BUG-NNN；只追加不删历史 |
+| 交接写 docs/handoff | 命名 handoff-YYYY-MM-DD-*.md |
+| 交接文档同日多份 | 按文件名里的日期取最新（兼容 `YYYY-MM-DD` 与 `YYYYMMDD` 两种写法）；同日多份再取 frontmatter `updated` 最新者，仍不可判则列出问用户 |
+| 改 docs/.ai 或 handoff 须同步 updated | 改完立刻把 frontmatter updated 改为当日 |
+| 改 AGENTS.md 须留一行变更记录 | 在 docs/.ai/agents-changelog.md 追加「旧值 → 处置 → 去处」，无记录视为静默丢失 |
+| 经验库按领域分目录 | 可复用经验落 docs/.ai/experience/<领域>/；正文可改写、历史靠 changelog.md，与 docs/.ai 其余三份的「只追加」不同 |
+| 生效配置位于 Profile/ | 改配置先改 Profile/ 下文件，勿直接改 $PROFILE 副本 |
+| 推送远程流程固定 | 本地 commit 并经 review 后直接 `git push`（origin=ErgeAIA/TerminalConfig，跟踪 main）；首次推送用 `git push -u origin main` |
+
+## References
+
+见 README.md
+见 Profile/
+见 docs/.ai/agents-changelog.md
+见 docs/.ai/decision-log.md
+见 docs/.ai/debug-log.md
+见 docs/.ai/experience/
+见 docs/.ai/project-progress.md
+见 docs/handoff/
+
+## Self-Maintenance
+
+改变规则的 PR 须同步改本文件，否则视为规则漂移
+规则写入错误发生处最近作用域，monorepo 进对应子包
+命令更名、重构后，提交前核对本文件并更新过期示例
+随发布或固定周期清除失效条目
+本文件修改走 PR/Review，与代码同等纪律
