@@ -152,9 +152,9 @@ if ($script:IsInteractiveHost) {
     Show-WelcomeMessage
 }
 
-# oh-my-posh 美化（montys 基底自定义主题：仅主机名/用户名显示为 ErgeAIA，其余保持官方原样）
+# oh-my-posh 美化（官方 unicorn 主题）
 # 主题随仓库走，与 profile 同目录，仓库即唯一真源
-oh-my-posh init pwsh --config (Join-Path $PSScriptRoot 'erge-cyberpunk.omp.json') | Invoke-Expression
+oh-my-posh init pwsh --config (Join-Path $PSScriptRoot 'themes\unicorn.omp.json') | Invoke-Expression
 
 # zoxide 智能目录跳转
 Invoke-Expression (& { (zoxide init powershell | Out-String) })
