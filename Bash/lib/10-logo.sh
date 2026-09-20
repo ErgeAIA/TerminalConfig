@@ -1,0 +1,39 @@
+# ==========================================
+# ErgeAIA 像素 Logo（自动水平居中；窗口过窄时降级为单行，避免折行）
+# 模块：10-logo.sh
+# ==========================================
+_erge_logo() {
+    local colors=("$electricPurple" "$neonPink" "$neonCyan" "$cyberBlue" "$neonYellow")
+    local lines=(
+        '████  ███   ████  ███    ██  ██  ██ '
+        '█     █  █  █     █  █  █  █ ██ █  █'
+        '███   ███   █ ██  ███   ███  ██ ███ '
+        '█     █ █   █  █  █     █  █ ██ █  █'
+        '████  █  █  ████  ████  █  █ ██ █  █'
+    )
+    local width=36   # 方块 Logo 固定宽度（字符数）
+
+    # 终端列数：优先 $COLUMNS（交互式 shell 已设），否则 tput，最后兜底 80
+    local cols=${COLUMNS:-0}
+    if (( cols <= 0 )); then
+        cols=$(tput cols 2>/dev/null)
+        cols=${cols:-80}
+    fi
+
+    printf '\n'
+
+    # 窗口过窄：方块 Logo 会被折行，改用单行紧凑标识
+    if (( cols < width + 2 )); then
+        local fw=9
+        local fp=$(( (cols - fw) / 2 )); (( fp < 0 )) && fp=0
+        printf '%*s%s⚡ ERGEAIA%s\n\n' "$fp" '' "$electricPurple" "$reset"
+        return
+    fi
+
+    # 水平居中：与 PowerShell 的 Get-CenteredIndent 一致（(窗口宽 - 内容宽) / 2）
+    local indent=$(( (cols - width) / 2 ))
+    for i in "${!lines[@]}"; do
+        printf '%*s%s%s%s\n' "$indent" '' "${colors[$i]}" "${lines[$i]}" "$reset"
+    done
+    printf '\n'
+}
