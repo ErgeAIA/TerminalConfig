@@ -13,12 +13,14 @@ _erge_logo() {
     )
     local width=36   # 方块 Logo 固定宽度（字符数）
 
-    # 终端列数：优先 $COLUMNS（交互式 shell 已设），否则 tput，最后兜底 80
-    local cols=${COLUMNS:-0}
-    if (( cols <= 0 )); then
-        cols=$(tput cols 2>/dev/null)
-        cols=${cols:-80}
+    # 终端列数：stty size 最贴近真实终端，其次 tput，再 $COLUMNS，最后兜底 80
+    local cols=0
+    if [ -t 1 ]; then
+        cols=$(stty size 2>/dev/null | awk '{print $2}')
     fi
+    (( cols > 0 )) 2>/dev/null || cols=$(tput cols 2>/dev/null)
+    (( cols > 0 )) 2>/dev/null || cols=${COLUMNS:-0}
+    (( cols > 0 )) 2>/dev/null || cols=80
 
     printf '\n'
 
