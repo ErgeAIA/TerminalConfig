@@ -1,11 +1,11 @@
 local wezterm = require('wezterm')
-local platform = require('utils.platform')
 
 -- local font_family = 'Maple Mono NF'
 local font_family = 'JetBrainsMono Nerd Font Mono'
 -- local font_family = 'CartographCF Nerd Font'
 
-local font_size = platform.is_mac and 12 or 9.75
+-- Windows 侧原为 upstream 的 9.75，在 2K/4K 屏上过小到不可读；两侧统一 12
+local font_size = 12
 
 ---@type Config
 return {

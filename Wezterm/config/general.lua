@@ -9,6 +9,10 @@ return {
 
    scrollback_lines = 20000,
 
+   -- 新建窗口的初始尺寸（字符格数）；不设时 WezTerm 用内建默认并沿用上次尺寸
+   initial_cols = 120,
+   initial_rows = 34,
+
    hyperlink_rules = {
       -- Matches: a URL in parens: (URL)
       {

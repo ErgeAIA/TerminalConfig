@@ -11,6 +11,7 @@
 - 配置总览页新增「WezTerm 配置（定制层真源 · 基座留 upstream）」卡片：逐目录显示仓库真源、运行态链接指向与建链状态，并给出收录文件数与 `wezterm --version` 实测版本；WezTerm 键位卡的「真源」表述改为仓库路径（原先指向运行态副本）
 
 ### 变更
+- WezTerm 字号由 upstream 的 9.75 改为 12（`Wezterm/config/fonts.lua`，Windows 高分屏上过小不可读），并新增初始窗口尺寸 `initial_cols = 120` / `initial_rows = 34`（`Wezterm/config/general.lua`）；此前两项均未设置，新窗口尺寸由 WezTerm 内建默认与上次尺寸决定
 - `AGENTS.md` 的 Toolchain 新增 WezTerm 行（版本经 `wezterm --version` 实测）、Commands 部署行补 WezTerm junction、Conventions 真源范围由「PowerShell/ 与 Bash/」扩为三终端；处置记录见 `docs/.ai/agents-changelog.md`
 
 ## 2026-09-20
