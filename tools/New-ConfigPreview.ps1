@@ -289,6 +289,14 @@ $wtDeploy = if ($wtMissing -eq 0) {
     "未完整部署（$wtMissing 个目录未建链），请运行 <code>tools/Deploy.ps1</code>"
 }
 
+# 本地定制文件清单（相对 upstream 基线有改动的文件）；计数由清单长度算出，避免数字与列表漂移
+$wtCustomFiles = @(
+    'config/appearance.lua', 'config/bindings.lua', 'config/domains.lua',
+    'config/fonts.lua', 'config/launch.lua', 'events/gui-startup.lua', 'events/right-status.lua'
+)
+$wtCustomText = "$wtTotal 个 lua 中 <b>$($wtCustomFiles.Count) 个为本地定制</b>（" +
+    (($wtCustomFiles | ForEach-Object { "<code>$_</code>" }) -join '·') + "），其余为 upstream 原样收录。"
+
 # ---------- 配置清单（尺寸 / 字体 / 关键项，按终端对比） ----------
 # 取数原则：能从配置原文解析出的用解析值；解析不了的写「文件:行」指针；
 # 「未设置」表示全树检索不到该键，而不是没查。
@@ -801,7 +809,7 @@ footer{max-width:1140px;margin:0 auto;padding:0 24px 48px;color:var(--gray);font
     <h2>WezTerm 配置（定制层真源 · 基座留 upstream）</h2>
     <div>{{WTDEPLOY}}</div>
     <div class="grp"><table><tr><th>仓库真源目录</th><th>收录</th><th>运行态链接</th><th>状态</th></tr>{{WTROWS}}</table></div>
-    <div style="margin-top:10px;color:var(--muted);font-size:13px">{{WTTOTAL}} 个 lua 中 <b>6 个为本地定制</b>（<code>config/</code> 的 appearance·bindings·domains·fonts·launch 与 <code>events/right-status.lua</code>），其余为 upstream 原样收录。版本 <code>{{WTVERSION}}</code>。</div>
+    <div style="margin-top:10px;color:var(--muted);font-size:13px">{{WTCUSTOM}} 版本 <code>{{WTVERSION}}</code>。</div>
     <p class="src" style="margin-top:10px">基座（入口 <code>wezterm.lua</code>、<code>utils/</code>、<code>colors/</code>、<code>backdrops/</code> 与 <code>.git</code>）保留在 <code>~/.config/wezterm</code> 的 upstream clone，不入本仓库、可继续 fetch 追更。代价：upstream 对 <code>config/</code>、<code>events/</code> 的更新会被 junction 遮蔽，追更需手动 diff。取舍与取证见 <code>docs/.ai/decision-log.md</code> 的 <code>DEC-004</code>。</p>
   </div>
 
@@ -903,6 +911,7 @@ $html = $html.Replace('{{BASHLIB}}', $bashLibRows)
 $html = $html.Replace('{{WTDEPLOY}}',  $wtDeploy)
 $html = $html.Replace('{{WTROWS}}',    $wtRows)
 $html = $html.Replace('{{WTTOTAL}}',   $wtTotal)
+$html = $html.Replace('{{WTCUSTOM}}',  $wtCustomText)
 $html = $html.Replace('{{WTVERSION}}', $wtVersion)
 $html = $html.Replace('{{CONFIGROWS}}', $configRows)
 $html = $html.Replace('{{HOSTLINE}}', $wtHostText)

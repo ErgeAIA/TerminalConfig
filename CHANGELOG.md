@@ -12,6 +12,7 @@
 
 ### 变更
 - WezTerm 字号由 upstream 的 9.75 改为 12（`Wezterm/config/fonts.lua`，Windows 高分屏上过小不可读），并新增初始窗口尺寸 `initial_cols = 120` / `initial_rows = 34`（`Wezterm/config/general.lua`）；此前两项均未设置，新窗口尺寸由 WezTerm 内建默认与上次尺寸决定
+- WezTerm 启动不再自动最大化：去掉 `events/gui-startup.lua` 中 upstream 写死的 `maximize()` 调用（它会让新设的 `initial_cols`/`initial_rows` 失效），最大化改由 `Alt+Ctrl+Enter` 手动触发（见 `docs/.ai/decision-log.md` 的 DEC-005）
 - `AGENTS.md` 的 Toolchain 新增 WezTerm 行（版本经 `wezterm --version` 实测）、Commands 部署行补 WezTerm junction、Conventions 真源范围由「PowerShell/ 与 Bash/」扩为三终端；处置记录见 `docs/.ai/agents-changelog.md`
 
 ## 2026-09-20

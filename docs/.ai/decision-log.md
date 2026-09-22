@@ -16,6 +16,14 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-005: 去掉 WezTerm 启动即最大化，改用显式初始尺寸
+
+- **日期**：2026-09-22
+- **背景**：用户反馈 WezTerm 一打开就是最大化、字过小。字号 9.75 是 upstream 作者为小屏设的值；而最大化来自 `events/gui-startup.lua` 里 upstream 写死的 `window:gui_window():maximize()`——它使我在 DEC-004 之后补的 `initial_cols` / `initial_rows` 完全失效（`general.lua` 已设 120x34，但启动事件每次都把窗口拉满）
+- **决策**：`fonts.lua` 字号统一为 12（并移除随之不再使用的 `utils.platform` 引用）；`general.lua` 设 `initial_cols = 120`、`initial_rows = 34`；`events/gui-startup.lua` 保留 `mux.spawn_window`（不处理该事件时 WezTerm 也会自建窗口，但保留基座结构以少改动）只删掉 `maximize()` 调用，最大化改由既有键位 `Alt+Ctrl+Enter`（`bindings.lua` 的 `SUPER_REV + Enter` 回调）手动触发。DEC-004 记录的本地定制文件因此由 6 个增至 7 个（新增 `events/gui-startup.lua`），upstream 原样收录降为 5 个
+- **验证**：`wezterm show-keys` 加载无 Lua 报错；总览页清单卡的「初始窗口尺寸」格由「未设置」变为指向 `general.lua:13`、`general.lua:14`。**未验证**：新开窗口是否确实以 120x34 出现且横幅 Logo 不再错位——须由用户在 WezTerm 里重开窗口确认（`automatically_reload_config` 只即时改字号，尺寸仅对新窗口生效）
+- **已知代价**：改动落在「upstream 原样」文件上，追更该文件时会冲突；这正是 DEC-004 里 junction 遮蔽代价的具体形态
+
 ## DEC-004: WezTerm 收编为「仓库存定制层目录 + 基座留 upstream clone」
 
 - **日期**：2026-09-22

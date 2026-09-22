@@ -32,6 +32,7 @@ description: >
   - 补总览页缺口：生成器原只探测 PowerShell junction 与 Bash 符号链接，现新增 WezTerm 卡（逐目录链接状态 + 收录数 + `wezterm --version`），并更正 DEC-004 的收录口径为「12 个 lua，定制 6 / upstream 原样 6」（先前把 `.luarc.json` 计入了定制数）
   - 再加「终端配置清单」卡：三终端逐行对比尺寸/字体/内边距/提示符/横幅/配色/真源。WezTerm 值由解析 `fonts.lua`、`appearance.lua` 得到，尺寸项是全树检索 `initial_*` 键的有无结果；PowerShell 与 Git Bash 的字体与尺寸改为读 WT `settings.json` 实况，未设即写「未设」不猜宿主默认值
   - 按用户反馈调 WezTerm 可读性：字号 9.75→12（`Wezterm/config/fonts.lua`，顺带删掉不再使用的 `utils.platform` 引用），新增 `initial_cols = 120` / `initial_rows = 34`（`Wezterm/config/general.lua`）；`wezterm show-keys` 加载无报错，清单卡已回显新值。Logo 错位是否为宿主上报宽度偏大所致，待用户在 WezTerm 内取一次实际列数再定
+  - 定位到「打开就最大化」的真因：`events/gui-startup.lua` 里 upstream 写死的 `maximize()` 会盖掉 `initial_*`，已删该调用、最大化留给 `Alt+Ctrl+Enter`；本地定制文件由 6 增至 7（DEC-005）。清单卡的定制文件计数改为由数组长度算出，不再手写数字
 - **最后更新**：2026-09-22 文档漂移校正会话（vibe-sync + handoff + 首次 distill）
   - 以 git 客观源核对并覆盖本文件可变区：首提交早已完成（累计 6 提交、与 origin/main 同步），目录已由 Profile/ 改名 PowerShell/，「待首提交」条目作废
   - 更正 2026-09-20 条目的一处虚报：`CHANGELOG.en.md` 从未进入 git 历史，实际只维护中文 `CHANGELOG.md`（`.changelog-manager.json` 的 `primaryLang` 为 zh）；经用户拍板确认只维护中文，不补建英文版
