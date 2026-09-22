@@ -29,6 +29,7 @@ description: >
   - 原目录物理备份移至 clone 之外：`~/.config/wezterm-tree-backup-20260922/`，以免污染该仓库状态
   - 契约同步：`AGENTS.md` Toolchain 增 WezTerm 行（版本 `wezterm --version` 实测）、Commands 部署行、Conventions 真源范围扩至三终端、References 增 `见 Wezterm/`；留痕见 `docs/.ai/agents-changelog.md`
   - 验证状态：CLI 侧由本次会话实测；WezTerm 窗口可正常打开由用户 2026-09-22 确认。仍未验证的是 upstream 追更时 junction 的遮蔽行为
+  - 补总览页缺口：生成器原只探测 PowerShell junction 与 Bash 符号链接，现新增 WezTerm 卡（逐目录链接状态 + 收录数 + `wezterm --version`），并更正 DEC-004 的收录口径为「12 个 lua，定制 6 / upstream 原样 6」（先前把 `.luarc.json` 计入了定制数）
 - **最后更新**：2026-09-22 文档漂移校正会话（vibe-sync + handoff + 首次 distill）
   - 以 git 客观源核对并覆盖本文件可变区：首提交早已完成（累计 6 提交、与 origin/main 同步），目录已由 Profile/ 改名 PowerShell/，「待首提交」条目作废
   - 更正 2026-09-20 条目的一处虚报：`CHANGELOG.en.md` 从未进入 git 历史，实际只维护中文 `CHANGELOG.md`（`.changelog-manager.json` 的 `primaryLang` 为 zh）；经用户拍板确认只维护中文，不补建英文版

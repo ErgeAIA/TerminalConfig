@@ -23,7 +23,7 @@ description: >
 - **决策**：只把定制层所在目录 `config/`、`events/` 的全量 lua（12 个文件、无素材）收入本仓库 `Wezterm/`，clone 内这两个目录改为指向仓库的**目录 junction**（免提权、与 PowerShell/ 同法，由 tools/Deploy.ps1 幂等建立）；入口 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/` 一律保留在 clone 不动，upstream 更新能力不丢。`.luarc.json` 属编辑器配置，不收编
 - **验证**：`cmd //c dir /AL ~/.config/wezterm` 显示 `config`、`events` 均为 `<JUNCTION>` 指向 `D:\Workspace\Code\TerminalConfig\Wezterm\*`；`wezterm show-keys` 经链接仍打出 `ALT -→DecreaseFontSize`、`ALT =→IncreaseFontSize`（定制键位即来自仓库副本，原目录已移走），证明改仓库即生效；clone `git status` 干净（经 junction 读回的内容与 HEAD 一致）；迁移前定制已固化为该仓库本地提交 `274fe63`，原目录另有物理备份 `~/.config/wezterm-tree-backup-20260922/`。**GUI 实启**：本环境非交互，仅验到 CLI 侧配置加载，WezTerm 窗口可正常打开由用户 2026-09-22 实测确认。**仍未验证**：upstream 追更时 junction 的遮蔽行为
 - **已知代价补充**：`config-preview.html` 的 WezTerm 键位表是「核对真实 `bindings.lua` 后手工填入」的静态内容，生成器不含运行时读取逻辑（README/DEC 均不声称自动同步）；改键位后需手动同步总览页，勿按「产物落后」判定
-- **已知代价**：junction 会遮蔽 upstream 对 `config/`、`events/` 的更新，追更需手动 diff；且本仓库收的是「定制层所在目录」而非逐文件定制层，其中 7 个 lua 未经修改
+- **已知代价**：junction 会遮蔽 upstream 对 `config/`、`events/` 的更新，追更需手动 diff；且本仓库收的是「定制层所在目录」而非逐文件定制层，其中 6 个 lua 为 upstream 原样收录（共 12 个，定制 6 个）
 
 ## DEC-003: 部署方式改为目录 junction 软连接，项目为唯一权威源
 

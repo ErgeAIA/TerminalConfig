@@ -264,6 +264,31 @@ if (Test-Path $bashLibDir) {
     }
 }
 
+# ---------- WezTerm 定制层部署形态 ----------
+# 只收定制层所在目录（config/、events/）；基座 wezterm.lua/utils/colors/backdrops 留在 upstream clone
+$wtLiveRoot = Join-Path $env:USERPROFILE '.config\wezterm'
+$wtRows     = ''
+$wtMissing  = 0
+$wtTotal    = 0
+foreach ($sub in 'config', 'events') {
+    $wtItem = Get-Item (Join-Path $wtLiveRoot $sub) -Force -ErrorAction SilentlyContinue
+    $linked = [bool]($wtItem -and $wtItem.LinkType)
+    if (-not $linked) { $wtMissing++ }
+    $wtTarget = if ($linked) { $wtItem.Target } else { '未建链' }
+    $wtState  = if ($linked) { "已建链（$($wtItem.LinkType)）" } else { '未部署' }
+    $wtCount  = @(Get-ChildItem (Join-Path $repoRoot "Wezterm\$sub") -Filter *.lua -Recurse -ErrorAction SilentlyContinue).Count
+    $wtTotal += $wtCount
+    $wtRows  += "<tr><td><code>Wezterm/$sub/</code></td><td>$wtCount 个 lua</td><td><code>~/.config/wezterm/$sub</code> &rarr; <code>$wtTarget</code></td><td>$wtState</td></tr>"
+}
+$wtVersion  = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) {
+    (& wezterm --version 2>$null)
+} else { '未安装' }
+$wtDeploy = if ($wtMissing -eq 0) {
+    '已部署：两个定制目录均为指向本仓库的 junction'
+} else {
+    "未完整部署（$wtMissing 个目录未建链），请运行 <code>tools/Deploy.ps1</code>"
+}
+
 # ---------- 工具链卡片 ----------
 $toolCards = @'
 <div class="tool"><span class="tname">oh-my-posh</span><span class="tdesc">提示符美化引擎，当前主题 <b>unicorn</b>，经 `$PSScriptRoot` 相对引用，仓库即真源</span></div>
@@ -694,6 +719,14 @@ footer{max-width:1140px;margin:0 auto;padding:0 24px 48px;color:var(--gray);font
     <p class="src" style="margin-top:10px">Git Bash 与 PowerShell 共用同一套 oh-my-posh 主题与 zoxide 目录库；<code>z</code> / <code>zi</code> 两边通用。以后只改仓库内 <code>Bash/</code>，运行态自动跟随。</p>
   </div>
 
+  <div class="card">
+    <h2>WezTerm 配置（定制层真源 · 基座留 upstream）</h2>
+    <div>{{WTDEPLOY}}</div>
+    <div class="grp"><table><tr><th>仓库真源目录</th><th>收录</th><th>运行态链接</th><th>状态</th></tr>{{WTROWS}}</table></div>
+    <div style="margin-top:10px;color:var(--muted);font-size:13px">{{WTTOTAL}} 个 lua 中 <b>6 个为本地定制</b>（<code>config/</code> 的 appearance·bindings·domains·fonts·launch 与 <code>events/right-status.lua</code>），其余为 upstream 原样收录。版本 <code>{{WTVERSION}}</code>。</div>
+    <p class="src" style="margin-top:10px">基座（入口 <code>wezterm.lua</code>、<code>utils/</code>、<code>colors/</code>、<code>backdrops/</code> 与 <code>.git</code>）保留在 <code>~/.config/wezterm</code> 的 upstream clone，不入本仓库、可继续 fetch 追更。代价：upstream 对 <code>config/</code>、<code>events/</code> 的更新会被 junction 遮蔽，追更需手动 diff。取舍与取证见 <code>docs/.ai/decision-log.md</code> 的 <code>DEC-004</code>。</p>
+  </div>
+
   <div class="grid2">
     <div class="card">
       <h2>PSReadLine 键位</h2>
@@ -780,6 +813,10 @@ $html = $html.Replace('{{BASHDEPLOY}}', $bashDeploy)
 $html = $html.Replace('{{BASHTHEME}}', $bashTheme)
 $html = $html.Replace('{{BASHSRC}}', $bashSrc)
 $html = $html.Replace('{{BASHLIB}}', $bashLibRows)
+$html = $html.Replace('{{WTDEPLOY}}',  $wtDeploy)
+$html = $html.Replace('{{WTROWS}}',    $wtRows)
+$html = $html.Replace('{{WTTOTAL}}',   $wtTotal)
+$html = $html.Replace('{{WTVERSION}}', $wtVersion)
 
 Set-Content -Path $outHtml -Value $html -Encoding UTF8
 Write-Host "OK: 已生成 $outHtml ($([int]((Get-Item $outHtml).Length/1KB)) KB) · 主题=$currentTheme · 部署=$($liveTarget ? 'junction' : '未部署')"
