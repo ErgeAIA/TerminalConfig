@@ -23,6 +23,7 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | ---- | -------- | -------- |
 | PowerShell | 7+ | PowerShell/Microsoft.PowerShell_profile.ps1 |
 | Git Bash | 随 Git for Windows | Bash/.bashrc（入口）+ Bash/lib/*.sh（模块） |
+| WezTerm | 20260905-153129-092dcf70（`wezterm --version` 实测） | Wezterm/config/ + Wezterm/events/（定制层真源）；基座 wezterm.lua/utils/colors/backdrops 留在 ~/.config/wezterm 的 upstream clone |
 | oh-my-posh | 未锁定 | 同上（两侧同款主题 unicorn） |
 | zoxide | 未锁定 | 同上 |
 | PSFzf | 未锁定 | 同上 |
@@ -33,7 +34,7 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 
 | 场景 | 命令原文 | 来源 |
 | ---- | -------- | ---- |
-| 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`，及 `~/.bashrc` 符号链接 → `Bash/.bashrc`；运行态为软链接，项目即唯一权威源 |
+| 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`、`~/.bashrc` 符号链接 → `Bash/.bashrc`、`~/.config/wezterm/{config,events}` 目录 junction → `Wezterm/{config,events}`；运行态为软链接，项目即唯一权威源 |
 | 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1` | README.md |
 | 生成配置总览页 | `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` | 产物 `config-preview.html` |
 
@@ -48,7 +49,7 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | 改 docs/.ai 或 handoff 须同步 updated | 改完立刻把 frontmatter updated 改为当日 |
 | 改 AGENTS.md 须留一行变更记录 | 在 docs/.ai/agents-changelog.md 追加「旧值 → 处置 → 去处」，无记录视为静默丢失 |
 | 经验库按领域分目录 | 可复用经验落 docs/.ai/experience/<领域>/；正文可改写、历史靠 changelog.md，与 docs/.ai 其余三份的「只追加」不同 |
-| 生效配置位于 PowerShell/ 与 Bash/ | 改配置先改这两处文件，勿直接改 $PROFILE / ~/.bashrc 副本（它们是指向仓库的软链接） |
+| 生效配置位于 PowerShell/、Bash/ 与 Wezterm/ | 改配置先改这三处文件，勿直接改 $PROFILE / ~/.bashrc / ~/.config/wezterm/{config,events} 副本（它们是指向仓库的软链接）；Wezterm 基座文件不在本仓库，改基座须先与用户确认 |
 | 推送远程流程固定 | 本地 commit 并经 review 后直接 `git push`（origin=ErgeAIA/TerminalConfig，跟踪 main）；首次推送用 `git push -u origin main` |
 
 ## References
@@ -56,6 +57,7 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 见 README.md
 见 PowerShell/
 见 Bash/
+见 Wezterm/
 见 docs/.ai/agents-changelog.md
 见 docs/.ai/decision-log.md
 见 docs/.ai/debug-log.md

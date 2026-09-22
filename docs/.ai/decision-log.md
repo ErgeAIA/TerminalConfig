@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-09-20
+updated: 2026-09-22
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,14 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-004: WezTerm 收编为「仓库存定制层目录 + 基座留 upstream clone」
+
+- **日期**：2026-09-22
+- **背景**：`~/.config/wezterm` 不是自有仓库，而是 `github.com/KevinSilvester/wezterm-config` 的**浅克隆**（仅 1 个提交，历史被截断），76M 中 `.git` 38M、`backdrops/` 19M；定制集中在 7 个文件（`config/` 5 个 + `events/right-status.lua` + `.luarc.json`，+159/-93 行）且动手前全部处于未提交状态。照搬 PowerShell/ 的全量入仓会把素材与第三方历史带进本仓库，照搬 `~/.bashrc` 的文件级符号链接则需提权，且 clone 侧 `git checkout`/追更会把链接覆盖回 upstream 版本，定制有静默丢失风险
+- **决策**：只把定制层所在目录 `config/`、`events/` 的全量 lua（12 个文件、无素材）收入本仓库 `Wezterm/`，clone 内这两个目录改为指向仓库的**目录 junction**（免提权、与 PowerShell/ 同法，由 tools/Deploy.ps1 幂等建立）；入口 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/` 一律保留在 clone 不动，upstream 更新能力不丢。`.luarc.json` 属编辑器配置，不收编
+- **验证**：`cmd //c dir /AL ~/.config/wezterm` 显示 `config`、`events` 均为 `<JUNCTION>` 指向 `D:\Workspace\Code\TerminalConfig\Wezterm\*`；`wezterm show-keys` 经链接仍打出 `ALT -→DecreaseFontSize`、`ALT =→IncreaseFontSize`（定制键位即来自仓库副本，原目录已移走），证明改仓库即生效；clone `git status` 干净（经 junction 读回的内容与 HEAD 一致）；迁移前定制已固化为该仓库本地提交 `274fe63`，原目录另有物理备份 `~/.config/wezterm-tree-backup-20260922/`。**未验证**：WezTerm GUI 实启（本环境非交互），以及 upstream 追更时 junction 的遮蔽行为
+- **已知代价**：junction 会遮蔽 upstream 对 `config/`、`events/` 的更新，追更需手动 diff；且本仓库收的是「定制层所在目录」而非逐文件定制层，其中 7 个 lua 未经修改
 
 ## DEC-003: 部署方式改为目录 junction 软连接，项目为唯一权威源
 

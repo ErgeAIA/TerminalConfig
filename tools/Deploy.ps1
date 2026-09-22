@@ -2,7 +2,9 @@
 # 运行：pwsh -NoProfile -File tools/Deploy.ps1
 #   1) PowerShell 配置目录 C:\Users\<u>\Documents\PowerShell  -> 目录 junction（免提权，mklink /J）
 #   2) Git Bash 的 ~/.bashrc                                  -> 文件符号链接（提权不足则降级为 loader 文件）
-# 之后只改仓库内 PowerShell/ 与 Bash/，运行态自动跟随。
+#   3) WezTerm 的 ~/.config/wezterm/{config,events}            -> 目录 junction（定制层真源在本仓库 Wezterm/）
+#      WezTerm 基座（wezterm.lua 入口、utils/、colors/、backdrops/）保留在 upstream clone，不搬进本仓库。
+# 之后只改仓库内 PowerShell/、Bash/ 与 Wezterm/，运行态自动跟随。
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
@@ -47,6 +49,30 @@ if ($bItem -and $bItem.LinkType) {
             "source `"$(To-GitBashPath $bashTarget)`""
         )
         Write-Host "[bash ] 已降级为 loader 文件（内容仍以仓库为真源）"
+    }
+}
+
+# ---------- 3) WezTerm 定制层（目录 junction，逐目录处理） ----------
+$wtRoot = Join-Path $env:USERPROFILE '.config\wezterm'
+if (-not (Test-Path (Join-Path $wtRoot 'wezterm.lua'))) {
+    Write-Host '[wezterm] 未找到 ~/.config/wezterm/wezterm.lua，跳过（未安装或未配置 WezTerm）' -ForegroundColor Yellow
+} else {
+    foreach ($sub in 'config', 'events') {
+        $wtLive   = Join-Path $wtRoot $sub
+        $wtTarget = Join-Path $repoRoot "Wezterm\$sub"
+        $wItem    = Get-Item $wtLive -Force -ErrorAction SilentlyContinue
+        if ($wItem -and $wItem.LinkType) {
+            Write-Host "[wezterm] $sub 已是链接 -> $($wItem.Target)"
+        } elseif ($wItem) {
+            $bak = "$wtLive.upstream-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
+            Move-Item $wtLive $bak -Force
+            Write-Host "[wezterm] $sub 原目录已备份 -> $bak"
+            cmd /c mklink /J "$wtLive" "$wtTarget" | Out-Null
+            Write-Host "[wezterm] $sub junction 已建立 -> $wtTarget"
+        } else {
+            cmd /c mklink /J "$wtLive" "$wtTarget" | Out-Null
+            Write-Host "[wezterm] $sub junction 已建立 -> $wtTarget"
+        }
     }
 }
 

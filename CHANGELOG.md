@@ -2,6 +2,15 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-09-22
+
+### 新增
+- 收编 WezTerm 为第三个终端真源：定制层 `Wezterm/config/`、`Wezterm/events/`（12 个 lua）入仓，运行态 `~/.config/wezterm/{config,events}` 改为指向仓库的目录 junction；基座（入口 `wezterm.lua`、`utils/`、`colors/`、`backdrops/` 与 76M 素材）保留在 upstream clone，不搬进本仓库，仍可 fetch 追更（见 `docs/.ai/decision-log.md` 的 DEC-004）
+- `tools/Deploy.ps1` 支持 WezTerm 两个定制目录的幂等接链：已建链则跳过，遇真实目录则先备份原目录再建 junction
+
+### 变更
+- `AGENTS.md` 的 Toolchain 新增 WezTerm 行（版本经 `wezterm --version` 实测）、Commands 部署行补 WezTerm junction、Conventions 真源范围由「PowerShell/ 与 Bash/」扩为三终端；处置记录见 `docs/.ai/agents-changelog.md`
+
 ## 2026-09-20
 
 ### 新增
