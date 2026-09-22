@@ -28,7 +28,7 @@ description: >
   - 验证：`dir /AL` 两处均为 `<JUNCTION>` 指向本仓库；`wezterm show-keys` 经链接仍读出 `ALT -/=` 的定制字号键位（原目录已移走，读到的只能是仓库副本）；clone `git status` 干净
   - 原目录物理备份移至 clone 之外：`~/.config/wezterm-tree-backup-20260922/`，以免污染该仓库状态
   - 契约同步：`AGENTS.md` Toolchain 增 WezTerm 行（版本 `wezterm --version` 实测）、Commands 部署行、Conventions 真源范围扩至三终端、References 增 `见 Wezterm/`；留痕见 `docs/.ai/agents-changelog.md`
-  - 未验证：WezTerm GUI 实启（本环境非交互，只验了 CLI 侧配置加载）；upstream 追更时 junction 的遮蔽行为
+  - 验证状态：CLI 侧由本次会话实测；WezTerm 窗口可正常打开由用户 2026-09-22 确认。仍未验证的是 upstream 追更时 junction 的遮蔽行为
 - **最后更新**：2026-09-22 文档漂移校正会话（vibe-sync + handoff + 首次 distill）
   - 以 git 客观源核对并覆盖本文件可变区：首提交早已完成（累计 6 提交、与 origin/main 同步），目录已由 Profile/ 改名 PowerShell/，「待首提交」条目作废
   - 更正 2026-09-20 条目的一处虚报：`CHANGELOG.en.md` 从未进入 git 历史，实际只维护中文 `CHANGELOG.md`（`.changelog-manager.json` 的 `primaryLang` 为 zh）；经用户拍板确认只维护中文，不补建英文版
