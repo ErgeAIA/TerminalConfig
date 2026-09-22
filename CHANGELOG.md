@@ -7,7 +7,8 @@
 ### 新增
 - 收编 WezTerm 为第三个终端真源：定制层 `Wezterm/config/`、`Wezterm/events/`（12 个 lua）入仓，运行态 `~/.config/wezterm/{config,events}` 改为指向仓库的目录 junction；基座（入口 `wezterm.lua`、`utils/`、`colors/`、`backdrops/` 与 76M 素材）保留在 upstream clone，不搬进本仓库，仍可 fetch 追更（见 `docs/.ai/decision-log.md` 的 DEC-004）
 - `tools/Deploy.ps1` 支持 WezTerm 两个定制目录的幂等接链：已建链则跳过，遇真实目录则先备份原目录再建 junction
-- 配置总览页新增「WezTerm 配置（定制层真源 · 基座留 upstream）」卡片：逐目录显示仓库真源、运行态链接指向与建链状态，并给出收录文件数与 `wezterm --version` 实测版本；同页 WezTerm 键位卡的「真源」表述改为仓库路径（原先指向运行态副本）
+- 配置总览页新增「终端配置清单（尺寸 · 字体 · 关键项）」卡：按 WezTerm / PowerShell / Git Bash 三列对比初始窗口尺寸、字体与字号、内边距、改字号是否缩放窗口、提示符、启动横幅、配色来源与真源位置。WezTerm 一列由生成时解析 `Wezterm/config/fonts.lua`、`appearance.lua` 取值，窗口尺寸是对仓库定制层与基座入口全树检索 `initial_size`/`initial_cols`/`initial_rows` 的结果；PowerShell 与 Git Bash 一列改为读宿主（Windows Terminal `settings.json`）的 `fontFace`/`fontSize`/`initialCols`/`initialRows` 实况，未设即写「未设」，不猜默认值
+- 配置总览页新增「WezTerm 配置（定制层真源 · 基座留 upstream）」卡片：逐目录显示仓库真源、运行态链接指向与建链状态，并给出收录文件数与 `wezterm --version` 实测版本；WezTerm 键位卡的「真源」表述改为仓库路径（原先指向运行态副本）
 
 ### 变更
 - `AGENTS.md` 的 Toolchain 新增 WezTerm 行（版本经 `wezterm --version` 实测）、Commands 部署行补 WezTerm junction、Conventions 真源范围由「PowerShell/ 与 Bash/」扩为三终端；处置记录见 `docs/.ai/agents-changelog.md`

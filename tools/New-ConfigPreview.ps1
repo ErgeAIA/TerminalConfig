@@ -289,6 +289,84 @@ $wtDeploy = if ($wtMissing -eq 0) {
     "未完整部署（$wtMissing 个目录未建链），请运行 <code>tools/Deploy.ps1</code>"
 }
 
+# ---------- 配置清单（尺寸 / 字体 / 关键项，按终端对比） ----------
+# 取数原则：能从配置原文解析出的用解析值；解析不了的写「文件:行」指针；
+# 「未设置」表示全树检索不到该键，而不是没查。
+function Get-LuaScalar([string]$path, [string]$pattern) {
+    if (-not (Test-Path $path)) { return '' }
+    foreach ($ln in (Get-Content $path)) {
+        if ($ln -match '^\s*--') { continue }
+        if ($ln -match $pattern) { return $Matches[1].Trim() }
+    }
+    return ''
+}
+
+$wtFontsFile = Join-Path $repoRoot 'Wezterm\config\fonts.lua'
+$wtFontFamily = Get-LuaScalar $wtFontsFile "^\s*local\s+font_family\s*=\s*'([^']+)'"
+$wtFontSize   = Get-LuaScalar $wtFontsFile '^\s*local\s+font_size\s*=.*?(\d+(?:\.\d+)?)\s*$'
+$wtFontText   = if ($wtFontSize) { "<code>$wtFontFamily</code> · 字号 $wtFontSize" } else { "<code>$wtFontFamily</code>" }
+$wtPadText    = '未设置'
+$wtAppFile    = Join-Path $repoRoot 'Wezterm\config\appearance.lua'
+$appRaw       = if (Test-Path $wtAppFile) { Get-Content $wtAppFile -Raw } else { '' }
+if ($appRaw) {
+    if ($appRaw -match '(?s)window_padding\s*=\s*\{(.+?)\}') {
+        $blk = $Matches[1]
+        $pl = [regex]::Match($blk, 'left\s*=\s*([\d.]+)').Groups[1].Value
+        $pr = [regex]::Match($blk, 'right\s*=\s*([\d.]+)').Groups[1].Value
+        $pt = [regex]::Match($blk, 'top\s*=\s*([\d.]+)').Groups[1].Value
+        $pb = [regex]::Match($blk, 'bottom\s*=\s*([\d.]+)').Groups[1].Value
+        $wtPadText = "左 $pl / 右 $pr / 上 $pt / 下 $pb"
+    }
+}
+# 窗口尺寸：仓库定制层 + 基座入口全树检索 initial_size / initial_cols / initial_rows
+$wtSizeSources = @()
+$wtSizeSources += @(Get-ChildItem (Join-Path $repoRoot 'Wezterm') -Recurse -Filter *.lua -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+$wtBaseEntry = Join-Path $env:USERPROFILE '.config\wezterm\wezterm.lua'
+if (Test-Path $wtBaseEntry) { $wtSizeSources += $wtBaseEntry }
+$wtSizeHits = @($wtSizeSources | Where-Object { Test-Path $_ } | ForEach-Object {
+    Select-String -Path $_ -Pattern 'initial_(size|cols|rows)\s*=' -ErrorAction SilentlyContinue
+})
+$wtSizeText = if ($wtSizeHits.Count -gt 0) {
+    ($wtSizeHits | ForEach-Object { "<code>$($_.Filename):$($_.LineNumber)</code>" }) -join ' '
+} else {
+    '未设置（仓库定制层与基座入口均无 initial_size / initial_cols / initial_rows）→ 由 WezTerm 内建默认与上次窗口尺寸决定'
+}
+$wtResizeText = if ($appRaw -match 'adjust_window_size_when_changing_font_size\s*=\s*(\w+)') {
+    if ($Matches[1] -eq 'false') { '否（改字号不缩放窗口）' } else { "是（$($Matches[1])）" }
+} else { '未设置（默认行为）' }
+
+# 宿主侧（Windows Terminal）字体与尺寸：PowerShell / Git Bash 的真实字号由此决定
+$wtHostText = '未检测到 Windows Terminal 设置文件'
+$wtHostSize = $wtHostText
+$wtHostFont = '宿主决定'
+$wtHostDir  = Join-Path $env:LOCALAPPDATA 'Packages'
+if (Test-Path $wtHostDir) {
+    $wtHostFile = Get-ChildItem $wtHostDir -Directory -Filter 'Microsoft.WindowsTerminal_*' -ErrorAction SilentlyContinue |
+        ForEach-Object { Join-Path $_.FullName 'LocalState\settings.json' } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($wtHostFile) {
+        $hRaw       = Get-Content $wtHostFile -Raw
+        $hFontFace  = if ($hRaw -match '"fontFace"\s*:\s*"([^"]+)"')     { $Matches[1] } else { 'WT 默认字体（settings.json 未设 fontFace）' }
+        $hFontSize  = if ($hRaw -match '"fontSize"\s*:\s*"?([\d.]+)"?')  { $Matches[1] } else { '未设' }
+        $hCols      = if ($hRaw -match '"initialCols"\s*:\s*(\d+)')       { $Matches[1] } else { '未设' }
+        $hRows      = if ($hRaw -match '"initialRows"\s*:\s*(\d+)')       { $Matches[1] } else { '未设' }
+        $wtHostFont  = "$hFontFace · fontSize $hFontSize"
+        $wtHostSize  = "未设置（initialCols $hCols / initialRows $hRows）→ 由 Windows Terminal 默认值与上次窗口尺寸决定"
+        $wtHostText  = "宿主：Windows Terminal <code>LocalState\settings.json</code>"
+    }
+}
+
+$configRows = (@(
+    @{ k = '初始窗口尺寸'; w = $wtSizeText;              p = $wtHostSize; b = '同上（同一宿主）' },
+    @{ k = '字体与字号';  w = $wtFontText;               p = "$wtHostFont，profile 不设"; b = '同上（同一宿主，.bashrc 不设）' },
+    @{ k = '窗口内边距';  w = $wtPadText;               p = '宿主决定';                    b = '宿主决定' },
+    @{ k = '改字号是否缩放窗口'; w = $wtResizeText;     p = '不适用';                      b = '不适用' },
+    @{ k = '提示符 / 界面'; w = 'oh-my-posh 不接管；状态栏由 <code>events/right-status.lua</code> 自绘'; p = "oh-my-posh <code>themes/$currentTheme.omp.json</code>"; b = "oh-my-posh 同款 <code>themes/$bashTheme.omp.json</code>，缺失时降级手写 PS1" },
+    @{ k = '启动横幅';    w = '无横幅（背景图由 <code>utils/backdrops</code> 随机取）'; p = 'ErgeAIA 方块 Logo + 随机黄历（仅 ConsoleHost）'; b = '同款 Logo 与黄历（宽度不足降级单行）' },
+    @{ k = '配色来源';    w = '<code>colors/custom.lua</code>（基座，不在本仓库）'; p = 'profile 内 9 色 OKLCH&rarr;RGB'; b = '<code>lib/00-colors.sh</code> 同组 RGB' },
+    @{ k = '真源位置';    w = '<code>Wezterm/config/</code> <code>Wezterm/events/</code>'; p = '<code>PowerShell/</code>'; b = '<code>Bash/</code>' }
+) | ForEach-Object { "<tr><td>$($_.k)</td><td>$($_.w)</td><td>$($_.p)</td><td>$($_.b)</td></tr>" }) -join ''
+
 # ---------- 工具链卡片 ----------
 $toolCards = @'
 <div class="tool"><span class="tname">oh-my-posh</span><span class="tdesc">提示符美化引擎，当前主题 <b>unicorn</b>，经 `$PSScriptRoot` 相对引用，仓库即真源</span></div>
@@ -727,6 +805,15 @@ footer{max-width:1140px;margin:0 auto;padding:0 24px 48px;color:var(--gray);font
     <p class="src" style="margin-top:10px">基座（入口 <code>wezterm.lua</code>、<code>utils/</code>、<code>colors/</code>、<code>backdrops/</code> 与 <code>.git</code>）保留在 <code>~/.config/wezterm</code> 的 upstream clone，不入本仓库、可继续 fetch 追更。代价：upstream 对 <code>config/</code>、<code>events/</code> 的更新会被 junction 遮蔽，追更需手动 diff。取舍与取证见 <code>docs/.ai/decision-log.md</code> 的 <code>DEC-004</code>。</p>
   </div>
 
+  <div class="card">
+    <h2>终端配置清单（尺寸 · 字体 · 关键项）</h2>
+    <div class="grp"><table>
+      <tr><th>项</th><th>WezTerm</th><th>PowerShell</th><th>Git Bash</th></tr>
+      {{CONFIGROWS}}
+    </table></div>
+    <p class="src">{{HOSTLINE}}。取数口径：WezTerm 一列由生成时解析 <code>Wezterm/config/fonts.lua</code>、<code>appearance.lua</code> 得到；「未设置」表示全树检索不到该键（不是没查）；PowerShell 与 Git Bash 的 <code>profile</code> / <code>.bashrc</code> 不设字体与窗口尺寸，这几项只能由宿主决定，本仓库唯一锁定字体的地方是打开本仓库时生效的 <code>.vscode/settings.json</code>。</p>
+  </div>
+
   <div class="grid2">
     <div class="card">
       <h2>PSReadLine 键位</h2>
@@ -817,6 +904,8 @@ $html = $html.Replace('{{WTDEPLOY}}',  $wtDeploy)
 $html = $html.Replace('{{WTROWS}}',    $wtRows)
 $html = $html.Replace('{{WTTOTAL}}',   $wtTotal)
 $html = $html.Replace('{{WTVERSION}}', $wtVersion)
+$html = $html.Replace('{{CONFIGROWS}}', $configRows)
+$html = $html.Replace('{{HOSTLINE}}', $wtHostText)
 
 Set-Content -Path $outHtml -Value $html -Encoding UTF8
 Write-Host "OK: 已生成 $outHtml ($([int]((Get-Item $outHtml).Length/1KB)) KB) · 主题=$currentTheme · 部署=$($liveTarget ? 'junction' : '未部署')"
