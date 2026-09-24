@@ -2,6 +2,11 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-09-24
+
+### 修复
+- CodeBuddy 集成终端里 oh-my-posh unicorn 主题时间段的 Nerd Font 时钟图标渲染为方块字（tofu）：根因在宿主用户设置 `%APPDATA%\CodeBuddy CN\User\settings.json` 缺 `terminal.integrated.fontFamily`（仅有 `terminal.integrated.fontSize`），`editor.fontFamily` 链管不到集成终端；补 `"terminal.integrated.fontFamily": "'JetBrainsMono NF', 'MesloLGS NF', monospace"`（family 名经字体注册表 + InstalledFontCollection 枚举核实，本机为 Nerd Fonts v3 命名，无 `JetBrainsMono Nerd Font`）。此修复落在宿主设置、不在仓库内，仓库配置零改动（详见 `docs/.ai/experience/terminal/cross-shell-rendering.md` G2）
+
 ## 2026-09-22
 
 ### 新增

@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-09-22
+updated: 2026-09-24
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -21,6 +21,12 @@ description: >
 - **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-09-24 CodeBuddy 集成终端 Nerd Font tofu 修复（宿主设置层，仓库配置零改动）
+  - 现象：CodeBuddy 集成终端里 unicorn 主题时间段（`PowerShell/themes/unicorn.omp.json:81`）的时钟图标渲染为 tofu（用户截图框注）
+  - 根因：`%APPDATA%\CodeBuddy CN\User\settings.json` 只设了 `terminal.integrated.fontSize` 而无 `terminal.integrated.fontFamily`，集成终端回落到无 Nerd 字形的系统默认字体；`editor.fontFamily` 链与集成终端互不相通——此即先前「字体还是不对」的原因
+  - 处置：宿主设置补 `"terminal.integrated.fontFamily": "'JetBrainsMono NF', 'MesloLGS NF', monospace"`（最小单行补丁，可随时回退）；family 名经字体注册表 + InstalledFontCollection 双重枚举核实（本机为 Nerd Fonts v3 命名，无 `JetBrainsMono Nerd Font`）
+  - 经验落 `docs/.ai/experience/terminal/cross-shell-rendering.md` G2
+  - 验证状态：**未验证**——须由用户在 CodeBuddy 里重载/新开集成终端确认时钟图标正常
 - **最后更新**：2026-09-22 WezTerm 收编为第三终端真源（DEC-004）
   - 迁移前保护：`~/.config/wezterm` 是 `KevinSilvester/wezterm-config` 的浅克隆，7 个定制文件当时未提交 → 先固化为该仓库本地提交 `274fe63`（不推送）
   - 仓库新增 `Wezterm/config/`、`Wezterm/events/` 共 12 个 lua（与源逐字节 `diff -r` 一致）；基座与 76M 素材、`.git` 全部留在 clone 未动
