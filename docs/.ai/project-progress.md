@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-09-24
+updated: 2026-11-18
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -21,6 +21,34 @@ description: >
 - **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-18 终端无法启动排查（BUG-001，仓库配置零改动）
+  - 现象：WT 默认 profile `pwsh.exe -NoLogo` 报 `0x80070002 系统找不到指定的文件`，终端空白
+  - 根因：非配置问题。今日 13:37 winget 卸载 7.6.10 后，13:38 装 7.7.0 的 MSIX 在 Stage 完成后（14:05，耗时 26.7 分钟）**未执行 Register**，形成「旧版已删、新版未注册」空窗；重跑 winget 复现 `0x80072EFE`，系代理 `127.0.0.1:7890` 出网偶发 SSL 中断
+  - 处置：手动 curl 下载 msixbundle（369MB）→ SHA256 与 winget 清单逐字核对 → `Add-AppxPackage` 本地注册。pwsh 7.7.0 恢复，包状态 `Ok`，winget 正常识别
+  - 实测：三处链接全完好（`Documents\PowerShell` junction → 仓库、`~/.bashrc` 与 `~/.bash_profile` 符号链接 → Bash/、`~/.config/wezterm/{config,events}` → Wezterm/）；pwsh 启动后 logo、unicorn 提示符（git 分支/路径/时间）、oh-my-posh/zoxide/fzf 均正常
+  - 未验证：真实交互式窗口的 PSReadLine 预测与光标定位待用户开窗确认；`bat` 未安装（profile 有 `Get-Command` 保护），经查 winget 历史从未装过，与本次故障无关
+- **最后更新**：2026-11-18 补装 bat 0.26.1（可选依赖，补齐 README/AGENTS 已声明的工具链）
+  - 背景：BUG-001 排查时发现 `bat` 从未安装，profile:53-55 的 `cat`→`bat` 别名长期未生效（有 `Get-Command` 保护故不报错）
+  - 处置：`winget install --id sharkdp.bat --exact` 安装 0.26.1（portable zip，含 VCRedist 依赖）。首次因代理 `127.0.0.1:7890` 断连报 `0x80072efd`，重试一次成功；复跑 `winget install` 返回「找不到可用的升级」= 幂等确认
+  - 实测：`bat --version` = 0.26.1 (979ba22)，路径 `%LOCALAPPDATA%\Microsoft\WinGet\Links\bat.exe`，`winget list` 正常识别；pwsh 内 `Get-Alias cat` → `bat`；`bat --plain --color=never` 读 `powershell.config.json` 退出码 0
+  - 契约同步：AGENTS.md Toolchain 的 bat 行由「未锁定」改为「0.26.1（`bat --version` 实测）」，留痕 `docs/.ai/agents-changelog.md`
+- **最后更新**：2026-10-03 Git Bash 侧 zoxide TAB 补全（用户选型：自写 DB 补全）
+  - 调研：官方 `zoxide init bash` 不生成补全；上游 `contrib/completions/zoxide.bash`（v0.10.0，MIT）只补 `zoxide` 命令本身、对 `z` 别名无 DB 补全（均实测）
+  - 决策（用户拍板）：不引入第三方补全文件，自写 10 行 `_zoxide_complete_z`（`zoxide query -l` 按前缀 + 行读取防空格分词），`complete -F` 注册到 `z`/`zi`
+  - 落点：`Bash/lib/50-zoxide.sh:13-24`
+  - 验证：`bash --login -i` 全链路——`complete -p z/zi` 注册成功、`z Ter<TAB>` → `D:\Workspace\Code\TerminalConfig`、空前缀 Top N 命中 24 条、exit 0
+- **最后更新**：2026-10-03 收编 Git Bash 登录 shell 入口 `.bash_profile`（R1 缺口修复）
+  - 背景：调研 zoxide 时发现 `~/.bash_profile`（112B，内容仅 source ~/.bashrc）是仓库外游离普通文件，Deploy.ps1 不管理——Git Bash 以 login shell 启动先读它，换机部署缺它时登录 shell 加载行为会漂移
+  - 处置：逐字节复制 live 文件为仓库真源 `Bash/.bash_profile`（`diff` 一致）；`tools/Deploy.ps1` 新增 2b 段（符号链接 + 原文件带时间戳备份 + loader 降级，与 .bashrc 同模式）；实跑退出码 0——live 原文件备份 `~/.bash_profile.bak-20261003-135537`，`~/.bash_profile` 现为符号链接 → 仓库
+  - 同步：README 目录树与部署说明、AGENTS.md Commands 部署行（留痕 `docs/.ai/agents-changelog.md`）、CHANGELOG 2026-10-03
+  - 验证：`ls -la` 链接类型 + 指向核验通过（R2）；`bash --login -i` 管道喂命令冒烟通过——welcome/logo 渲染、`z` 函数、PROMPT_COMMAND=[`__zoxide_hook`,`_omp_hook`]、`__zoxide_pwd` 返回真实路径、zoxide query 命中共享库
+- **最后更新**：2026-10-03 zoxide × Git Bash 兼容性调研（实测验证，零改码）
+  - 背景：用户计划优化终端，先调研「zoxide 是否支持 Git Bash」。仓库 `Bash/lib/50-zoxide.sh` 早已配置 zoxide，本次对运行态做实测确认
+  - 结论：zoxide 0.10.0（WinGet 安装）官方支持 bash，Git Bash 下可用；但 `zoxide init bash` 生成的 `__zoxide_pwd` 有 MSYS 引号 bug——`\command cygpath -w "\builtin pwd -L"` 把 `\builtin pwd -L` 当字面量传给 cygpath，实测返回垃圾路径 `D:\builtin pwd -L`；`Bash/lib/50-zoxide.sh:9-11` 的覆盖修复必要且有效（实测返回真实路径）
+  - 链路验证：PROMPT_COMMAND = `[__zoxide_hook, _omp_hook]`（oh-my-posh init 追加而非覆盖）；强制 `-o history` 后端到端 record/query/`z` 跳转全部正常；DB 与 PowerShell 共享 `%LOCALAPPDATA%\zoxide\db.zo`（native Windows 二进制，`~/.local/share/zoxide` 是 MSYS 视角的假象）
+  - 环境注意：PowerShell 里 `bash` 解析到 WSL（`C:\Windows\system32\bash.exe`），Git Bash 实测须用 `C:\Program Files\Git\bin\bash.exe`（坑已落经验 T5）
+  - 经验落 `docs/.ai/experience/terminal/cross-shell-rendering.md` T5/T6
+  - 验证状态：非交互环境，真实交互式 Git Bash 窗口冒烟（logo 居中、welcome、每次 cd 的 hook 记录）仍待用户开窗口确认
 - **最后更新**：2026-09-24 CodeBuddy 集成终端 Nerd Font tofu 修复（宿主设置层，仓库配置零改动）
   - 现象：CodeBuddy 集成终端里 unicorn 主题时间段（`PowerShell/themes/unicorn.omp.json:81`）的时钟图标渲染为 tofu（用户截图框注）
   - 根因：`%APPDATA%\CodeBuddy CN\User\settings.json` 只设了 `terminal.integrated.fontSize` 而无 `terminal.integrated.fontFamily`，集成终端回落到无 Nerd 字形的系统默认字体；`editor.fontFamily` 链与集成终端互不相通——此即先前「字体还是不对」的原因

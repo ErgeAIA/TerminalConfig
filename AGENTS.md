@@ -27,14 +27,14 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | oh-my-posh | 未锁定 | 同上（两侧同款主题 unicorn） |
 | zoxide | 未锁定 | 同上 |
 | PSFzf | 未锁定 | 同上 |
-| bat | 未锁定 | 同上 |
+| bat | 0.26.1（`bat --version` 实测） | 同上 |
 | nvidia-smi | 未锁定 | 同上 |
 
 ## Commands
 
 | 场景 | 命令原文 | 来源 |
 | ---- | -------- | ---- |
-| 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`、`~/.bashrc` 符号链接 → `Bash/.bashrc`、`~/.config/wezterm/{config,events}` 目录 junction → `Wezterm/{config,events}`；运行态为软链接，项目即唯一权威源 |
+| 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`、`~/.bashrc` 与 `~/.bash_profile` 符号链接 → `Bash/{.bashrc,.bash_profile}`、`~/.config/wezterm/{config,events}` 目录 junction → `Wezterm/{config,events}`；运行态为软链接，项目即唯一权威源 |
 | 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1` | README.md |
 | 生成配置总览页 | `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` | 产物 `config-preview.html` |
 

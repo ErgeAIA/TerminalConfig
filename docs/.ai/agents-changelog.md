@@ -2,7 +2,7 @@
 title: AGENTS.md Changelog
 type: agents-changelog
 project: TerminalConfig
-updated: 2026-09-22
+updated: 2026-11-18
 description: >
   AGENTS.md 的变更记录，AGENTS.md 每改动一次就追加一行，不随日常开发更新。
   只追加，不删除或改写历史。AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -25,3 +25,5 @@ Profile/ 为真源 → update → PowerShell/（目录改名，live junction 重
 <(新增)> → update → Toolchain 新增「Git Bash → Bash/.bashrc（入口）+ Bash/lib/*.sh（模块）」；Commands 新增「生成配置总览页 pwsh -File tools\New-ConfigPreview.ps1」；Conventions 更新「生效配置位于 PowerShell/ 与 Bash/」
 生效配置位于 PowerShell/ 与 Bash/ → update → Conventions 该行扩为「PowerShell/、Bash/ 与 Wezterm/」三真源，并补「Wezterm 基座文件不在本仓库，改基座须先与用户确认」（WezTerm 定制层收编，见 DEC-004）
 <(新增)> → update → Toolchain 新增 WezTerm 行（版本 `wezterm --version` 实测）；Commands 部署行补 `~/.config/wezterm/{config,events}` junction；References 新增「见 Wezterm/」（后三处属事实区/清单补项）
+Commands 部署行「`~/.bashrc` 符号链接 → `Bash/.bashrc`」→ update → 扩为「`~/.bashrc` 与 `~/.bash_profile` 符号链接 → `Bash/{.bashrc,.bash_profile}`」（收编游离的登录 shell 入口 loader，Deploy.ps1 新增 2b 段，见 2026-10-03 进度条目）
+Toolchain 行「bat | 未锁定」→ update → 「bat | 0.26.1（`bat --version` 实测）」（2026-11-18 用 winget 装上 sharkdp.bat 0.26.1，profile 的 `cat`→`bat` 别名随之生效，见同日前进度条目）
