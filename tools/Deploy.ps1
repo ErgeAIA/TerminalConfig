@@ -2,6 +2,7 @@
 # 运行：pwsh -NoProfile -File tools/Deploy.ps1
 #   1) PowerShell 配置目录 C:\Users\<u>\Documents\PowerShell  -> 目录 junction（免提权，mklink /J）
 #   2) Git Bash 的 ~/.bashrc                                  -> 文件符号链接（提权不足则降级为 loader 文件）
+#   2b) Git Bash 的 ~/.bash_profile（登录 shell 入口）          -> 文件符号链接（同上；内容为 source ~/.bashrc）
 #   3) WezTerm 的 ~/.config/wezterm/{config,events}            -> 目录 junction（定制层真源在本仓库 Wezterm/）
 #      WezTerm 基座（wezterm.lua 入口、utils/、colors/、backdrops/）保留在 upstream clone，不搬进本仓库。
 # 之后只改仓库内 PowerShell/、Bash/ 与 Wezterm/，运行态自动跟随。
@@ -49,6 +50,33 @@ if ($bItem -and $bItem.LinkType) {
             "source `"$(To-GitBashPath $bashTarget)`""
         )
         Write-Host "[bash ] 已降级为 loader 文件（内容仍以仓库为真源）"
+    }
+}
+
+# ---------- 2b) Git Bash ~/.bash_profile（登录 shell 入口，文件符号链接） ----------
+# Git Bash 以 login shell 启动时优先读 ~/.bash_profile（而非 ~/.bashrc）；
+# 本文件作为入口，内容仅 source ~/.bashrc，真正配置仍在仓库 Bash/.bashrc。
+$bpLive   = Join-Path $env:USERPROFILE '.bash_profile'
+$bpTarget = Join-Path $repoRoot 'Bash\.bash_profile'
+$bpItem   = Get-Item $bpLive -Force -ErrorAction SilentlyContinue
+if ($bpItem -and $bpItem.LinkType) {
+    Write-Host "[bashp] 已是链接 -> $($bpItem.Target)"
+} else {
+    if ($bpItem) {
+        $bak = "$bpLive.bak-" + (Get-Date -Format 'yyyyMMdd-HHmmss')
+        Move-Item $bpLive $bak -Force
+        Write-Host "[bashp] 原文件已备份 -> $bak"
+    }
+    try {
+        New-Item -ItemType SymbolicLink -Path $bpLive -Target $bpTarget -Force | Out-Null
+        Write-Host "[bashp] 软链接已建立 -> $bpTarget"
+    } catch {
+        Write-Host "[bashp] 软链接失败（需管理员或开发者模式）：$($_.Exception.Message)" -ForegroundColor Yellow
+        Set-Content -Path $bpLive -Encoding UTF8 -Value @(
+            "# 单一真源 loader：真正内容在 $bpTarget",
+            "source `"$(To-GitBashPath $bpTarget)`""
+        )
+        Write-Host "[bashp] 已降级为 loader 文件（内容仍以仓库为真源）"
     }
 }
 

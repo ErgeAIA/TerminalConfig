@@ -2,6 +2,16 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-10-03
+
+### 新增
+- 收编 Git Bash 登录 shell 入口 `~/.bash_profile` 为仓库真源（`Bash/.bash_profile`，内容仅 source `~/.bashrc`），`tools/Deploy.ps1` 新增 2b 段：运行态 `~/.bash_profile` 建成指向仓库的文件符号链接（提权不足降级为 loader 文件）。此前该文件是仓库外的游离普通文件，部署脚本不管理、换机即缺；live 原文件已备份 `~/.bash_profile.bak-20261003-135537`
+- zoxide × Git Bash 兼容性实测验证（零改码）：确认 zoxide 0.10.0 官方支持 bash 且仓库已配好可用——`Bash/lib/50-zoxide.sh` 对 init 生成的 `__zoxide_pwd` 的 MSYS 引号 bug 修复必要且有效、PROMPT_COMMAND 链 `[__zoxide_hook, _omp_hook]` 完整、与 PowerShell 共享 `%LOCALAPPDATA%\zoxide\db.zo`、交互式登录 shell 冒烟通过；新增经验 T5（`bash` 解析到 WSL）/ T6（上游 shell-init 在 MSYS 下不可盲信），见 `docs/.ai/experience/terminal/cross-shell-rendering.md`
+- Git Bash 侧 zoxide `z`/`zi` 增加 TAB 补全（`Bash/lib/50-zoxide.sh` 内自写 `_zoxide_complete_z`，按前缀从共享目录库补全；上游 init 不生成 bash 补全、官方 `contrib/completions/zoxide.bash` 也只覆盖 `zoxide` 命令本身，均经实测后决定自写）
+
+### 变更
+- `AGENTS.md` Commands 部署行补 `~/.bash_profile` 符号链接；`README.md` 目录树与部署说明同步（处置记录见 `docs/.ai/agents-changelog.md`）
+
 ## 2026-09-24
 
 ### 修复

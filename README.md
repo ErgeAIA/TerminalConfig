@@ -16,7 +16,8 @@ TerminalConfig/
 │   ├── themes/                            # 11 个备选/原味 oh-my-posh 主题
 │   └── Modules/  Scripts/                 # 收编自 live 的模块与脚本
 ├── Bash/                            # Git Bash 配置（真源，模块化）
-│   ├── .bashrc                            # 入口：非交互守卫 + 解析仓库根 + 加载 lib
+│   ├── .bash_profile                       # 登录 shell 入口（仅 source .bashrc）
+│   ├── .bashrc                             # 入口：非交互守卫 + 解析仓库根 + 加载 lib
 │   └── lib/                               # 00-colors / 10-logo / 20-fortune /
 │                                          # 30-welcome / 40-aliases / 50-zoxide / 60-prompt
 ├── Wezterm/                         # WezTerm 定制层（真源）
@@ -45,6 +46,7 @@ pwsh -NoProfile -File tools\Deploy.ps1
 它会：
 - 把 `C:\Users\<u>\Documents\PowerShell` 建成指向 `PowerShell/` 的**目录 junction**（免提权）；
 - 把 `C:\Users\<u>\.bashrc` 建成指向 `Bash/.bashrc` 的**文件符号链接**（提权不足时降级为 loader 文件）；
+- 把 `C:\Users\<u>\.bash_profile` 建成指向 `Bash/.bash_profile` 的**文件符号链接**（登录 shell 入口，内容仅 source `.bashrc`；提权不足时降级为 loader 文件）；
 - 把 `C:\Users\<u>\.config\wezterm\config` 与 `...\events` 建成指向 `Wezterm/config`、`Wezterm/events` 的**目录 junction**（遇真实目录会先带时间戳备份再建链）。
 
 WezTerm 只收编**定制层**：`config/`、`events/` 两个目录的真源在本仓库；入口 `wezterm.lua`、`utils/`、`colors/`、`backdrops/` 仍是 `~/.config/wezterm` 那个 upstream clone 的内容，追更 upstream 不影响本仓库（取舍见 `docs/.ai/decision-log.md` 的 DEC-004）。

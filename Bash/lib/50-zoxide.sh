@@ -9,3 +9,16 @@ eval "$(zoxide init bash)"
 function __zoxide_pwd() {
     \command cygpath -w "$(\builtin pwd -L)"
 }
+
+# z / zi 的 TAB 补全：官方 zoxide init 不生成 bash 补全（contrib/completions/zoxide.bash 也只覆盖
+# zoxide 命令本身），这里按前缀从共享目录库补全；行读取避免路径含空格被分词
+function _zoxide_complete_z() {
+    local cur
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    COMPREPLY=()
+    while IFS= read -r line; do
+        COMPREPLY+=("$line")
+    done < <(zoxide query -l -- "$cur" 2>/dev/null)
+}
+complete -F _zoxide_complete_z -o bashdefault -o default z
+complete -F _zoxide_complete_z -o bashdefault -o default zi

@@ -2,7 +2,7 @@
 title: 经验库变更日志
 type: experience-changelog
 project: TerminalConfig
-updated: 2026-09-22
+updated: 2026-10-03
 description: >
   每轮蒸馏一条：原料、覆盖主题、产出与有意跳过；兼作蒸馏台账，用于避免重复蒸馏。
   AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -25,6 +25,16 @@ description: >
 - **产出**：新增 T16；T12 扩展；新增 R13
 - **有意跳过**：<评估过但决定不蒸的来源，必须穷举声明；确实没有则写「无」——没写等于没看过>
 -->
+
+## 2026-10-03 · zoxide × Git Bash 兼容性调研
+
+- **原料**：实跑命令：`zoxide --version`（0.10.0，WinGet）、`Get-Command bash`（解析到 WSL）、`& "C:\Program Files\Git\bin\bash.exe" -c "zoxide init bash"`（原版 `__zoxide_pwd` 输出垃圾路径）、覆盖函数对比、PROMPT_COMMAND 链验证（`[__zoxide_hook, _omp_hook]`）、端到端 record/query/`z` 跳转（强制 `-o history`）、`%LOCALAPPDATA%\zoxide\db.zo` 共享确认；文件实读：`Bash/.bashrc`、`Bash/lib/50-zoxide.sh`、`Bash/lib/60-prompt.sh`、`PowerShell/Microsoft.PowerShell_profile.ps1:159-160`
+- **覆盖主题**：terminal（cross-shell-rendering）
+- **产出**：新增 T5（`bash` 解析到 WSL）、T6（上游 shell-init 在 MSYS 下不可盲信）
+- **有意跳过**：
+  - `Bash/lib/40-aliases.sh` 的 `PATH=/c/Users/GigaByte/.local/bin`（bsk CLI）——项目参数非规则
+  - zoxide 与 oh-my-posh 的版本未锁定现状——事实而非规则，缺 Why 与反例
+  - `__zoxide_pwd` 修复的代码本身——已落 T6 的 How，且覆盖函数与上游等价，不另立条目
 
 ## 2026-09-22 · 首次蒸馏：存量盘点（含漂移校正轮）
 

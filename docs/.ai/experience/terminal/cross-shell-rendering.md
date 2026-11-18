@@ -2,7 +2,7 @@
 title: terminal · 跨 shell 渲染
 type: experience
 project: TerminalConfig
-updated: 2026-09-24
+updated: 2026-10-03
 description: >
   终端宽度探测、交互式守门、入库产物的可复现性与居中降级参数。
   AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -49,3 +49,19 @@ description: >
 - **Why**：`PowerShell/themes/unicorn.omp.json:81` 的时间段模板内嵌 PUA 私有区时钟字形，只有 Nerd Font 含该字形；宿主 `settings.json` 只设了 `terminal.integrated.fontSize` 没设 `fontFamily`，于是「编辑器正常、终端 tofu」，且容易误判成主题或仓库配置问题而白改一轮。
 - **How**：宿主 `settings.json` 补 `"terminal.integrated.fontFamily": "'JetBrainsMono NF', 'MesloLGS NF', monospace"`；family 名必须以系统实枚为准（本机为 Nerd Fonts v3 命名 `JetBrainsMono NF` / `JetBrainsMono NFM` / `MesloLGS NF`，**不存在** `JetBrainsMono Nerd Font` 这个 family），用字体注册表（`HKCU/HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts`）或 `InstalledFontCollection` 核对后再写，勿凭记忆填名。
 - **反例**：把 Nerd Font 追加进 `editor.fontFamily` 链、或反复改仓库主题换图标——仓库侧不控制宿主渲染字体，改了也不生效（2026-09-24 实例：先前「字体还是不对」即此因）。
+
+## 🟡 T5 — Windows 上 `bash` 一词可能解析到 WSL，跨 shell 调试前先定位真实 shell
+
+- **主张**：在 Windows 宿主（PowerShell / cmd）里写 `bash` 或做探测时，`C:\Windows\system32\bash.exe`（WSL 入口）可能在 PATH 中排在 Git Bash 之前。凡要验证 Git Bash / MSYS 行为，一律用 `C:\Program Files\Git\bin\bash.exe` 全路径，或先 `Get-Command bash` / `which bash` 定位，不要假设 `bash` 就是 Git Bash。
+- **适用**：Windows 上任何「要跑 Git Bash / MSYS 行为」的脚本与自动化；跨平台成立的是「先定位再执行」，具体命令随平台换。
+- **Why**：实测本机 `Get-Command bash` → `C:\Windows\system32\bash.exe`（WSL），其 PATH 与工具集和 Git Bash 完全不同（`zoxide init bash` 在 WSL 里直接 127「未找到命令」）；Git Bash 真实位置为 `C:\Program Files\Git\bin\bash.exe`。
+- **How**：定位用 `Get-Command bash | Select Source` / `Test-Path "C:\Program Files\Git\bin\bash.exe"`；并且 PowerShell 管道会吞掉 Git Bash 的 stdout（Bad file descriptor），把输出重定向到文件再读，或避免经 PowerShell 中间层（2026-10-03 实测）。
+- **反例**：用 `bash -c "zoxide init bash"` 验证 Git Bash 的 zoxide 配置，得到「zoxide 未找到」，误判为 Git Bash 里没装 zoxide。
+
+## 🟡 T6 — 上游 shell-init 生成脚本在 MSYS 下不可盲信，须实测再信任
+
+- **主张**：zoxide 0.10.0 的 `zoxide init bash` 在 Git Bash / MSYS 下生成的 `__zoxide_pwd` 有引号 bug——`\command cygpath -w "\builtin pwd -L"` 把 `\builtin pwd -L` 当字面量传给 cygpath，实测返回垃圾路径 `D:\builtin pwd -L`（而非当前目录），导致 cd 历史记录失败。正确写法是 `\command cygpath -w "$(\builtin pwd -L)"`。
+- **适用**：MSYS / Cygwin 环境集成 zoxide 及其他会生成 shell 初始化代码的工具（starship、fzf 等同类）；升级 zoxide 后须复验 init 输出。
+- **Why**：生成代码里的命令替换被双引号错误吞掉，属上游在 MSYS 下缺少实测所致；本仓库 `Bash/lib/50-zoxide.sh:9-11` 用同名函数覆盖修复。
+- **How**：`eval "$(zoxide init bash)"` 后直接调一次 `__zoxide_pwd` 看是否返回真实路径；修复用同名函数在 eval 之后覆盖即可（hook 在每次提示符时才运行，覆盖必先生效）；修复同时要确认 PROMPT_COMMAND 链未被后加载的 init（如 oh-my-posh）覆盖——实测 `[__zoxide_hook, _omp_hook]` 数组追加成立。
+- **反例**：信任 init 输出不做实测，cd 记录静默失效且无报错；或修复后升级 zoxide，未复验覆盖函数是否仍必要——覆盖函数是等价实现，上游已修时保留亦无害，但应实测确认。
