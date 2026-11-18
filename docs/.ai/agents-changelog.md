@@ -27,3 +27,4 @@ Profile/ 为真源 → update → PowerShell/（目录改名，live junction 重
 <(新增)> → update → Toolchain 新增 WezTerm 行（版本 `wezterm --version` 实测）；Commands 部署行补 `~/.config/wezterm/{config,events}` junction；References 新增「见 Wezterm/」（后三处属事实区/清单补项）
 Commands 部署行「`~/.bashrc` 符号链接 → `Bash/.bashrc`」→ update → 扩为「`~/.bashrc` 与 `~/.bash_profile` 符号链接 → `Bash/{.bashrc,.bash_profile}`」（收编游离的登录 shell 入口 loader，Deploy.ps1 新增 2b 段，见 2026-10-03 进度条目）
 Toolchain 行「bat | 未锁定」→ update → 「bat | 0.26.1（`bat --version` 实测）」（2026-11-18 用 winget 装上 sharkdp.bat 0.26.1，profile 的 `cat`→`bat` 别名随之生效，见同日前进度条目）
+Conventions 推送行「本地 commit 并经 review 后直接 `git push`」→ update → 「本地提交 review 无误即直接 `git push` 到 origin/main，不需每次停下等用户授权；仅 review 未通过/有未决项/历史改写或强推时才暂停」（2026-11-18 用户拍板：推送不再逐次授权）

@@ -50,7 +50,7 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | 改 AGENTS.md 须留一行变更记录 | 在 docs/.ai/agents-changelog.md 追加「旧值 → 处置 → 去处」，无记录视为静默丢失 |
 | 经验库按领域分目录 | 可复用经验落 docs/.ai/experience/<领域>/；正文可改写、历史靠 changelog.md，与 docs/.ai 其余三份的「只追加」不同 |
 | 生效配置位于 PowerShell/、Bash/ 与 Wezterm/ | 改配置先改这三处文件，勿直接改 $PROFILE / ~/.bashrc / ~/.config/wezterm/{config,events} 副本（它们是指向仓库的软链接）；Wezterm 基座文件不在本仓库，改基座须先与用户确认 |
-| 推送远程流程固定 | 本地 commit 并经 review 后直接 `git push`（origin=ErgeAIA/TerminalConfig，跟踪 main）；首次推送用 `git push -u origin main` |
+| 推送远程流程固定 | 本地提交 review 无误即直接 `git push` 到 origin/main（origin=ErgeAIA/TerminalConfig，跟踪 main），**不需每次停下等用户授权**；仅当 review 未通过、存在未决项或涉及历史改写/强推时才暂停询问；首次推送用 `git push -u origin main` |
 
 ## References
 

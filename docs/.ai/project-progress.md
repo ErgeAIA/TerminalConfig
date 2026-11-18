@@ -21,6 +21,9 @@ description: >
 - **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-18 推送约定改为「本地 review 无误即直接推送」（用户拍板）
+  - 由「本地 commit 并经 review 后直接 push」明确为「不需每次停下等用户授权」；例外才暂停：review 未通过、存在未决项、涉及历史改写或强推
+  - 契约同步：AGENTS.md Conventions 推送行，留痕 `docs/.ai/agents-changelog.md`
 - **最后更新**：2026-11-18 终端无法启动排查（BUG-001，仓库配置零改动）
   - 现象：WT 默认 profile `pwsh.exe -NoLogo` 报 `0x80070002 系统找不到指定的文件`，终端空白
   - 根因：非配置问题。今日 13:37 winget 卸载 7.6.10 后，13:38 装 7.7.0 的 MSIX 在 Stage 完成后（14:05，耗时 26.7 分钟）**未执行 Register**，形成「旧版已删、新版未注册」空窗；重跑 winget 复现 `0x80072EFE`，系代理 `127.0.0.1:7890` 出网偶发 SSL 中断
