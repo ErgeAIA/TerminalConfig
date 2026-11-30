@@ -26,6 +26,7 @@ description: >
   - 修复干净环境才会暴露的计划缺陷：`Test-Verification` 对检测已失败的项不再执行功能自检，避免 `Missing` 被覆盖成 `Misconfigured` 而使 oh-my-posh / zoxide 在计划里退化为 `Manual`；补 1 项单测（36 项）
   - README 新增「持续集成（CI）」与「干净环境验证清单（Windows Sandbox / 新机）」，后者覆盖 Bootstrap 提权、字体、交互与 OneDrive 重定向
   - 实测：本地 Pester 36/36、PSScriptAnalyzer 零告警、本机体检 13/13 `Ok` 且退出码 0
+  - CI 首跑：单测通过；只读冒烟断言全部走完（干净 runner 退出码 1，9 项必装待处理），但步骤继承了子进程的 `$LASTEXITCODE=1` 被标红，已在冒烟末尾显式 `exit 0`，待复跑确认
   - 未验证：GitHub Actions 首次运行、真实 winget 安装、Windows Sandbox 新机全流程；等待用户查看 CI 结果后再进入后续阶段
 - **最后更新**：2026-11-30 环境管理阶段 2：清单驱动的执行 / 修复（DEC-009）
   - 新增 `tools/env/TerminalEnv.Apply.psm1`：动作分发（Install/Upgrade/Repair/Configure/Skip/Manual）、winget 静默安装与升级（超时 + 重试 + 输出捕获）、`deploy` 链接修复去重、WT 设置写入、JSONL 日志、`ShouldProcess`/`-WhatIf`

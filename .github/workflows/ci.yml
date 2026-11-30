@@ -68,3 +68,5 @@ jobs:
           $pending = @($items | Where-Object { $_.Required -and $_.State -ne 'Ok' } |
               ForEach-Object { "$($_.Id)=$($_.State)" })
           Write-Host "退出码 $code；必装待处理 $($pending.Count) 项：$($pending -join ', ')"
+          Write-Host '冒烟通过（只读，未执行任何安装）'
+          exit 0
