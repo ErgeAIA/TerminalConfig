@@ -16,6 +16,15 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-012: PowerShell 的 z / zi 采用自定义 TAB 补全（与 Bash 侧同口径）
+
+- **日期**：2026-11-30
+- **背景**：zoxide 0.10 的 `init powershell` 只生成 `z` / `zi` 与 prompt 钩子，不生成目录补全；用户要求 PowerShell 也有 Tab 补全。Bash 侧已在 `Bash/lib/50-zoxide.sh` 自写补全。
+- **决策**：在 `PowerShell/Microsoft.PowerShell_profile.ps1` 的 zoxide 初始化之后注册 `Register-ArgumentCompleter`，对 `z`、`zi` 用 `zoxide query -l -- <当前词>` 取候选并返回 `CompletionResult`；含空格的路径用单引号包裹、内部单引号翻倍。
+- **关键点**：命令级补全器的签名是 `param($wordToComplete, $commandAst, $cursorPosition)`（三参数，与 native 相同）；五参数签名只用于 `-ParameterName` 的参数补全。按五参数写会把整行命令当成待补全词，表现为 Tab 无候选。
+- **验证**：加载 profile 后 `CompleteInput` 实测 `z AIV` / `zi AIV` 返回 `D:\Workspace\Code\AIVault`；末段含空格的目录返回 `'D:\Workspace\Code\_zoxide_test\probe space'`（探针已删除）。**未验证**：真实交互窗口的 Tab 手感、循环与菜单补全，待用户确认。
+- **已知代价**：每次 Tab 启动一次 `zoxide.exe`（毫秒级）；匹配沿用 zoxide 的路径段语义（中段子串不一定命中）；仅覆盖 `z` / `zi`。
+
 ## DEC-011: 环境管理阶段 4：CI 加深（入口 dry-run + 脚本语法解析）
 
 - **日期**：2026-11-30

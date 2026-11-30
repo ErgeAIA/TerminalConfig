@@ -17,10 +17,15 @@ description: >
 
 ## 当前状态
 
-- **当前分支**：main（跟踪 origin/main；阶段 3 已推送，阶段 4 已实现）
-- **阶段**：环境管理阶段 4（CI 加深：入口 dry-run + 脚本语法解析）已实现，等待用户查看 CI 结果
+- **当前分支**：main（跟踪 origin/main；阶段 4 已推送，zoxide 补全改动待提交）
+- **阶段**：终端交互优化：`z` / `zi` 的 PowerShell TAB 补全（DEC-012）已实现，等待用户验证
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 PowerShell 侧 z / zi 增加 TAB 补全（DEC-012）
+  - `Microsoft.PowerShell_profile.ps1` 在 zoxide 初始化后注册 `Register-ArgumentCompleter`，按当前词从共享目录库补全；含空格路径自动加单引号，与 Bash 侧同口径
+  - 修正补全器签名：命令级为 `$wordToComplete, $commandAst, $cursorPosition` 三参数，五参数仅用于参数补全
+  - 实测：`z AIV` / `zi AIV` 返回 `D:\Workspace\Code\AIVault`；末段含空格目录返回带引号路径（探针已清理）；数据库当前 3 条（AIVault / ErgeMD / Avalon），目录记录钩子已在工作
+  - 未验证：真实交互窗口的 Tab 手感、循环与菜单补全；等待用户验证
 - **最后更新**：2026-11-30 环境管理阶段 4：CI 加深（DEC-011）
   - CI 新增入口 dry-run 冒烟：`Invoke-EnvSetup.ps1 -Yes -WhatIf` 断言退出码 0、WhatIf 段正常收尾、未新增 `setup-*.jsonl` 日志；不执行 winget
   - CI 新增脚本语法解析：覆盖 `tools/**` 与 `PowerShell/` 根目录 12 个自维护脚本，不含 vendored `PowerShell/Modules/`

@@ -12,6 +12,7 @@
 - 补登 fzf 为 PSFzf 2.x 运行时依赖（README 依赖清单、AGENTS Toolchain）
 - 新增 GitHub Actions CI（`.github/workflows/ci.yml`）：`windows-latest` 上运行 Pester 与 PSScriptAnalyzer，并执行只读干净运行冒烟——`Invoke-EnvCheck.ps1 -Json` 断言 JSON 合法、项数与清单一致、退出码自洽、可自动安装项不判为人工且未创建 live 链接；不执行 winget 安装
 - CI 加深：新增入口 dry-run 冒烟（`Invoke-EnvSetup.ps1 -Yes -WhatIf`，断言退出码 0、WhatIf 正常收尾且未写执行日志）与自维护脚本语法解析（`tools/**` 与 `PowerShell/` 根目录，不含 vendored `PowerShell/Modules/`）
+- PowerShell 侧新增 `z` / `zi` 的 TAB 补全：按当前词从共享 zoxide 目录库补全，含空格路径自动加单引号，与 Git Bash 侧口径一致
 
 ### 变更
 - `tools/Bootstrap.ps1` 改为非交互清单驱动入口：删除重复的依赖列表，统一复用 `tools/env/deps.json` 与执行模块；缺 PowerShell 7 时先安装并自动以 pwsh 重跑，最后复检并列出需人工项

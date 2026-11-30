@@ -192,6 +192,18 @@ oh-my-posh init pwsh --config (Join-Path $PSScriptRoot 'themes\unicorn.omp.json'
 # zoxide 智能目录跳转
 Invoke-Expression (& { (zoxide init powershell | Out-String) })
 
+# z / zi 的 TAB 补全：上游 PowerShell init 不生成补全，这里按当前输入从共享目录库补全（与 Bash 侧同口径）
+$zoxideCompleter = {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    if (-not (Get-Command zoxide -ErrorAction Ignore)) { return }
+    zoxide query -l -- $wordToComplete 2>$null | ForEach-Object {
+        $text = if ($_ -match '\s') { "'" + ($_ -replace "'", "''") + "'" } else { $_ }
+        [System.Management.Automation.CompletionResult]::new($text, $_, 'ParameterValue', $_)
+    }
+}
+Register-ArgumentCompleter -CommandName z -ScriptBlock $zoxideCompleter
+Register-ArgumentCompleter -CommandName zi -ScriptBlock $zoxideCompleter
+
 # PSFzf 模糊搜索（懒加载：首次空闲时才导入，不占启动时间；Ctrl+t 模糊选文件 / Ctrl+r 模糊搜历史）
 $null = Register-EngineEvent -SourceIdentifier PowerShell.OnIdle -MaxTriggerCount 1 -Action {
     Import-Module PSFzf
