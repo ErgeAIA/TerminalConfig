@@ -16,6 +16,17 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-011: 环境管理阶段 4：CI 加深（入口 dry-run + 脚本语法解析）
+
+- **日期**：2026-11-30
+- **背景**：阶段 3 的 CI 只覆盖检测模块与只读体检；`Invoke-EnvSetup` / `Bootstrap` 入口及其余自维护脚本没有回归保障，「`-WhatIf` 不执行安装」也只在本机全健康（无待办动作）时验证过，未覆盖真正有待办项的路径。用户选择继续做 CI 加深。
+- **决策**：
+  - CI 新增「入口 dry-run 冒烟」：在干净 runner 上运行 `Invoke-EnvSetup.ps1 -Yes -WhatIf`，断言退出码 `0`、进入并正常收尾 WhatIf 段、未新增 `setup-*.jsonl` 日志；若 runner 恰好全健康则接受「无需变更」早退。不执行 winget、不写宿主文件。
+  - CI 新增「脚本语法解析」：对 `tools/**` 与 `PowerShell/` 根目录的 `.ps1` / `.psm1`（12 个自维护脚本）做 `Parser::ParseFile`；不覆盖 `PowerShell/Modules/` 的 vendored 模块，避免上游代码误伤。
+  - `Invoke-EnvSetup.ps1` 调用 `Invoke-TerminalEnvPlan` 时显式转发 `-WhatIf:$WhatIfPreference`。实测偏好变量本身能穿透到模块（临时 WT 设置探针：`Changed=False`、`WhatIf=True`），显式转发是把 dry-run 保证写在调用点，不依赖隐式行为。
+- **验证**：本地语法解析 12/12 通过；`Invoke-EnvSetup.ps1 -Yes -WhatIf` 在本机健康态退出 `0` 且未新增日志；Pester 36/36、PSScriptAnalyzer 零告警。CI 结果以 GitHub Actions 运行为准，用户确认前不宣称通过。**未验证**：干净 runner 上真正有待办项时的 WhatIf 分支、真实 winget 安装。
+- **已知代价**：语法解析不覆盖 vendored 模块与 `.ps1` / `.psm1` 之外的文件；入口 dry-run 以退出码、输出标记与「无新日志」作为「未执行安装」的间接证据，未逐条拦截 winget 调用。
+
 ## DEC-010: 环境管理阶段 3：GitHub Actions CI + 干净环境验证口径
 
 - **日期**：2026-11-30

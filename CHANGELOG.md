@@ -11,6 +11,7 @@
 - 新增 `tools/Bootstrap.ps1`：新机 / 新 Windows 用户一键引导——检查并安装 PowerShell 7、oh-my-posh、zoxide、bat、fzf、JetBrainsMono NF，调用 `Deploy.ps1` 建当前账户链接，并尽力自动把 Windows Terminal 默认 profile 改为 PowerShell 7、字体改为 `JetBrainsMono NF`（含注释的 `settings.json` 跳过改写并提示）；幂等，可重复执行
 - 补登 fzf 为 PSFzf 2.x 运行时依赖（README 依赖清单、AGENTS Toolchain）
 - 新增 GitHub Actions CI（`.github/workflows/ci.yml`）：`windows-latest` 上运行 Pester 与 PSScriptAnalyzer，并执行只读干净运行冒烟——`Invoke-EnvCheck.ps1 -Json` 断言 JSON 合法、项数与清单一致、退出码自洽、可自动安装项不判为人工且未创建 live 链接；不执行 winget 安装
+- CI 加深：新增入口 dry-run 冒烟（`Invoke-EnvSetup.ps1 -Yes -WhatIf`，断言退出码 0、WhatIf 正常收尾且未写执行日志）与自维护脚本语法解析（`tools/**` 与 `PowerShell/` 根目录，不含 vendored `PowerShell/Modules/`）
 
 ### 变更
 - `tools/Bootstrap.ps1` 改为非交互清单驱动入口：删除重复的依赖列表，统一复用 `tools/env/deps.json` 与执行模块；缺 PowerShell 7 时先安装并自动以 pwsh 重跑，最后复检并列出需人工项
@@ -20,6 +21,7 @@
 - `Bash/lib/40-aliases.sh` 的 bsk CLI 路径由写死的 `C:\Users\GigaByte` 改为 `$HOME`；`Bash/.bashrc` 注释同步去掉旧用户名
 - `Deploy.ps1` 与 `New-ConfigPreview.ps1` 的系统文档目录改用 `[Environment]::GetFolderPath('MyDocuments')`，适配 OneDrive 重定向的账户
 - Windows Terminal 默认 profile 改为 PowerShell 7、默认字体设为 `JetBrainsMono NF`（宿主设置，已由 Bootstrap 支持自动配置）
+- `Invoke-EnvSetup.ps1` 向执行模块显式转发 `-WhatIf`，dry-run 保证不再依赖偏好变量的隐式穿透
 
 ### 修复
 - `Test-Verification` 仅在检测为 `Ok` 时执行功能自检：避免干净机器上 `Missing` 被覆盖成 `Misconfigured`，导致 oh-my-posh / zoxide 的计划退化为 `Manual` 而不被安装；单测增至 36 项

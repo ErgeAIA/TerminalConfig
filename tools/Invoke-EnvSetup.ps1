@@ -152,7 +152,7 @@ if ($actions.Count -eq 0) {
 
 Write-Host ''
 Write-Host '执行中 ...' -ForegroundColor Cyan
-$outcome = Invoke-TerminalEnvPlan -State $state -Actions $actions
+$outcome = Invoke-TerminalEnvPlan -State $state -Actions $actions -WhatIf:$WhatIfPreference
 
 Write-Host ''
 Write-Host '执行结果：' -ForegroundColor Cyan

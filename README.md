@@ -108,10 +108,14 @@ pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint
 
 ### 持续集成（CI）
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 在 GitHub Actions 的 `windows-latest` 上执行两步：
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 在 GitHub Actions 的 `windows-latest` 上依次执行：
 
 1. 运行 `tools/env/tests/Invoke-Tests.ps1 -Install -Lint`（Pester + PSScriptAnalyzer）；
-2. 干净运行冒烟：调用只读的 `Invoke-EnvCheck.ps1 -Json`，断言输出是合法 JSON、清单项齐全、`exitCode` 与进程退出码一致、可自动安装的项不被判为需人工，且未创建任何 live 链接。干净 runner 上退出码通常为 `1`；CI **不执行 winget 安装**。
+2. 只读体检冒烟：调用 `Invoke-EnvCheck.ps1 -Json`，断言输出是合法 JSON、清单项齐全、`exitCode` 与进程退出码一致、可自动安装的项不被判为需人工，且未创建任何 live 链接。干净 runner 上退出码通常为 `1`；
+3. 入口 dry-run 冒烟：运行 `Invoke-EnvSetup.ps1 -Yes -WhatIf`，断言退出码 `0`、WhatIf 段正常收尾且未写执行日志；
+4. 脚本语法解析：对 `tools/**` 与 `PowerShell/` 根目录的 `.ps1` / `.psm1` 做 `ParseFile`（不含 vendored 的 `PowerShell/Modules/`）。
+
+CI 全程**不执行 winget 安装、不修改宿主配置**。
 
 ### 干净环境验证清单（Windows Sandbox / 新机）
 
