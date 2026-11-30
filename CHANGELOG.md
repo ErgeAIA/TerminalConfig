@@ -14,6 +14,7 @@
 - CI 加深：新增入口 dry-run 冒烟（`Invoke-EnvSetup.ps1 -Yes -WhatIf`，断言退出码 0、WhatIf 正常收尾且未写执行日志）与自维护脚本语法解析（`tools/**` 与 `PowerShell/` 根目录，不含 vendored `PowerShell/Modules/`）
 - PowerShell 侧新增 `z` / `zi` 的 TAB 补全：按当前词从共享 zoxide 目录库补全，含空格路径自动加单引号，与 Git Bash 侧口径一致
 - 开启预测性 IntelliSense：仓库内置 PowerShell 官方 `CompletionPredictor` 0.1.1，profile 把 `PredictionSource` 改为 `HistoryAndPlugin`，输入 `z ` 时自动出现目录候选（按 → 接受），Tab 菜单补全保留
+- 新增专用 `ZoxidePredictor`（`PowerShell/Modules/ZoxidePredictor/`）：缓存 zoxide 目录库，输入 `z` 或 `z + 空格` 时自动给出候选，补齐 `CompletionPredictor` 跳过的场景；Tab 仍可循环选择
 
 ### 变更
 - `tools/Bootstrap.ps1` 改为非交互清单驱动入口：删除重复的依赖列表，统一复用 `tools/env/deps.json` 与执行模块；缺 PowerShell 7 时先安装并自动以 pwsh 重跑，最后复检并列出需人工项

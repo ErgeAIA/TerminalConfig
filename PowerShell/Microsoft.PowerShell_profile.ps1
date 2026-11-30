@@ -42,6 +42,17 @@ if ($script:IsInteractiveHost) {
     # 预测性 IntelliSense：历史 + 命令补全（zoxide 的 z / zi 目录候选会边输入边出现，按 → 接受）
     Import-Module (Join-Path $PSScriptRoot 'Modules\CompletionPredictor\0.1.1\CompletionPredictor.psd1') -ErrorAction Ignore
     Set-PSReadLineOption -EditMode Windows -PredictionSource HistoryAndPlugin
+    # zoxide 专用预测器：补齐 CompletionPredictor 跳过的 z / z + 空格场景
+    try {
+        if (-not $global:__zoxidePredictor) {
+            Add-Type -Path (Join-Path $PSScriptRoot 'Modules\ZoxidePredictor\ZoxidePredictor.dll')
+            $global:__zoxidePredictor = [TerminalConfig.Prediction.ZoxidePredictor]::new()
+            [System.Management.Automation.Subsystem.SubsystemManager]::RegisterSubsystem(
+                [System.Management.Automation.Subsystem.SubsystemKind]::CommandPredictor,
+                $global:__zoxidePredictor
+            )
+        }
+    } catch { }
     Set-PSReadLineKeyHandler -Chord Tab -Function MenuComplete
     Set-PSReadLineKeyHandler -Chord Ctrl+d -Function DeleteChar
     Set-PSReadLineKeyHandler -Chord Ctrl+w -Function BackwardDeleteWord

@@ -16,6 +16,19 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-014: 专用 ZoxidePredictor 补齐 z / z+空格 的自动提示
+
+- **日期**：2026-11-30
+- **背景**：`CompletionPredictor` 对命令名 token 和空格后的空参数一律跳过（源码白名单只含 `cd`/`dir`/`git`/`foreach`/`where` 等），所以输入 `z` 或 `z ` 没有任何预测；用户旧机行为是 `z` 后自动出现 `AIVault`、Tab 切换 `Avalon`。本机 PSReadLine 历史里也没有 `z <目录>` 命令，历史预测同样为空。
+- **决策**：新增 `PowerShell/Modules/ZoxidePredictor/`（C# 源码 + 编译 DLL，约 9KB），实现 `ICommandPredictor`：
+  - 仅处理整行等于 `z` 或 `z <无空格前缀>`；`z a` 等带参场景仍交给 CompletionPredictor；
+  - 候选来自 `zoxide query -l` 的内存缓存：构造时加载一次，之后每 2 秒按 `db.zo` 修改时间决定是否刷新；预测调用本身不启动进程，规避 PSReadLine 插件预测的时间限制；
+  - `zoxide.exe` 定位顺序：会话 PATH → `%LOCALAPPDATA%\Microsoft\WinGet\Links` → WinGet Packages，避免旧 PATH 会话失效；
+  - 非路径类查询按目录名末段过滤，含空格的路径加单引号；
+  - profile 在交互式宿主内 `Add-Type -Path` 后注册，注册失败静默跳过，不影响 Tab 补全。
+- **验证**：本地编译通过；`GetSuggestionsForLine` 实测 `z` → 3 条、`z a` → AIVault/Avalon、`z e` → ErgeMD、`z x` → 空；加载 profile 后子系统实现为 `Completion,Zoxide`；语法解析零错误。**未验证**：真实窗口的 inline 渲染、Tab 切换与响应延迟，待用户确认。
+- **已知代价**：新增一个针对当前 PS 7.6/.NET 10 编译的二进制；低版本 PowerShell 可能加载失败（失败即跳过）。候选是 2 秒内快照，刚 `cd` 到的新目录最多延迟 2 秒出现。
+
 ## DEC-013: 开启预测性 IntelliSense（CompletionPredictor + HistoryAndPlugin）
 
 - **日期**：2026-11-30
