@@ -17,10 +17,15 @@ description: >
 
 ## 当前状态
 
-- **当前分支**：main（跟踪 origin/main；阶段 4 已推送，zoxide 补全改动待提交）
-- **阶段**：终端交互优化：`z` / `zi` 的 PowerShell TAB 补全（DEC-012）已实现，等待用户验证
-- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
+- **当前分支**：main（跟踪 origin/main；阶段 4 已推送，预测提示改动待提交）
+- **阶段**：终端交互优化：zoxide 目录候选的 TAB 补全 + 预测性提示（DEC-012 / DEC-013）已实现，等待用户验证
+- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/（含 vendored CompletionPredictor 0.1.1）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 输入即提示：CompletionPredictor + HistoryAndPlugin（DEC-013）
+  - 仓库内置 PowerShell 官方 `CompletionPredictor` 0.1.1（psd1 + DLL，约 51KB）；profile 交互式宿主下显式按路径导入，`PredictionSource` 由 `History` 改为 `HistoryAndPlugin`
+  - 效果：输入 `z ` / `zi ` 时自动出现候选灰色提示（按 → 接受），Tab 的 MenuComplete 保留；预测合并历史与命令补全
+  - 实测：PS 7.6 / PSReadLine 2.4.5 导入成功；加载 profile 后模块版本 0.1.1；语法解析零错误
+  - 未验证：真实窗口的预测渲染与 → 接受、是否需要 ListView；等待用户验证
 - **最后更新**：2026-11-30 PowerShell 侧 z / zi 增加 TAB 补全（DEC-012）
   - `Microsoft.PowerShell_profile.ps1` 在 zoxide 初始化后注册 `Register-ArgumentCompleter`，按当前词从共享目录库补全；含空格路径自动加单引号，与 Bash 侧同口径
   - 修正补全器签名：命令级为 `$wordToComplete, $commandAst, $cursorPosition` 三参数，五参数仅用于参数补全

@@ -39,7 +39,9 @@ $reset             = "$esc[0m"
 # PSReadLine 配置
 # ==========================================
 if ($script:IsInteractiveHost) {
-    Set-PSReadLineOption -EditMode Windows -PredictionSource History
+    # 预测性 IntelliSense：历史 + 命令补全（zoxide 的 z / zi 目录候选会边输入边出现，按 → 接受）
+    Import-Module (Join-Path $PSScriptRoot 'Modules\CompletionPredictor\0.1.1\CompletionPredictor.psd1') -ErrorAction Ignore
+    Set-PSReadLineOption -EditMode Windows -PredictionSource HistoryAndPlugin
     Set-PSReadLineKeyHandler -Chord Tab -Function MenuComplete
     Set-PSReadLineKeyHandler -Chord Ctrl+d -Function DeleteChar
     Set-PSReadLineKeyHandler -Chord Ctrl+w -Function BackwardDeleteWord

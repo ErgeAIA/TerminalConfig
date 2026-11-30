@@ -16,6 +16,14 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-013: 开启预测性 IntelliSense（CompletionPredictor + HistoryAndPlugin）
+
+- **日期**：2026-11-30
+- **背景**：用户要求恢复旧机效果——输入 `z` 就自动出现候选提示，而不是按 Tab 才显示。当前 profile 只设了 `PredictionSource History`，新机 PSReadLine 历史里没有 `z` 命令，因此输入时没有提示；zoxide 目录候选本身也不会自动出现。
+- **决策**：把 PowerShell 官方的 `CompletionPredictor` 0.1.1（`PowerShell/Modules/CompletionPredictor/0.1.1/`，psd1 + DLL，约 51KB）收入仓库，profile 在交互式宿主下显式按路径导入，并把 `PredictionSource` 改为 `HistoryAndPlugin`；Tab 仍是 `MenuComplete`，两种方式并存。预测视图保持默认 inline（灰色单行，按 → 接受）；需要列表时再改 `-PredictionViewStyle ListView`。
+- **验证**：模块在 PS 7.6 / PSReadLine 2.4.5 下可导入；加载 profile 后 `Get-Module CompletionPredictor` 为 0.1.1；profile 语法解析零错误。**未验证**：真实交互窗口的预测渲染、→ 接受与关闭预测后的行为，待用户确认。
+- **已知代价**：仓库新增一个官方签名的二进制 DLL；每次输入做预测时会调用补全器（含启动 `zoxide.exe`），毫秒级；模块缺失或被拦时自动退化为仅历史预测，不影响 Tab 补全。
+
 ## DEC-012: PowerShell 的 z / zi 采用自定义 TAB 补全（与 Bash 侧同口径）
 
 - **日期**：2026-11-30
