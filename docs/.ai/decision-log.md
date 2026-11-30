@@ -16,6 +16,14 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-009: 环境管理阶段 2：清单驱动的执行 / 修复与默认全选清单
+
+- **日期**：2026-11-30
+- **背景**：阶段 1（DEC-008）只能检测与出计划；`Bootstrap.ps1` 仍维护一份重复的依赖列表且只装 5 项，无法表达链接修复与 WT 配置，也不支持用户按项选择。用户要求「给清单让用户选择（默认全选），同意后开始安装」，并确认进入阶段 2。
+- **决策**：新增 `tools/env/TerminalEnv.Apply.psm1` 承接执行：`Invoke-TerminalEnvAction` 按计划动作分发（Install/Upgrade/Repair/Configure/Skip/Manual）；winget 统一 `--exact --source winget --silent --disable-interactivity --accept-*`、900s 超时、失败重试 1 次，并回传退出码与输出尾部；`deploy` 类链接修复在批量执行中只运行一次 `Deploy.ps1`；WT 设置写入从 Bootstrap 抽为 `Set-TerminalWtConfig`（备份、含注释跳过、UTF-8 无 BOM，不覆盖用户自定义字体）；所有动作经 `ShouldProcess` 支持 `-WhatIf`；结果写入 `%LOCALAPPDATA%\TerminalConfig\logs\setup-<ts>.jsonl`。新增 `tools/Invoke-EnvSetup.ps1`：可选缺失项也纳入清单（默认全选），交互输入编号/区间切换、`a`/`n`/`q`，回车执行；支持 `-Yes`、`-Only`、`-WhatIf`；执行后复检并输出前/后对照；退出码 0/1/2/3。`Bootstrap.ps1` 改为非交互清单驱动入口，删除重复依赖表；非 pwsh 7 会话先装 pwsh 再自动以 pwsh 重跑。
+- **验证**：Pester 35/35（新增 winget 参数、清单选择解析、WT 写入三种分支、Manual/WhatIf、Deploy 去重、JSONL 日志与命名）；PSScriptAnalyzer 对两个模块与 `Invoke-EnvCheck.ps1`、`Invoke-EnvSetup.ps1`、`Bootstrap.ps1` 零告警；本机 `Invoke-EnvCheck.ps1` 13/13 Ok、退出码 0；`Invoke-EnvSetup.ps1 -WhatIf` 与 `Bootstrap.ps1` 在健康机均为 no-op、退出码 0。**未验证**：真实 winget 安装/升级、卸载 bat 后 `-Yes` 重装、非管理员下 admin 项、干净 Windows Sandbox/VM 与 CI。
+- **已知代价**：非管理员会话无法静默提权，admin 项只报「需人工」；字体安装后当前进程可能尚未刷新字体枚举，动作会附「可能需新开终端」提示；WT 默认字体若已被用户改成其他值不会覆盖，复检仍显示配置漂移，需人工决定；winget 对「无可用升级」等业务性非零退出码会按失败报告。
+
 ## DEC-008: 环境管理采用「声明式清单 + 只读检测/计划」分阶段落地
 
 - **日期**：2026-11-30

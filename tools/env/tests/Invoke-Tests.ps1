@@ -29,7 +29,10 @@ if (-not $pester) {
 }
 Import-Module $pester.Path -Force
 
-$result = Invoke-Pester -Path (Join-Path $PSScriptRoot 'TerminalEnv.Tests.ps1') -Output Detailed -PassThru
+$result = Invoke-Pester -Path @(
+    (Join-Path $PSScriptRoot 'TerminalEnv.Tests.ps1'),
+    (Join-Path $PSScriptRoot 'TerminalEnv.Apply.Tests.ps1')
+) -Output Detailed -PassThru
 $failed = $result.FailedCount
 
 if ($Lint) {
@@ -42,9 +45,13 @@ if ($Lint) {
     Import-Module $analyzer.Path -Force
 
     $envDir = Split-Path $PSScriptRoot -Parent
+    $toolsDir = Split-Path $envDir -Parent
     $targets = @(
         (Join-Path $envDir 'TerminalEnv.psm1'),
-        (Join-Path (Split-Path $envDir -Parent) 'Invoke-EnvCheck.ps1')
+        (Join-Path $envDir 'TerminalEnv.Apply.psm1'),
+        (Join-Path $toolsDir 'Invoke-EnvCheck.ps1'),
+        (Join-Path $toolsDir 'Invoke-EnvSetup.ps1'),
+        (Join-Path $toolsDir 'Bootstrap.ps1')
     )
     $issues = @($targets | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error })
     if ($issues.Count -gt 0) {

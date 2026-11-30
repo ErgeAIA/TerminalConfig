@@ -5,12 +5,15 @@
 ## 2026-11-30
 
 ### 新增
+- 新增环境管理阶段 2（执行 / 修复）：`tools/env/TerminalEnv.Apply.psm1`（动作分发、winget 静默安装/升级含超时与重试、链接修复去重、WT 设置写入、JSONL 日志、`-WhatIf`）与 `tools/Invoke-EnvSetup.ps1`（检测后列出带用途的清单、默认全选、编号/区间切换、`-Yes`/`-Only`/`-WhatIf`、执行后复检对比；退出码 0/1/2/3）
 - 新增环境管理阶段 1（只读）：`tools/env/deps.json` 声明式依赖清单、`tools/env/TerminalEnv.psm1` 检测与计划模块、`tools/Invoke-EnvCheck.ps1` 体检入口（表格 / `-Json`）。按清单逐项检测命令版本、字体、模块、live 链接与 Windows Terminal 设置，并做功能自检；输出 Install/Upgrade/Repair/Configure/Skip/Manual 计划；退出码 0/1/2/3；不安装、不修改宿主文件
 - 新增 `tools/env/tests/`：20 项 Pester 单测与 `Invoke-Tests.ps1`（支持 `-Install` 下载 Pester 5+ / PSScriptAnalyzer 到 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不污染仓库）
 - 新增 `tools/Bootstrap.ps1`：新机 / 新 Windows 用户一键引导——检查并安装 PowerShell 7、oh-my-posh、zoxide、bat、fzf、JetBrainsMono NF，调用 `Deploy.ps1` 建当前账户链接，并尽力自动把 Windows Terminal 默认 profile 改为 PowerShell 7、字体改为 `JetBrainsMono NF`（含注释的 `settings.json` 跳过改写并提示）；幂等，可重复执行
 - 补登 fzf 为 PSFzf 2.x 运行时依赖（README 依赖清单、AGENTS Toolchain）
 
 ### 变更
+- `tools/Bootstrap.ps1` 改为非交互清单驱动入口：删除重复的依赖列表，统一复用 `tools/env/deps.json` 与执行模块；缺 PowerShell 7 时先安装并自动以 pwsh 重跑，最后复检并列出需人工项
+- 环境模块单测由 20 项扩到 35 项，PSScriptAnalyzer 检查范围覆盖 `TerminalEnv.Apply.psm1`、`Invoke-EnvSetup.ps1` 与 `Bootstrap.ps1`
 - 欢迎屏硬件行由写死改为启动时探测：PowerShell 读注册表取 CPU 与独显，Git Bash 用 `/proc/cpuinfo` + `nvidia-smi`（缺失回退 `reg.exe`）；换机 / 换用户零改文件
 - `go` 的硬件自检与驱动版本行改为实测（`Get-MachineHardwareLabel` + `nvidia-smi` 的 driver_version / CUDA Version）
 - `Bash/lib/40-aliases.sh` 的 bsk CLI 路径由写死的 `C:\Users\GigaByte` 改为 `$HOME`；`Bash/.bashrc` 注释同步去掉旧用户名

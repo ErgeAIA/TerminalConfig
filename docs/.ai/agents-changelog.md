@@ -32,3 +32,5 @@ Toolchain 无 fzf 行 → update → 新增「fzf | 未锁定 | 同上（PSFzf 2
 Commands 无引导命令 → update → 新增「新机 / 新用户一键引导 pwsh -NoProfile -File tools\Bootstrap.ps1（依赖安装 + Deploy + WT 设置，幂等）」（2026-11-30 可移植性改造，见 DEC-007）
 Commands 无体检命令 → update → 新增「环境体检（只读）pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1 [-Json]」（2026-11-30 阶段 1，见 DEC-008）
 Commands 无单测命令 → update → 新增「运行环境模块单测 pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint」（开发依赖落 `%LOCALAPPDATA%\TerminalConfig\devmodules`，见 DEC-008）
+Commands 引导行「检查并安装缺失依赖（pwsh 7 / oh-my-posh / zoxide / bat / fzf / Nerd Font）→ 调用 Deploy.ps1 → 尽力自动配置 WT」→ update → 「确保 pwsh 7（缺失先装并自动重跑）→ 按 tools/env/deps.json 检测并执行安装/修复/配置 → 复检并列出需人工项；幂等」（阶段 2 改为清单驱动，见 DEC-009）
+Commands 无交互式安装行 → update → 新增「交互式安装 / 修复 pwsh -NoProfile -File tools\Invoke-EnvSetup.ps1 [-Yes] [-Only id1,id2] [-WhatIf]」（2026-11-30 阶段 2，见 DEC-009）

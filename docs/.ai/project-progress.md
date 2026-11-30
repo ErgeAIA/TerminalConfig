@@ -17,10 +17,18 @@ description: >
 
 ## 当前状态
 
-- **当前分支**：main（跟踪 origin/main，已与远程同步；HEAD 5c920a8，累计 6 次提交）
-- **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
-- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
+- **当前分支**：main（跟踪 origin/main；阶段 2 已提交）
+- **阶段**：环境管理阶段 2（apply / repair / 交互清单）已实现，交互经用户验证通过
+- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 环境管理阶段 2：清单驱动的执行 / 修复（DEC-009）
+  - 新增 `tools/env/TerminalEnv.Apply.psm1`：动作分发（Install/Upgrade/Repair/Configure/Skip/Manual）、winget 静默安装与升级（超时 + 重试 + 输出捕获）、`deploy` 链接修复去重、WT 设置写入、JSONL 日志、`ShouldProcess`/`-WhatIf`
+  - 新增 `tools/Invoke-EnvSetup.ps1`：检测后列出清单（含可选项，默认全选），支持编号/区间切换与 `a`/`n`/`q`，`-Yes`/`-Only`/`-WhatIf`；执行后复检并输出前/后对照；退出码 0/1/2/3
+  - `tools/Bootstrap.ps1` 改为非交互清单驱动入口：删除重复依赖列表，缺 pwsh 7 时先装并自动以 pwsh 重跑，复检后输出需人工项
+  - 单测扩到 35 项（新增 winget 参数、选择解析、WT 三种写入分支、Manual/WhatIf、Deploy 去重、日志），PSScriptAnalyzer 对两个模块与三个入口零告警
+  - 实测：本机 13/13 Ok、退出码 0；`Invoke-EnvSetup.ps1 -WhatIf` 与 `Bootstrap.ps1` 在健康机均 no-op、退出码 0
+  - 未验证：真实 winget 安装/升级、卸载可选 bat 后重装、非管理员 admin 项、干净 Windows Sandbox/VM 与 CI
+  - 用户验证：2026-11-30 确认交互清单的列出、勾选与执行无问题，同意提交推送
 - **最后更新**：2026-11-30 环境管理阶段 1：声明式清单 + 只读检测/计划（DEC-008）
   - 新增 `tools/env/deps.json`：13 项依赖/配置，每项含一句话用途、必需/可选、scope、admin、wingetId、detect、verify、repair
   - 新增 `tools/env/TerminalEnv.psm1`：命令/版本、字体、模块、链接、WT 设置检测；`ConvertTo-TerminalEnvPlan` 动作映射（Install/Upgrade/Repair/Configure/Skip/Manual）；退出码 0/1/2/3
