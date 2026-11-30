@@ -30,3 +30,5 @@ Toolchain 行「bat | 未锁定」→ update → 「bat | 0.26.1（`bat --versio
 Conventions 推送行「本地 commit 并经 review 后直接 `git push`」→ update → 「本地提交 review 无误即直接 `git push` 到 origin/main，不需每次停下等用户授权；仅 review 未通过/有未决项/历史改写或强推时才暂停」（2026-11-18 用户拍板：推送不再逐次授权）
 Toolchain 无 fzf 行 → update → 新增「fzf | 未锁定 | 同上（PSFzf 2.x 运行时依赖，winget `junegunn.fzf`）」（2026-11-30 新机部署实测：PSFzf 2.7.12 导入必须有 fzf，原依赖清单遗漏，见 DEC-006）
 Commands 无引导命令 → update → 新增「新机 / 新用户一键引导 pwsh -NoProfile -File tools\Bootstrap.ps1（依赖安装 + Deploy + WT 设置，幂等）」（2026-11-30 可移植性改造，见 DEC-007）
+Commands 无体检命令 → update → 新增「环境体检（只读）pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1 [-Json]」（2026-11-30 阶段 1，见 DEC-008）
+Commands 无单测命令 → update → 新增「运行环境模块单测 pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint」（开发依赖落 `%LOCALAPPDATA%\TerminalConfig\devmodules`，见 DEC-008）

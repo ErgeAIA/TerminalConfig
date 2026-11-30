@@ -37,6 +37,8 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | ---- | -------- | ---- |
 | 部署生效配置（软链接） | `pwsh -NoProfile -File tools\Deploy.ps1` | 建立 `Documents\PowerShell` 目录 junction → `PowerShell/`、`~/.bashrc` 与 `~/.bash_profile` 符号链接 → `Bash/{.bashrc,.bash_profile}`、`~/.config/wezterm/{config,events}` 目录 junction → `Wezterm/{config,events}`；运行态为软链接，项目即唯一权威源 |
 | 新机 / 新用户一键引导 | `pwsh -NoProfile -File tools\Bootstrap.ps1` | 检查并安装缺失依赖（pwsh 7 / oh-my-posh / zoxide / bat / fzf / Nerd Font）→ 调用 `Deploy.ps1` 建当前账户链接 → 尽力自动配置 Windows Terminal 默认 profile 与字体；幂等 |
+| 环境体检（只读） | `pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1 [-Json]` | 读 `tools/env/deps.json` 逐项检测并生成计划；退出码 0/1/2/3；不安装、不改宿主文件 |
+| 运行环境模块单测 | `pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint` | Pester 5+ 与 PSScriptAnalyzer；开发依赖装到 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不入库 |
 | 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1` | README.md |
 | 生成配置总览页 | `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` | 产物 `config-preview.html` |
 

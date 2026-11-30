@@ -5,6 +5,8 @@
 ## 2026-11-30
 
 ### 新增
+- 新增环境管理阶段 1（只读）：`tools/env/deps.json` 声明式依赖清单、`tools/env/TerminalEnv.psm1` 检测与计划模块、`tools/Invoke-EnvCheck.ps1` 体检入口（表格 / `-Json`）。按清单逐项检测命令版本、字体、模块、live 链接与 Windows Terminal 设置，并做功能自检；输出 Install/Upgrade/Repair/Configure/Skip/Manual 计划；退出码 0/1/2/3；不安装、不修改宿主文件
+- 新增 `tools/env/tests/`：20 项 Pester 单测与 `Invoke-Tests.ps1`（支持 `-Install` 下载 Pester 5+ / PSScriptAnalyzer 到 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不污染仓库）
 - 新增 `tools/Bootstrap.ps1`：新机 / 新 Windows 用户一键引导——检查并安装 PowerShell 7、oh-my-posh、zoxide、bat、fzf、JetBrainsMono NF，调用 `Deploy.ps1` 建当前账户链接，并尽力自动把 Windows Terminal 默认 profile 改为 PowerShell 7、字体改为 `JetBrainsMono NF`（含注释的 `settings.json` 跳过改写并提示）；幂等，可重复执行
 - 补登 fzf 为 PSFzf 2.x 运行时依赖（README 依赖清单、AGENTS Toolchain）
 

@@ -27,6 +27,8 @@ TerminalConfig/
 ├── tools/                           # 仓库工具（非终端配置）
 │   ├── Bootstrap.ps1                      # 新机 / 新用户一键引导（依赖 + 链接 + WT 设置）
 │   ├── Deploy.ps1                         # 一键建立 live 软链接（junction + 符号链接）
+│   ├── Invoke-EnvCheck.ps1                # 环境体检：检测 + 计划（只读）
+│   ├── env/                               # 声明式依赖清单、检测模块与单测
 │   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页
 ├── docs/                            # 过程文档
 │   ├── .ai/                               # 进度 / 决策 / 调试 / 契约变更 / 经验库
@@ -69,6 +71,25 @@ powershell -NoProfile -File tools\Bootstrap.ps1
 `Bootstrap.ps1` 会补齐依赖（PowerShell 7、oh-my-posh、zoxide、bat、fzf、JetBrainsMono NF）、调用 `Deploy.ps1` 为**当前 Windows 账户**建链接，并尽力自动把 Windows Terminal 的默认 profile 改为 PowerShell 7、默认字体改为 `JetBrainsMono NF`（`settings.json` 含注释无法解析时跳过并提示手动设置）。字体安装与部分 winget 包可能需要管理员权限。每个 Windows 账户各运行一次即可。
 
 仓库内不含机器或用户专属信息：欢迎屏的硬件信息在启动时探测，换机 / 换用户不用改文件。
+
+### 环境体检（只读，阶段 1）
+
+```powershell
+pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1
+pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1 -Json
+```
+
+按 `tools/env/deps.json` 逐项检测（命令/版本、字体、模块、链接、Windows Terminal 设置），并做功能自检（oh-my-posh 渲染、zoxide init、PSFzf 导入），输出每项一句话用途与动作计划。**不安装、不修改任何宿主文件**。
+
+退出码：`0` 全部健康；`1` 有可自动修复的必装项；`2` 有项目需人工处理；`3` 环境不支持。脚本会先按注册表刷新当前会话 PATH，避免旧 shell 误判「已装为缺失」。
+
+### 运行测试
+
+```powershell
+pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint
+```
+
+需要 Pester 5+ 与 PSScriptAnalyzer。首次可用 `-Install` 自动下载；开发依赖落在 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不进入仓库。
 
 之后**只改本仓库**，运行态自动跟随。也可直接加载仓库配置：
 

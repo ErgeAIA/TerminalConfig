@@ -16,6 +16,14 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-008: 环境管理采用「声明式清单 + 只读检测/计划」分阶段落地
+
+- **日期**：2026-11-30
+- **背景**：用户要求把仓库变成「能检测、能安装、能修复」的自动化项目，并接受分阶段方案：先只读 detect + plan + verify，验证后再做 apply + repair。现有 `Bootstrap.ps1` 是线性脚本，无法表达「为什么缺、缺什么、准备做什么」，也不便于测试与后续 repair。
+- **决策**：新增 `tools/env/deps.json` 作为唯一依赖清单（每项含一句话用途、必需/可选、scope、admin、wingetId、detect、verify、repair）；新增 `tools/env/TerminalEnv.psm1` 提供检测/计划/退出码；新增只读入口 `tools/Invoke-EnvCheck.ps1`（表格与 `-Json`）。状态统一为 Ok/Missing/Outdated/Misconfigured/OptionalMissing/Unknown，动作统一为 Install/Upgrade/Repair/Configure/Skip/Manual。退出码：0 健康、1 可自动修复的必装项、2 需人工、3 环境不支持。检测前按注册表刷新当前会话 PATH；阶段 1 不调用 winget、不写任何文件。开发依赖（Pester 5+、PSScriptAnalyzer）装到 `%LOCALAPPDATA%\TerminalConfig\devmodules`，避免经 junction 混入仓库。
+- **验证**：本机实跑 13/13 项 Ok、退出码 0；故意用陈旧 PATH 启动可复现 zoxide/fzf/bat 被误判缺失，加入 PATH 刷新后恢复；Pester 20/20 通过（清单、占位符、计划映射、退出码、path/command/link/wtSettings 检测）；PSScriptAnalyzer 对模块与入口零告警。**未验证**：干净 Windows Sandbox/VM、非管理员且 OneDrive 重定向账户、CI。
+- **已知代价**：检测中的 PSFzf 功能自检会启动子 pwsh（约 1-2 秒）；含注释的 WT `settings.json` 只能报 Misconfigured，不会自动改写；apply/repair 尚未实现，`Repair/Configure` 动作当前只给出计划。
+
 ## DEC-007: 配置去机器化：硬件启动探测 + Bootstrap 一键引导
 
 - **日期**：2026-11-30

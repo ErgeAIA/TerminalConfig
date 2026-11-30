@@ -1,0 +1,58 @@
+﻿# tools/env/tests/Invoke-Tests.ps1 —— 运行 Pester 单测（可选 PSScriptAnalyzer）
+# 用法：
+#   pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1
+#   pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Install -Lint
+# 开发依赖装在 %LOCALAPPDATA%\TerminalConfig\devmodules，不进入仓库。
+[CmdletBinding()]
+param(
+    [switch]$Install,
+    [switch]$Lint
+)
+
+$ErrorActionPreference = 'Stop'
+$devModules = Join-Path $env:LOCALAPPDATA 'TerminalConfig\devmodules'
+
+if ($Install) {
+    New-Item -ItemType Directory -Path $devModules -Force | Out-Null
+    Save-Module -Name Pester -MinimumVersion 5.0 -Path $devModules -Force
+    Save-Module -Name PSScriptAnalyzer -Path $devModules -Force
+}
+
+$env:PSModulePath = $devModules + ';' + $env:PSModulePath
+
+$pester = Get-Module -ListAvailable -Name Pester |
+    Where-Object { $_.Version -ge [version]'5.0.0' } |
+    Sort-Object Version -Descending |
+    Select-Object -First 1
+if (-not $pester) {
+    throw "未找到 Pester 5+。先运行：pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Install"
+}
+Import-Module $pester.Path -Force
+
+$result = Invoke-Pester -Path (Join-Path $PSScriptRoot 'TerminalEnv.Tests.ps1') -Output Detailed -PassThru
+$failed = $result.FailedCount
+
+if ($Lint) {
+    $analyzer = Get-Module -ListAvailable -Name PSScriptAnalyzer |
+        Sort-Object Version -Descending |
+        Select-Object -First 1
+    if (-not $analyzer) {
+        throw "未找到 PSScriptAnalyzer。先运行：pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Install"
+    }
+    Import-Module $analyzer.Path -Force
+
+    $envDir = Split-Path $PSScriptRoot -Parent
+    $targets = @(
+        (Join-Path $envDir 'TerminalEnv.psm1'),
+        (Join-Path (Split-Path $envDir -Parent) 'Invoke-EnvCheck.ps1')
+    )
+    $issues = @($targets | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error })
+    if ($issues.Count -gt 0) {
+        $issues | Select-Object RuleName, ScriptName, Line, Message | Format-List
+        $failed += $issues.Count
+    } else {
+        Write-Host 'PSScriptAnalyzer: clean' -ForegroundColor Green
+    }
+}
+
+if ($failed -gt 0) { exit 1 }

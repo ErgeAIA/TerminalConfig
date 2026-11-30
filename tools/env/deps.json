@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "repoName": "TerminalConfig",
+  "dependencies": [
+    {
+      "id": "pwsh",
+      "name": "PowerShell 7",
+      "purpose": "运行本仓库的 PowerShell 配置与脚本",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "Microsoft.PowerShell",
+      "detect": {
+        "type": "command",
+        "target": "pwsh",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)",
+        "minVersion": "7.0.0"
+      }
+    },
+    {
+      "id": "oh-my-posh",
+      "name": "oh-my-posh",
+      "purpose": "渲染提示符与 unicorn 主题",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "JanDeDobbeleer.OhMyPosh",
+      "detect": {
+        "type": "command",
+        "target": "oh-my-posh",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      },
+      "verify": {
+        "type": "command-output",
+        "target": "oh-my-posh",
+        "args": ["init", "pwsh", "--config", "%REPO%\\PowerShell\\themes\\unicorn.omp.json"]
+      }
+    },
+    {
+      "id": "zoxide",
+      "name": "zoxide",
+      "purpose": "记录并跳转常用目录（z / zi）",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "ajeetdsouza.zoxide",
+      "detect": {
+        "type": "command",
+        "target": "zoxide",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      },
+      "verify": {
+        "type": "command-output",
+        "target": "zoxide",
+        "args": ["init", "powershell"]
+      }
+    },
+    {
+      "id": "fzf",
+      "name": "fzf",
+      "purpose": "PSFzf 的模糊搜索后端（Ctrl+t / Ctrl+r）",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "junegunn.fzf",
+      "detect": {
+        "type": "command",
+        "target": "fzf",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "bat",
+      "name": "bat",
+      "purpose": "带语法高亮的 cat 替代（profile 自动建别名）",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "sharkdp.bat",
+      "detect": {
+        "type": "command",
+        "target": "bat",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "nerd-font",
+      "name": "JetBrainsMono NF",
+      "purpose": "提供提示符与图标所需的 Nerd Font 字形",
+      "required": true,
+      "scope": "machine",
+      "admin": true,
+      "wingetId": "DEVCOM.JetBrainsMonoNerdFont",
+      "detect": {
+        "type": "font",
+        "target": "JetBrainsMono NF"
+      }
+    },
+    {
+      "id": "git-bash",
+      "name": "Git Bash",
+      "purpose": "运行 Bash/ 下的 Git Bash 配置",
+      "required": true,
+      "scope": "machine",
+      "admin": true,
+      "wingetId": "Git.Git",
+      "detect": {
+        "type": "path",
+        "target": "C:\\Program Files\\Git\\bin\\bash.exe"
+      }
+    },
+    {
+      "id": "psfzf",
+      "name": "PSFzf 模块",
+      "purpose": "PowerShell 模糊搜索（仓库自带 2.7.12，经链接加载）",
+      "required": true,
+      "scope": "repo",
+      "admin": false,
+      "detect": {
+        "type": "module",
+        "target": "PSFzf",
+        "minVersion": "2.7.0"
+      },
+      "verify": {
+        "type": "psfzf-import",
+        "target": "pwsh"
+      }
+    },
+    {
+      "id": "profile-link",
+      "name": "PowerShell 配置链接",
+      "purpose": "让系统文档目录下的 PowerShell 指向仓库 PowerShell/",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "detect": {
+        "type": "link",
+        "target": "%DOCUMENTS%\\PowerShell",
+        "expected": "%REPO%\\PowerShell"
+      },
+      "repair": {
+        "type": "deploy"
+      }
+    },
+    {
+      "id": "bashrc-link",
+      "name": "Git Bash .bashrc 链接",
+      "purpose": "让 ~/.bashrc 指向仓库 Bash/.bashrc",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "detect": {
+        "type": "link",
+        "target": "%USERPROFILE%\\.bashrc",
+        "expected": "%REPO%\\Bash\\.bashrc"
+      },
+      "repair": {
+        "type": "deploy"
+      }
+    },
+    {
+      "id": "bash-profile-link",
+      "name": "Git Bash .bash_profile 链接",
+      "purpose": "让登录 shell 入口指向仓库 Bash/.bash_profile",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "detect": {
+        "type": "link",
+        "target": "%USERPROFILE%\\.bash_profile",
+        "expected": "%REPO%\\Bash\\.bash_profile"
+      },
+      "repair": {
+        "type": "deploy"
+      }
+    },
+    {
+      "id": "wt-settings",
+      "name": "Windows Terminal 设置",
+      "purpose": "设置 Windows Terminal 的默认 profile 与字体",
+      "required": true,
+      "scope": "user",
+      "admin": false,
+      "detect": {
+        "type": "wtSettings",
+        "target": "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\settings.json",
+        "ps7Guid": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
+        "expectedFont": "JetBrainsMono NF"
+      },
+      "repair": {
+        "type": "bootstrap-settings"
+      }
+    },
+    {
+      "id": "nvidia-smi",
+      "name": "nvidia-smi",
+      "purpose": "sysmon / vram-watch 读取显存（NVIDIA 显卡可选）",
+      "required": false,
+      "scope": "machine",
+      "admin": false,
+      "detect": {
+        "type": "command",
+        "target": "nvidia-smi",
+        "args": ["--version"],
+        "versionPattern": "(\\d+\\.\\d+)"
+      }
+    }
+  ]
+}

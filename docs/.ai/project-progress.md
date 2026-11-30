@@ -21,6 +21,14 @@ description: >
 - **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 环境管理阶段 1：声明式清单 + 只读检测/计划（DEC-008）
+  - 新增 `tools/env/deps.json`：13 项依赖/配置，每项含一句话用途、必需/可选、scope、admin、wingetId、detect、verify、repair
+  - 新增 `tools/env/TerminalEnv.psm1`：命令/版本、字体、模块、链接、WT 设置检测；`ConvertTo-TerminalEnvPlan` 动作映射（Install/Upgrade/Repair/Configure/Skip/Manual）；退出码 0/1/2/3
+  - 新增只读入口 `tools/Invoke-EnvCheck.ps1`（表格 + `-Json`），检测前按注册表刷新会话 PATH，不安装、不写宿主文件
+  - 新增 `tools/env/tests/`：Pester 单测 20 项 + `Invoke-Tests.ps1`（`-Install` / `-Lint`）；开发依赖落在 `%LOCALAPPDATA%\TerminalConfig\devmodules`，已把误装进 `PowerShell/Modules` 的 Pester/PSScriptAnalyzer 移出，仓库无污染
+  - 实测：本机 13/13 Ok、退出码 0；陈旧 PATH 场景能复现误判并在刷新后恢复；Pester 20/20；PSScriptAnalyzer 零告警
+  - 未验证：干净 Windows Sandbox/VM、非管理员且 OneDrive 重定向账户、CI；apply/repair 未实现
+  - 用户验证：2026-11-30 确认体检输出、用途说明与退出码符合预期，同意进入阶段 2（执行/修复）
 - **最后更新**：2026-11-30 配置去机器化 + 新增一键引导（DEC-007）
   - 动机：用户指出新机是临时设备、之后要换回，硬件信息写进仓库会逼着每次改文件，且其他 Windows 用户复用同一仓库时同样失效
   - 欢迎屏硬件行改为启动时探测：PowerShell `Get-MachineHardwareLabel`（注册表 CPU + 显示适配器类键，独显优先/显存最大者）；Git Bash `_erge_hardware`（`/proc/cpuinfo` + `nvidia-smi`，缺失回退 `reg.exe`）
