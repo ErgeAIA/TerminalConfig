@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  env:
+    name: 环境模块测试与干净运行冒烟
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 PSGallery
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          if (-not (Get-PackageProvider -Name NuGet -ErrorAction Ignore)) {
+              Install-PackageProvider -Name NuGet -ForceBootstrap -Force | Out-Null
+          }
+          if (Get-PSRepository -Name PSGallery -ErrorAction Ignore) {
+              Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          }
+
+      - name: 运行 Pester 与 PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File tools/env/tests/Invoke-Tests.ps1 -Install -Lint
+          exit $LASTEXITCODE
+
+      - name: 干净运行冒烟（只读）
+        shell: pwsh
+        run: |
+          $raw = & pwsh -NoProfile -File tools/Invoke-EnvCheck.ps1 -Json 2>$null
+          $code = $LASTEXITCODE
+          if (-not $raw) { throw "Invoke-EnvCheck.ps1 没有输出（退出码 $code）" }
+          if ($code -notin 0, 1) { throw "干净 runner 上退出码应为 0 或 1（可自动修复），实际 $code" }
+
+          $data = ($raw -join "`n") | ConvertFrom-Json
+          $items = @($data.items)
+          $manifest = Get-Content 'tools/env/deps.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $expected = @($manifest.dependencies).Count
+          if ($items.Count -ne $expected) { throw "期望 $expected 个清单项，实际 $($items.Count)" }
+          if ($data.exitCode -ne $code) { throw "JSON exitCode=$($data.exitCode) 与进程退出码 $code 不一致" }
+
+          $byId = @{}
+          foreach ($item in $items) { $byId[$item.Id] = $item }
+          $wrong = @($data.plan.actions | Where-Object {
+              $action = $_
+              $item = $byId[$action.Id]
+              $action.Action -eq 'Manual' -and $item.WingetId -and $item.State -in @('Missing', 'Outdated')
+          })
+          if ($wrong.Count -gt 0) {
+              throw "可自动安装的项被误判为需人工：$(@($wrong | ForEach-Object { $_.Id }) -join ', ')"
+          }
+
+          $documentsPowerShell = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
+          $linkItem = Get-Item -LiteralPath $documentsPowerShell -Force -ErrorAction Ignore
+          if ($linkItem -and $linkItem.LinkType) { throw "体检不应创建 live 链接：$documentsPowerShell" }
+
+          $pending = @($items | Where-Object { $_.Required -and $_.State -ne 'Ok' } |
+              ForEach-Object { "$($_.Id)=$($_.State)" })
+          Write-Host "退出码 $code；必装待处理 $($pending.Count) 项：$($pending -join ', ')"

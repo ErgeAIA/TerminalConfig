@@ -215,6 +215,8 @@ function Test-Verification {
     param($Dependency, $Result)
     $verifyProp = $Dependency.PSObject.Properties['verify']
     if (-not $verifyProp -or -not $verifyProp.Value) { return $Result }
+    # 检测已失败的项没有可自检的安装，直接沿用原状态；否则 Missing 会被覆盖成 Misconfigured。
+    if ($Result.State -ne 'Ok') { return $Result }
     $verify = $verifyProp.Value
 
     if ($verify.type -eq 'command-output') {

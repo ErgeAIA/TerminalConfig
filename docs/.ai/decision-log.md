@@ -16,6 +16,18 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-010: 环境管理阶段 3：GitHub Actions CI + 干净环境验证口径
+
+- **日期**：2026-11-30
+- **背景**：阶段 1/2 的验证都在已配置好的本机完成，仓库尚无 CI；新机 / 新账户 / Windows Sandbox 这类干净环境的失败路径没有回归保障。用户确认进入阶段 3。
+- **决策**：
+  - 新增 `.github/workflows/ci.yml`，在 `windows-latest` 上运行 `tools/env/tests/Invoke-Tests.ps1 -Install -Lint`，并执行「干净运行冒烟」：调用只读的 `Invoke-EnvCheck.ps1 -Json`，断言 JSON 合法、清单项数与 `tools/env/deps.json` 一致、`exitCode` 与进程退出码一致、缺失但可自动安装的项不被判为 `Manual`，且未创建 live 链接。干净 runner 允许退出码 `1`；CI 不执行 winget 安装。
+  - 不在 CI 里缓存 Pester / PSScriptAnalyzer：两个模块体积小，缓存键与 `%LOCALAPPDATA%` 路径都依赖 runner 细节，直接 `-Install` 更稳。
+  - 真实安装、字体注册、管理员提权、交互勾选与 OneDrive 重定向无法在 CI 复现，落为 README 的「干净环境验证清单」，由用户在 Sandbox / 新机手工执行。
+- **顺带修复**：`Test-Verification` 原先对检测已失败的项仍执行功能自检，把 `Missing` 覆盖成 `Misconfigured`，使干净机器上 oh-my-posh / zoxide 的计划退化为 `Manual`、Bootstrap 不会安装它们；改为仅当检测为 `Ok` 时才做功能自检，并补 1 项单测（共 36 项）。该缺陷由干净运行路径的推演暴露。
+- **验证**：本地 Pester 36/36 通过、PSScriptAnalyzer 对两模块与三入口零告警；本机体检仍为 13/13 `Ok`、退出码 `0`。CI 结果以 GitHub Actions 首次运行为准，用户确认前不宣称已通过。**未验证**：真实 winget 安装、字体安装后的会话刷新、非管理员 admin 项、Windows Sandbox 实机全流程。
+- **已知代价**：CI 只覆盖检测逻辑与只读冒烟，安装与宿主配置仍依赖手工清单；每次 CI 都从 PSGallery 下载 Pester / PSScriptAnalyzer（未做缓存）。
+
 ## DEC-009: 环境管理阶段 2：清单驱动的执行 / 修复与默认全选清单
 
 - **日期**：2026-11-30

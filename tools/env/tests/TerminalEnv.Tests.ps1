@@ -164,6 +164,15 @@ Describe '检测器' {
         $missing.State | Should -Be 'Missing'
     }
 
+    It '功能自检只对检测通过的项执行：缺失命令保持 Missing' {
+        $dep = [pscustomobject]@{
+            id = 'v'; required = $true
+            detect = [pscustomobject]@{ type = 'command'; target = 'definitely-not-a-command-xyz'; args = @() }
+            verify = [pscustomobject]@{ type = 'command-output'; target = 'definitely-not-a-command-xyz'; args = @() }
+        }
+        (Test-TerminalDependency -Dependency $dep).State | Should -Be 'Missing'
+    }
+
     It 'link 检测：指向期望目录 → Ok，指向别处 → Misconfigured' {
         $targetDir = Join-Path $tempRoot 'target'
         $otherDir = Join-Path $tempRoot 'other'

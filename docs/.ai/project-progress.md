@@ -17,10 +17,16 @@ description: >
 
 ## 当前状态
 
-- **当前分支**：main（跟踪 origin/main；阶段 2 已提交）
-- **阶段**：环境管理阶段 2（apply / repair / 交互清单）已实现，交互经用户验证通过
-- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）
+- **当前分支**：main（跟踪 origin/main；阶段 2 已推送，阶段 3 已实现）
+- **阶段**：环境管理阶段 3（CI + 干净环境验证清单）已实现，等待用户查看 CI 结果
+- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 环境管理阶段 3：CI 与干净环境验证（DEC-010）
+  - 新增 `.github/workflows/ci.yml`：`windows-latest` 上运行 Pester + PSScriptAnalyzer，并做只读冒烟——`Invoke-EnvCheck.ps1 -Json` 输出必须是合法 JSON、项数与清单一致、`exitCode` 与进程退出码自洽、可自动安装项不判为人工、未创建 live 链接；不执行 winget 安装
+  - 修复干净环境才会暴露的计划缺陷：`Test-Verification` 对检测已失败的项不再执行功能自检，避免 `Missing` 被覆盖成 `Misconfigured` 而使 oh-my-posh / zoxide 在计划里退化为 `Manual`；补 1 项单测（36 项）
+  - README 新增「持续集成（CI）」与「干净环境验证清单（Windows Sandbox / 新机）」，后者覆盖 Bootstrap 提权、字体、交互与 OneDrive 重定向
+  - 实测：本地 Pester 36/36、PSScriptAnalyzer 零告警、本机体检 13/13 `Ok` 且退出码 0
+  - 未验证：GitHub Actions 首次运行、真实 winget 安装、Windows Sandbox 新机全流程；等待用户查看 CI 结果后再进入后续阶段
 - **最后更新**：2026-11-30 环境管理阶段 2：清单驱动的执行 / 修复（DEC-009）
   - 新增 `tools/env/TerminalEnv.Apply.psm1`：动作分发（Install/Upgrade/Repair/Configure/Skip/Manual）、winget 静默安装与升级（超时 + 重试 + 输出捕获）、`deploy` 链接修复去重、WT 设置写入、JSONL 日志、`ShouldProcess`/`-WhatIf`
   - 新增 `tools/Invoke-EnvSetup.ps1`：检测后列出清单（含可选项，默认全选），支持编号/区间切换与 `a`/`n`/`q`，`-Yes`/`-Only`/`-WhatIf`；执行后复检并输出前/后对照；退出码 0/1/2/3

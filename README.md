@@ -31,6 +31,7 @@ TerminalConfig/
 │   ├── Invoke-EnvSetup.ps1                # 交互式安装 / 修复（默认全选）
 │   ├── env/                               # 声明式依赖清单、检测/执行模块与单测
 │   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页
+├── .github/workflows/ci.yml         # CI：环境模块单测 + 干净运行只读冒烟
 ├── docs/                            # 过程文档
 │   ├── .ai/                               # 进度 / 决策 / 调试 / 契约变更 / 经验库
 │   └── handoff/                           # 会话交接
@@ -104,6 +105,23 @@ pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint
 ```
 
 需要 Pester 5+ 与 PSScriptAnalyzer。首次可用 `-Install` 自动下载；开发依赖落在 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不进入仓库。
+
+### 持续集成（CI）
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) 在 GitHub Actions 的 `windows-latest` 上执行两步：
+
+1. 运行 `tools/env/tests/Invoke-Tests.ps1 -Install -Lint`（Pester + PSScriptAnalyzer）；
+2. 干净运行冒烟：调用只读的 `Invoke-EnvCheck.ps1 -Json`，断言输出是合法 JSON、清单项齐全、`exitCode` 与进程退出码一致、可自动安装的项不被判为需人工，且未创建任何 live 链接。干净 runner 上退出码通常为 `1`；CI **不执行 winget 安装**。
+
+### 干净环境验证清单（Windows Sandbox / 新机）
+
+CI 只覆盖检测与单测，真实安装、字体注册、管理员提权与交互选择仍需在干净环境手工确认（设计取舍见 `docs/.ai/decision-log.md` 的 DEC-010）：
+
+1. 在干净的 Windows Sandbox 或新 Windows 账户中克隆仓库，用系统自带 Windows PowerShell 运行 `powershell -NoProfile -File tools\Bootstrap.ps1`；
+2. 确认它先安装 PowerShell 7、再自动以 pwsh 7 重跑；随后 `Invoke-EnvCheck.ps1` 的必装项全部为 `Ok`、退出码 `0`；
+3. 新开 Windows Terminal 与 Git Bash：提示符、`z`、TAB 补全、`Ctrl+t` / `Ctrl+r` 正常，Nerd Font 图标无方块；
+4. 用普通（非管理员）账户跑 `Invoke-EnvSetup.ps1 -WhatIf`，确认「需管理员」项给出提示而不是静默失败；
+5. 在「文档」目录被 OneDrive 重定向的账户上确认链接建在重定向后的路径。
 
 之后**只改本仓库**，运行态自动跟随。也可直接加载仓库配置：
 
