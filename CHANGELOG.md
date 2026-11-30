@@ -2,6 +2,19 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-11-30
+
+### 新增
+- 新增 `tools/Bootstrap.ps1`：新机 / 新 Windows 用户一键引导——检查并安装 PowerShell 7、oh-my-posh、zoxide、bat、fzf、JetBrainsMono NF，调用 `Deploy.ps1` 建当前账户链接，并尽力自动把 Windows Terminal 默认 profile 改为 PowerShell 7、字体改为 `JetBrainsMono NF`（含注释的 `settings.json` 跳过改写并提示）；幂等，可重复执行
+- 补登 fzf 为 PSFzf 2.x 运行时依赖（README 依赖清单、AGENTS Toolchain）
+
+### 变更
+- 欢迎屏硬件行由写死改为启动时探测：PowerShell 读注册表取 CPU 与独显，Git Bash 用 `/proc/cpuinfo` + `nvidia-smi`（缺失回退 `reg.exe`）；换机 / 换用户零改文件
+- `go` 的硬件自检与驱动版本行改为实测（`Get-MachineHardwareLabel` + `nvidia-smi` 的 driver_version / CUDA Version）
+- `Bash/lib/40-aliases.sh` 的 bsk CLI 路径由写死的 `C:\Users\GigaByte` 改为 `$HOME`；`Bash/.bashrc` 注释同步去掉旧用户名
+- `Deploy.ps1` 与 `New-ConfigPreview.ps1` 的系统文档目录改用 `[Environment]::GetFolderPath('MyDocuments')`，适配 OneDrive 重定向的账户
+- Windows Terminal 默认 profile 改为 PowerShell 7、默认字体设为 `JetBrainsMono NF`（宿主设置，已由 Bootstrap 支持自动配置）
+
 ## 2026-10-03
 
 ### 新增

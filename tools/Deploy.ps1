@@ -1,6 +1,6 @@
 # tools/Deploy.ps1 —— 把 live 终端配置建成指向本仓库的链接（项目即唯一权威源）
 # 运行：pwsh -NoProfile -File tools/Deploy.ps1
-#   1) PowerShell 配置目录 C:\Users\<u>\Documents\PowerShell  -> 目录 junction（免提权，mklink /J）
+#   1) PowerShell 配置目录 <系统文档>\PowerShell               -> 目录 junction（免提权，mklink /J；文档目录可能被 OneDrive 重定向）
 #   2) Git Bash 的 ~/.bashrc                                  -> 文件符号链接（提权不足则降级为 loader 文件）
 #   2b) Git Bash 的 ~/.bash_profile（登录 shell 入口）          -> 文件符号链接（同上；内容为 source ~/.bashrc）
 #   3) WezTerm 的 ~/.config/wezterm/{config,events}            -> 目录 junction（定制层真源在本仓库 Wezterm/）
@@ -16,7 +16,7 @@ function To-GitBashPath([string]$p) {
 Write-Host '=== TerminalConfig 部署 ===' -ForegroundColor Cyan
 
 # ---------- 1) PowerShell 配置目录（目录 junction，免提权） ----------
-$psLive   = Join-Path $env:USERPROFILE 'Documents\PowerShell'
+$psLive   = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
 $psTarget = Join-Path $repoRoot 'PowerShell'
 $psItem   = Get-Item $psLive -Force -ErrorAction SilentlyContinue
 if ($psItem -and $psItem.LinkType) {

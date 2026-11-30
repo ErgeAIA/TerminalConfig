@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-11-18
+updated: 2026-11-30
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -20,7 +20,23 @@ description: >
 - **当前分支**：main（跟踪 origin/main，已与远程同步；HEAD 5c920a8，累计 6 次提交）
 - **阶段**：三终端（PowerShell / Git Bash / WezTerm）均已收编为真源，进入维护期
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1 与 New-ConfigPreview.ps1
-- **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-11-30 配置去机器化 + 新增一键引导（DEC-007）
+  - 动机：用户指出新机是临时设备、之后要换回，硬件信息写进仓库会逼着每次改文件，且其他 Windows 用户复用同一仓库时同样失效
+  - 欢迎屏硬件行改为启动时探测：PowerShell `Get-MachineHardwareLabel`（注册表 CPU + 显示适配器类键，独显优先/显存最大者）；Git Bash `_erge_hardware`（`/proc/cpuinfo` + `nvidia-smi`，缺失回退 `reg.exe`）
+  - 其余写死项清理：`erge-tools.ps1` 的 `go` 硬件/驱动行改实测（`nvidia-smi` driver_version / CUDA Version，本机实测 591.86 / CUDA 13.1）；`Bash/lib/40-aliases.sh` 的 bsk 路径改 `$HOME/.local/bin`；`Bash/.bashrc` 注释去掉旧用户名；`tools/New-ConfigPreview.ps1` 的 WezTerm 运行态路径改 `%USERPROFILE%`（产物未重生成）
+  - 新增 `tools/Bootstrap.ps1`：新机 / 新账户一键引导（pwsh 7 检查 → oh-my-posh/zoxide/bat/fzf/Nerd Font 按需安装 → `Deploy.ps1` → WT `defaultProfile` 改 PowerShell 7、`defaults.font.face` 改 JetBrainsMono NF）；含注释的 `settings.json` 跳过改写并提示；文件存 UTF-8 BOM，保证无 pwsh 时用 Windows PowerShell 5.1 也能跑
+  - `Deploy.ps1` 与 `New-ConfigPreview.ps1` 的文档目录由 `%USERPROFILE%\Documents` 改为 `[Environment]::GetFolderPath('MyDocuments')`，适配 OneDrive 重定向的其他用户
+  - 验证：硬件标签实测 `i7-12700H + RTX 3060 Laptop (6GB)`，两终端一致；`Bootstrap.ps1` 幂等实跑退出码 0（依赖全跳过、链接已存在、WT 判定已符合）；探测函数改用 `-ErrorAction Ignore`，不再往 `$Error` 塞注册表访问噪音
+  - 未验证：换回旧机后的探测结果；另一 Windows 账户首次运行 Bootstrap 的 winget / 字体提权行为
+- **最后更新**：2026-11-30 新机（Administrator / i7-12700H + RTX 3060 Laptop）按仓库基线完整部署
+  - 环境实测：Win11 专业版；pwsh 7.6.10（MSIX LTS）；Git 2.56.1 + Git Bash；Windows Terminal 1.25.3131.0；winget 1.29.380；nvidia-smi 存在。原为全新配置：四类 live 链接与 oh-my-posh/zoxide/bat/Nerd Font/fzf 全部缺失
+  - 安装（用户选型：只配 PowerShell + Git Bash；winget 自动装）：oh-my-posh 33.4.1、zoxide 0.10.0、bat 0.26.1、JetBrainsMono NF 3.3.0、fzf（PSFzf 2.x 运行必需，原依赖清单遗漏）。oh-my-posh 首装 installer 下载 `0x80072efd` 中断，重试成功
+  - `tools/Deploy.ps1` 实跑退出码 0：`Documents\PowerShell` = Junction → 仓库 `PowerShell/`；`~/.bashrc`、`~/.bash_profile` = SymbolicLink → `Bash/`（管理员会话下未降级为 loader）；WezTerm 段按需跳过
+  - WT `settings.json` 最小两处补丁（决策见 DEC-006）：`defaultProfile` 由 Windows PowerShell 5.1 改为 PowerShell 7；`profiles.defaults.font.face = JetBrainsMono NF`
+  - PowerShell profile 与 `Bash/lib/30-welcome.sh` 的欢迎屏硬件行统一改为 `i7-12700H + RTX 3060 Laptop (6GB)`
+  - 验证：profile 经 junction 加载，仅 2 条重定向环境预期报错（无 VT 预测、CursorPosition 句柄无效）；`cat`→`bat`；PSFzf 2.7.12 经 junction 导入成功；Git Bash 登录 shell logo/黄历正常，`PROMPT_COMMAND=(_omp_hook __zoxide_hook)`、`z` 为函数、zoxide/oh-my-posh 可解析
+  - 未验证：真实交互窗口的提示符渲染、Ctrl+t/Ctrl+r、PSReadLine 预测与光标定位，待用户开窗确认；提交记录见 git 历史
 - **最后更新**：2026-11-18 推送约定改为「本地 review 无误即直接推送」（用户拍板）
   - 由「本地 commit 并经 review 后直接 push」明确为「不需每次停下等用户授权」；例外才暂停：review 未通过、存在未决项、涉及历史改写或强推
   - 契约同步：AGENTS.md Conventions 推送行，留痕 `docs/.ai/agents-changelog.md`

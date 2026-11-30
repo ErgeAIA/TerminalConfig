@@ -1,7 +1,7 @@
 # ==========================================
 # 赛博朋克风格 Git Bash 配置 · 入口
 # 单一真源：D:\Workspace\Code\TerminalConfig\Bash\.bashrc
-# live 位置 C:\Users\GigaByte\.bashrc 为指向本文件的软链接；改这里即生效
+# live 位置 %USERPROFILE%\.bashrc 为指向本文件的软链接；改这里即生效
 # 结构：本文件仅做「非交互守卫 + 解析仓库根 + 加载模块」，
 #       具体功能拆分在 lib/*.sh（对齐 PowerShell 的分离式写法）
 # ==========================================

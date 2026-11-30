@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-09-22
+updated: 2026-11-30
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,22 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-007: 配置去机器化：硬件启动探测 + Bootstrap 一键引导
+
+- **日期**：2026-11-30
+- **背景**：DEC-006 把本机硬件信息写进欢迎屏，换回旧机或换 Windows 账户都要改文件；README 也没有新机 / 新用户的一次性流程。仓库其余机器写死项：`erge-tools.ps1` 的硬件与驱动版本行、`Bash/lib/40-aliases.sh` 的 `C:\Users\GigaByte\.local\bin`、`Bash/.bashrc` 注释里的旧用户名。
+- **决策**：欢迎屏硬件行改为启动时探测——PowerShell 读注册表 `CentralProcessor` 与显示适配器类键（独显优先、显存最大者），Git Bash 用 `/proc/cpuinfo` + `nvidia-smi`，缺失时回退 `reg.exe`；`go` 的硬件/驱动行同样改为实测（`Get-MachineHardwareLabel` + `nvidia-smi` 的 driver_version / CUDA Version）；PATH 改为 `$HOME/.local/bin`；新增 `tools/Bootstrap.ps1` 作为新机 / 新用户入口，串联依赖安装、字体检测、`Deploy.ps1` 与 WT 设置（`defaultProfile` → PowerShell 7、`defaults.font.face` → JetBrainsMono NF）；`Deploy.ps1` 与 `New-ConfigPreview.ps1` 的 Documents 路径改用 `[Environment]::GetFolderPath('MyDocuments')`，适配 OneDrive 重定向。
+- **验证**：`Get-MachineHardwareLabel` 实测输出 `i7-12700H + RTX 3060 Laptop (6GB)`，Git Bash 欢迎屏一致；`Bootstrap.ps1` 幂等实跑退出码 0（依赖全跳过、链接已存在、WT 判定「已符合要求」）。**未验证**：换回旧机后的探测结果，以及另一个 Windows 账户首次运行 Bootstrap 时的 winget / 字体提权行为。
+- **已知代价**：启动多两次注册表读取（PowerShell）与一次 `nvidia-smi`（Git Bash），量级几十毫秒；`Bootstrap.ps1` 对含注释的 WT `settings.json` 不做改写，只提示手动设置；WT 设置属宿主配置、不在仓库。
+
+## DEC-006: 新机部署基线：WT 默认 PowerShell 7 + JetBrainsMono NF，补 fzf 依赖
+
+- **日期**：2026-11-30
+- **背景**：此前记录的机器为 GigaByte（AMD 9700X + RTX 5080）与 pwsh 7.7.0；本机为 Administrator（i7-12700H + RTX 3060 Laptop）、pwsh 7.6.10，属全新未配状态：四类 live 链接和全部运行时依赖缺失。WT 默认 profile 指向 Windows PowerShell 5.1，打开默认窗口读不到仓库 profile；PSFzf 2.7.12 导入时报 `Failed to find fzf binary in PATH`，而 README/AGENTS 依赖清单此前未列 fzf。
+- **决策**：WT `settings.json` 只做两处最小补丁——`defaultProfile` 改为 PowerShell 7 的 GUID `{574e775e-4f2a-5b96-ac1e-a2962a402336}`，`profiles.defaults.font.face = JetBrainsMono NF`；补装 `junegunn.fzf` 并把 fzf 写入 AGENTS Toolchain 与 README 依赖；欢迎屏硬件行在 PowerShell profile 与 `Bash/lib/30-welcome.sh` 统一改成本机实测值。本次按用户选择只配 PowerShell + Git Bash，WezTerm 未纳入（Deploy.ps1 自动跳过，将来装 WezTerm 仍须先 clone upstream 基座）。
+- **验证**：Deploy.ps1 退出码 0，三处链接类型实测 Junction / SymbolicLink；profile 加载仅 2 条重定向环境预期报错；PSFzf 2.7.12 可导入；Git Bash `PROMPT_COMMAND=(_omp_hook __zoxide_hook)`、`z` 函数与 TAB 补全注册正常。**未验证**：真实交互窗口的提示符观感、Ctrl+t/Ctrl+r 与 PSReadLine 预测，待用户开窗确认。
+- **已知代价**：WT `settings.json` 属宿主配置、不在仓库，换机需重做这两处补丁；默认 profile 改为 pwsh7 后，Windows PowerShell 5.1 不再作为默认窗口加载（本仓库不提供 5.1 profile）。
 
 ## DEC-005: 去掉 WezTerm 启动即最大化，改用显式初始尺寸
 

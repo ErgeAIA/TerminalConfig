@@ -67,6 +67,39 @@ function Get-CenteredIndent {
 }
 
 # ==========================================
+# 本机硬件标签（启动时探测，换机/换用户零改文件）
+# CPU 读注册表；GPU 取独显优先、显存最大者
+# ==========================================
+function Get-MachineHardwareLabel {
+    $cpu = (Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0' -Name ProcessorNameString -ErrorAction Ignore).ProcessorNameString
+    if ($cpu) {
+        $cpu = $cpu -replace '\((R|TM)\)', '' -replace '^\s*\d+(st|nd|rd|th)\s+Gen\s+', '' -replace '^Intel Core\s+', '' -replace '\s+CPU\b', '' -replace '\s+with\s+.*$', ''
+        $cpu = $cpu.Trim()
+    }
+
+    $gpu = $null
+    $vram = ''
+    $classKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
+    $pick = Get-ChildItem $classKey -ErrorAction Ignore | ForEach-Object {
+        $p = Get-ItemProperty $_.PSPath -ErrorAction Ignore
+        if ($p.DriverDesc -and $p.DriverDesc -notmatch 'Microsoft Basic|Remote|Virtual|Parsec|Sunshine') {
+            $bytes = $p.'HardwareInformation.qwMemorySize'
+            if ($bytes -is [byte[]] -and $bytes.Length -eq 8) { $bytes = [BitConverter]::ToUInt64($bytes, 0) }
+            [PSCustomObject]@{ Name = $p.DriverDesc; Vram = [uint64]($bytes -as [uint64]) }
+        }
+    } | Sort-Object -Property @{ Expression = { if ($_.Name -match 'NVIDIA|Radeon|AMD') { 1 } else { 0 } }; Descending = $true }, @{ Expression = 'Vram'; Descending = $true } | Select-Object -First 1
+    if ($pick) {
+        $gpu = $pick.Name -replace '\((R|TM)\)', '' -replace '^NVIDIA\s+', '' -replace '^GeForce\s+', '' -replace '^AMD\s+', '' -replace '\s+GPU$', ''
+        $gpu = $gpu.Trim()
+        if ($pick.Vram -gt 0) { $vram = ' ({0}GB)' -f [math]::Round($pick.Vram / 1GB) }
+    }
+
+    $parts = @($cpu, "$gpu$vram") | Where-Object { $_ -and $_.Trim() }
+    if ($parts.Count -eq 0) { return '本机' }
+    return ($parts -join ' + ')
+}
+
+# ==========================================
 # ErgeAIA 像素 Logo
 # ==========================================
 function Write-ErgeLogoLine {
@@ -115,7 +148,7 @@ function Show-WelcomeMessage {
     Write-Host ($f.JiColor + '  ⛔ 忌：' + $f.Ji + $reset)
     Write-Host ''
     Write-Host ($gray + '  💡 二哥提示：坑已填平，请开始你的表演～' + $reset)
-    Write-Host ($cyberBlue + '  🖥️ 硬件：AMD 9700X + RTX 5080 (16GB)  |  🌡️ 状态：冷静就绪' + $reset)
+    Write-Host ($cyberBlue + '  🖥️ 硬件：' + (Get-MachineHardwareLabel) + '  |  🌡️ 状态：冷静就绪' + $reset)
     Write-Host ($gray + '  ==========================================' + $reset)
     Write-Host ''
 }

@@ -10,9 +10,16 @@ function global:go {
     Clear-Host
     Write-Host ("`n" + $gray + '  >>> 正在初始化 Erge AI 开发环境... ' + $reset)
     Start-Sleep -Milliseconds 600
-    Write-Host ($neonWhite + '  >>> 硬件自检：AMD Ryzen 9700X | NVIDIA RTX 5080 (16GB) ' + $neonGreen + '[OK]' + $reset)
+    $hwLabel = if (Get-Command Get-MachineHardwareLabel -ErrorAction SilentlyContinue) { Get-MachineHardwareLabel } else { '本机' }
+    Write-Host ($neonWhite + '  >>> 硬件自检：' + $hwLabel + ' ' + $neonGreen + '[OK]' + $reset)
     Start-Sleep -Milliseconds 400
-    Write-Host ($neonWhite + '  >>> 驱动版本：591.74 | CUDA: 13.1 ' + $neonGreen + '[OK]' + $reset)
+    if (Get-Command nvidia-smi -CommandType Application -ErrorAction SilentlyContinue) {
+        $drv = (nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>$null | Select-Object -First 1)
+        $cuda = ([regex]::Match((nvidia-smi 2>$null | Out-String), 'CUDA Version:\s*([\d.]+)')).Groups[1].Value
+        Write-Host ($neonWhite + '  >>> 驱动版本：' + $drv + $(if ($cuda) { ' | CUDA: ' + $cuda } else { '' }) + ' ' + $neonGreen + '[OK]' + $reset)
+    } else {
+        Write-Host ($gray + '  >>> 驱动版本：未检测到 nvidia-smi，跳过' + $reset)
+    }
     Start-Sleep -Milliseconds 400
     Write-Host ($neonWhite + '  >>> 系统协议：' + $electricPurple + '赛博黄历模式 已开启' + $reset)
     Start-Sleep -Milliseconds 500

@@ -2,7 +2,7 @@
 title: AGENTS.md Changelog
 type: agents-changelog
 project: TerminalConfig
-updated: 2026-11-18
+updated: 2026-11-30
 description: >
   AGENTS.md 的变更记录，AGENTS.md 每改动一次就追加一行，不随日常开发更新。
   只追加，不删除或改写历史。AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -28,3 +28,5 @@ Profile/ 为真源 → update → PowerShell/（目录改名，live junction 重
 Commands 部署行「`~/.bashrc` 符号链接 → `Bash/.bashrc`」→ update → 扩为「`~/.bashrc` 与 `~/.bash_profile` 符号链接 → `Bash/{.bashrc,.bash_profile}`」（收编游离的登录 shell 入口 loader，Deploy.ps1 新增 2b 段，见 2026-10-03 进度条目）
 Toolchain 行「bat | 未锁定」→ update → 「bat | 0.26.1（`bat --version` 实测）」（2026-11-18 用 winget 装上 sharkdp.bat 0.26.1，profile 的 `cat`→`bat` 别名随之生效，见同日前进度条目）
 Conventions 推送行「本地 commit 并经 review 后直接 `git push`」→ update → 「本地提交 review 无误即直接 `git push` 到 origin/main，不需每次停下等用户授权；仅 review 未通过/有未决项/历史改写或强推时才暂停」（2026-11-18 用户拍板：推送不再逐次授权）
+Toolchain 无 fzf 行 → update → 新增「fzf | 未锁定 | 同上（PSFzf 2.x 运行时依赖，winget `junegunn.fzf`）」（2026-11-30 新机部署实测：PSFzf 2.7.12 导入必须有 fzf，原依赖清单遗漏，见 DEC-006）
+Commands 无引导命令 → update → 新增「新机 / 新用户一键引导 pwsh -NoProfile -File tools\Bootstrap.ps1（依赖安装 + Deploy + WT 设置，幂等）」（2026-11-30 可移植性改造，见 DEC-007）

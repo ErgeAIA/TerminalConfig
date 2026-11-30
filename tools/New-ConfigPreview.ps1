@@ -232,7 +232,7 @@ $cfgPath = Join-Path $root 'powershell.config.json'
 $configJson = if (Test-Path $cfgPath) { [System.Net.WebUtility]::HtmlEncode((Get-Content $cfgPath -Raw).Trim()) } else { '（无）' }
 
 # ---------- 部署形态 ----------
-$liveDir = Join-Path $env:USERPROFILE 'Documents\PowerShell'
+$liveDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
 $liveTarget = ''
 if (Test-Path $liveDir) { $li = Get-Item $liveDir; if ($li.LinkType) { $liveTarget = $li.Target } }
 $deployStatus = if ($liveTarget) { "已部署：junction &rarr; <code>$liveTarget</code>" } else { "未检测到 junction（请先执行软连接部署）" }
@@ -721,7 +721,7 @@ footer{max-width:1140px;margin:0 auto;padding:0 24px 48px;color:var(--gray);font
     </table></div>
 
     <h3>终端模拟器 · WezTerm（本机自定义）</h3>
-    <p class="src">真源：<code>Wezterm\config\bindings.lua</code>（本仓库）；运行态 <code>C:\Users\GigaByte\.config\wezterm\config</code> 是指向它的目录 junction。本机 Windows 下 <b>SUPER = Alt</b>、<b>SUPER_REV = Alt|Ctrl</b>，<b>LEADER = Ctrl+Alt+Space</b>；且已 <code>disable_default_key_bindings = true</code>，下面即<b>全部</b>有效键位（官方默认全被关闭）。改完按 <code>Ctrl+Alt+Space</code> 无意义，重载配置用命令 <code>wezterm reload</code>（或重启）。</p>
+    <p class="src">真源：<code>Wezterm\config\bindings.lua</code>（本仓库）；运行态 <code>%USERPROFILE%\.config\wezterm\config</code> 是指向它的目录 junction。本机 Windows 下 <b>SUPER = Alt</b>、<b>SUPER_REV = Alt|Ctrl</b>，<b>LEADER = Ctrl+Alt+Space</b>；且已 <code>disable_default_key_bindings = true</code>，下面即<b>全部</b>有效键位（官方默认全被关闭）。改完按 <code>Ctrl+Alt+Space</code> 无意义，重载配置用命令 <code>wezterm reload</code>（或重启）。</p>
 
     <div class="grp"><p class="src"><strong>启动器 / 命令面板 / 杂项</strong></p><table>
       <tr><th>快捷键</th><th>作用</th></tr>
