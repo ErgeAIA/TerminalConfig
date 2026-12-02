@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-11-30
+updated: 2026-12-02
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -17,10 +17,19 @@ description: >
 
 ## 当前状态
 
-- **当前分支**：main（跟踪 origin/main；阶段 4 已推送，ZoxidePredictor 改动待提交）
-- **阶段**：终端交互优化：zoxide 目录候选的自动提示 / TAB 补全（DEC-012 / DEC-013 / DEC-014）已实现，等待用户验证
+- **当前分支**：main（跟踪 origin/main）
+- **阶段**：配置分组化 Phase 0（环境快照与等价比对基线）已完成，等待用户确认后进入 Phase 1 设计；分组化的目标与判据见 `tests/snapshots/README.md`
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/（含 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-02 配置分组化 Phase 0：环境快照与等价比对装置
+  - 新增 `tools/Snapshot-Env.ps1`（采集有效状态 → 键序固定 JSON）、`tools/snapshot-env.sh`（Git Bash 侧采集器，输出 TSV 由前者组装）、`tools/Compare-EnvSnapshot.ps1`（压平点路径比对，默认忽略 `startup` 采样段，退出码 0/1/2）
+  - 基线落 `tests/snapshots/`：`pwsh-bare.json`、`pwsh-profile.json`、`diff-bare-vs-profile.txt` 与 `README.md`（判据、盲区、基线数字、使用频次、三处待拍板）
+  - 实测：同变体连续两次采集 `removed=0 added=0 changed=0`，可复现性成立；profile 贡献 = 5 个键位改写（Tab/Ctrl+d/Ctrl+w/UpArrow/DownArrow）、+15 个函数、+2 个别名（z/zi，cat→bat）、模块 3→5、预测子系统 1→3、`PowerShell.OnIdle` 订阅（PSFzf 懒加载）
+  - 启动耗时（10 轮独立子进程，p50）：裸 pwsh 259.7ms、加载 profile 1169.3ms（+910ms）、`bash --login -i` 1311.1ms
+  - 采集期垫片（已写入快照 `capture.shim`）：`Set-PSReadLineOption` 失败时去掉 `-PredictionSource` 重试、`Clear-Host` 置空——否则管道宿主下 profile 会在预测/清屏处终止，后半段配置整体截断
+  - 发现：profile 不是失败软着陆的，一条环境相关终止错误即截断其后全部配置；本次以垫片绕过，未改生效配置
+  - 使用频次（`ConsoleHost_history.txt` 144 行 + `~/.bash_history` 500 行）：UV 7/1、导航 23、pnpm-npm 21、系统检查 13(+10)，其余 6 组 0 命中；样本属装环境期，判为「未判定」而非该死，故默认全开、剪枝留待真实样本
+  - 未验证：真实窗口的 `PredictionSource=HistoryAndPlugin` 与按键手感（快照恒为 `None`，已标注）；WezTerm 侧未纳入基线（本机未安装 wezterm、无 `~/.config/wezterm`）；PSFzf 的 `Ctrl+t`/`Ctrl+r` 未采集（OnIdle 在非交互宿主不触发）
 - **最后更新**：2026-11-30 专用 ZoxidePredictor：z / z+空格 自动出候选（DEC-014）
   - 新增 `PowerShell/Modules/ZoxidePredictor/`（C# 源码 + DLL），实现 `ICommandPredictor`；预测调用只读内存缓存，2 秒定时按 `db.zo` 修改时间刷新，`zoxide.exe` 按 PATH → WinGet Links → Packages 定位
   - profile 交互式宿主内加载并注册，与 CompletionPredictor 并存；后者负责 `z a` 等带参场景，前者补齐 `z` / `z ` 
@@ -147,5 +156,5 @@ description: >
   - 评估后删除 `archive/` 归档目录（旧资料含会误导 AI 的旧 AGENTS.md/CLAUDE.md）；原始 PSScript 目录仍保留作备份
   - 配置 git remote origin = https://github.com/ErgeAIA/TerminalConfig.git（更新流程：本地 commit 经 review 后直接 push）
   - 部署改为目录 junction 软连接：把 live 系统 profile 目录链接到项目 Profile/，项目成唯一权威源；收编 live 独有 Modules/、Scripts/、powershell.config.json 入项目；live 现运行项目 unicorn 主题（回滚备份存项目根 `.live_backup_*`）
-- **下一步**：等用户开 WezTerm 窗口冒烟验证 GUI 实启（junction 后配置是否正常加载、状态栏与背景图是否照旧）；本轮改动（`716832e` 起）尚未推送，验证通过再议推送；仍待拍板：`config-preview.html` 内嵌生成时刻状态导致不可复现（方案见 handoff-2026-09-22）
+- **下一步**：Phase 0 已交基线，等用户对 `tests/snapshots/README.md` 末尾三处拍板（颜色变量契约 / Bash 与 PowerShell 共用清单的取法（jq 未安装 vs 生成 `lib/00-groups.sh`）/ 用户选择层放哪），确认后进 Phase 1 出 manifest schema 与加载器设计，仍不改生效配置
 - **本阶段禁止**：直接改动 `$PROFILE` 指向的副本、`~/.bashrc` 副本或 `~/.config/wezterm/{config,events}` 而不经 PowerShell/、Bash/、Wezterm/ 真源（它们现为指向本仓库的链接，改之即改项目）；不动 WezTerm 基座（clone 内 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/`），改基座须先与用户确认

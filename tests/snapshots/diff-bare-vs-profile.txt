@@ -1,0 +1,83 @@
+# snapshot diff
+before: tests/snapshots/pwsh-bare.json
+after : tests/snapshots/pwsh-profile.json
+ignored: startup
+
+removed (7)
+  - capture.notes  =>  prediction-disabled-under-output-redirection: 真实窗口的 PredictionSource 未被采集，需人工确认
+  - events  =>  
+  - functions[name=Clear-Host].name  =>  Clear-Host
+  - subsystems.implementation  =>  System.Management.Automation.Subsystem.Feedback.GeneralCommandErrorFeedback, System.Management.Automation, Version=7.6.0.500, Culture=neutral, PublicKeyToken=31bf3856ad364e35
+  - subsystems.kind  =>  FeedbackProvider
+  - subsystems.name  =>  General Feedback
+  - ui.logoLines  =>  
+
+added (50)
+  + aliases[name=z].definition  =>  __zoxide_z
+  + aliases[name=z].name  =>  z
+  + aliases[name=z].scope  =>  AllScope
+  + aliases[name=zi].definition  =>  __zoxide_zi
+  + aliases[name=zi].name  =>  zi
+  + aliases[name=zi].scope  =>  AllScope
+  + capture.notes[0]  =>  profile-load-nonterm-errors: 1 条，采样环境相关，不视为配置缺陷
+  + capture.notes[1]  =>  prediction-disabled-under-output-redirection: 真实窗口的 PredictionSource 未被采集，需人工确认
+  + capture.shim[0]  =>  Set-PSReadLineOption: 失败时去除 -PredictionSource 重试（仅采集期）
+  + capture.shim[1]  =>  Clear-Host: 置空（管道宿主里 RawUI CursorPosition 会抛句柄无效，会让 profile 中断在欢迎屏）
+  + events.sourceIdentifier  =>  PowerShell.OnIdle
+  + functions[name=__zoxide_bin].name  =>  __zoxide_bin
+  + functions[name=__zoxide_cd].name  =>  __zoxide_cd
+  + functions[name=__zoxide_hook].name  =>  __zoxide_hook
+  + functions[name=__zoxide_pwd].name  =>  __zoxide_pwd
+  + functions[name=__zoxide_z].name  =>  __zoxide_z
+  + functions[name=__zoxide_zi].name  =>  __zoxide_zi
+  + functions[name=erge].name  =>  erge
+  + functions[name=Get-CenteredIndent].name  =>  Get-CenteredIndent
+  + functions[name=Get-MachineHardwareLabel].name  =>  Get-MachineHardwareLabel
+  + functions[name=Get-PoshStackCount].name  =>  Get-PoshStackCount
+  + functions[name=go].name  =>  go
+  + functions[name=Show-ErgeAiaLogo].name  =>  Show-ErgeAiaLogo
+  + functions[name=Show-WelcomeMessage].name  =>  Show-WelcomeMessage
+  + functions[name=sysmon].name  =>  sysmon
+  + functions[name=vram-watch].name  =>  vram-watch
+  + functions[name=Write-ErgeLogoLine].name  =>  Write-ErgeLogoLine
+  + modules[name=CompletionPredictor].name  =>  CompletionPredictor
+  + modules[name=CompletionPredictor].version  =>  0.1.1
+  + modules[name=oh-my-posh-core].name  =>  oh-my-posh-core
+  + modules[name=oh-my-posh-core].version  =>  0.0
+  + psreadline.bound[key=Ctrl+d].description  =>  Delete the character under the cursor
+  + psreadline.bound[key=Ctrl+d].function  =>  DeleteChar
+  + psreadline.bound[key=Ctrl+d].key  =>  Ctrl+d
+  + psreadline.unbound[124]  =>  Unbound
+  + psreadline.unbound[125]  =>  Unbound
+  + subsystems[name=Completion].implementation  =>  Microsoft.PowerShell.Predictor.CompletionPredictor
+  + subsystems[name=Completion].kind  =>  CommandPredictor
+  + subsystems[name=Completion].name  =>  Completion
+  + subsystems[name=General Feedback].implementation  =>  System.Management.Automation.Subsystem.Feedback.GeneralCommandErrorFeedback, System.Management.Automation, Version=7.6.0.500, Culture=neutral, PublicKeyToken=31bf3856ad364e35
+  + subsystems[name=General Feedback].kind  =>  FeedbackProvider
+  + subsystems[name=General Feedback].name  =>  General Feedback
+  + subsystems[name=Zoxide].implementation  =>  TerminalConfig.Prediction.ZoxidePredictor
+  + subsystems[name=Zoxide].kind  =>  CommandPredictor
+  + subsystems[name=Zoxide].name  =>  Zoxide
+  + ui.logoLines[0]  =>  [38;2;193;137;252m████  ███   ████  ███    ██  ██  ██ [0m
+  + ui.logoLines[1]  =>  [38;2;251;108;160m█     █  █  █     █  █  █  █ ██ █  █[0m
+  + ui.logoLines[2]  =>  [38;2;0;188;197m███   ███   █ ██  ███   ███  ██ ███ [0m
+  + ui.logoLines[3]  =>  [38;2;59;156;246m█     █ █   █  █  █     █  █ ██ █  █[0m
+  + ui.logoLines[4]  =>  [38;2;183;184;64m████  █  █  ████  ████  █  █ ██ █  █[0m
+
+changed (16)
+  ~ aliases[name=cat].definition  :  Get-Content  ->  bat
+  ~ meta.profileGiven  :  False  ->  True
+  ~ meta.variant  :  bare  ->  profile
+  ~ profile.loaded  :  False  ->  True
+  ~ profile.loadErrorCount  :  0  ->  1
+  ~ profile.strictMode  :    ->  Latest
+  ~ psreadline.bound[key=Ctrl+w].description  :  Move the text from the start of the current or previous word to the cursor to the kill ring  ->  Delete the previous word in the line.
+  ~ psreadline.bound[key=Ctrl+w].function  :  BackwardKillWord  ->  BackwardDeleteWord
+  ~ psreadline.bound[key=DownArrow].description  :  Replace the input with the next item in the history  ->  Search for the next item in the history that starts with the current input - like NextHistory if the input is empty
+  ~ psreadline.bound[key=DownArrow].function  :  NextHistory  ->  HistorySearchForward
+  ~ psreadline.bound[key=Tab].description  :  Complete the input using the next completion  ->  Complete the input if there is a single completion, otherwise complete the input by selecting from a menu of possible completions.
+  ~ psreadline.bound[key=Tab].function  :  TabCompleteNext  ->  MenuComplete
+  ~ psreadline.bound[key=UpArrow].description  :  Replace the input with the previous item in the history  ->  Search for the previous item in the history that starts with the current input - like PreviousHistory if the input is empty
+  ~ psreadline.bound[key=UpArrow].function  :  PreviousHistory  ->  HistorySearchBackward
+  ~ psreadline.boundCount  :  72  ->  73
+  ~ ui.welcomeRendered  :  False  ->  True

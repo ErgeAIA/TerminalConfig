@@ -1,0 +1,4058 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "kind": "terminal-config-env-snapshot",
+    "variant": "bare",
+    "pwshVersion": "7.6.10",
+    "psEdition": "Core",
+    "psReadLine": "2.4.5",
+    "hostName": "ConsoleHost",
+    "osVersion": "Microsoft Windows NT 10.0.26300.0",
+    "profilePath": "%REPO%\\PowerShell\\Microsoft.PowerShell_profile.ps1",
+    "profileGiven": false
+  },
+  "capture": {
+    "outputRedirected": true,
+    "notes": [
+      "prediction-disabled-under-output-redirection: 真实窗口的 PredictionSource 未被采集，需人工确认"
+    ]
+  },
+  "profile": {
+    "loaded": false,
+    "loadErrorCount": 0,
+    "loadFailure": null,
+    "strictMode": ""
+  },
+  "psreadline": {
+    "available": true,
+    "options": {
+      "editMode": "Windows",
+      "predictionSource": "None",
+      "predictionViewStyle": "InlineView",
+      "bellStyle": "Audible",
+      "historySaveStyle": "SaveIncrementally",
+      "maximumHistoryCount": 0,
+      "historyNoDuplicates": true,
+      "historySearchCaseSensitive": false,
+      "completionQueryItems": 100
+    },
+    "historyFile": "%APPDATA%\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt",
+    "bound": [
+      {
+        "key": "Alt+-",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+?",
+        "function": "WhatIsKey",
+        "description": "Show the key binding for the next chord entered"
+      },
+      {
+        "key": "Alt+.",
+        "function": "YankLastArg",
+        "description": "Copy the text of the last argument to the input"
+      },
+      {
+        "key": "Alt+0",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+1",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+2",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+3",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+4",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+5",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+6",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+7",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+8",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+9",
+        "function": "DigitArgument",
+        "description": "Start or accumulate a numeric argument to other functions"
+      },
+      {
+        "key": "Alt+a",
+        "function": "SelectCommandArgument",
+        "description": "Make visual selection of the command arguments."
+      },
+      {
+        "key": "Alt+d",
+        "function": "KillWord",
+        "description": "Move the text from the cursor to the end of the current or next word to the kill ring"
+      },
+      {
+        "key": "Alt+F7",
+        "function": "ClearHistory",
+        "description": "Remove all items from the command line history (not PowerShell history)"
+      },
+      {
+        "key": "Alt+h",
+        "function": "ShowParameterHelp",
+        "description": "Shows help for the parameter at the cursor."
+      },
+      {
+        "key": "Backspace",
+        "function": "BackwardDeleteChar",
+        "description": "Delete the character before the cursor"
+      },
+      {
+        "key": "Ctrl+]",
+        "function": "GotoBrace",
+        "description": "Go to matching brace"
+      },
+      {
+        "key": "Ctrl+@",
+        "function": "MenuComplete",
+        "description": "Complete the input if there is a single completion, otherwise complete the input by selecting from a menu of possible completions."
+      },
+      {
+        "key": "Ctrl+a",
+        "function": "SelectAll",
+        "description": "Select the entire line. Moves the cursor to the end of the line"
+      },
+      {
+        "key": "Ctrl+Alt+?",
+        "function": "ShowKeyBindings",
+        "description": "Show all key bindings"
+      },
+      {
+        "key": "Ctrl+Backspace",
+        "function": "BackwardKillWord",
+        "description": "Move the text from the start of the current or previous word to the cursor to the kill ring"
+      },
+      {
+        "key": "Ctrl+C",
+        "function": "Copy",
+        "description": "Copy selected region to the system clipboard.  If no region is selected, copy the whole line"
+      },
+      {
+        "key": "Ctrl+c",
+        "function": "CopyOrCancelLine",
+        "description": "Either copy selected text to the clipboard, or if no text is selected, cancel editing the line with CancelLine."
+      },
+      {
+        "key": "Ctrl+Delete",
+        "function": "KillWord",
+        "description": "Move the text from the cursor to the end of the current or next word to the kill ring"
+      },
+      {
+        "key": "Ctrl+End",
+        "function": "ForwardDeleteInput",
+        "description": "Delete text from the cursor to the end of the input"
+      },
+      {
+        "key": "Ctrl+Enter",
+        "function": "InsertLineAbove",
+        "description": "Inserts a new empty line above the current line without attempting to execute the input"
+      },
+      {
+        "key": "Ctrl+h",
+        "function": "BackwardDeleteChar",
+        "description": "Delete the character before the cursor"
+      },
+      {
+        "key": "Ctrl+Home",
+        "function": "BackwardDeleteInput",
+        "description": "Delete text from the cursor to the start of the input"
+      },
+      {
+        "key": "Ctrl+l",
+        "function": "ClearScreen",
+        "description": "Clear the screen and redraw the current line at the top of the screen"
+      },
+      {
+        "key": "Ctrl+LeftArrow",
+        "function": "BackwardWord",
+        "description": "Move the cursor to the beginning of the current or previous word"
+      },
+      {
+        "key": "Ctrl+PageDown",
+        "function": "ScrollDisplayDownLine",
+        "description": "Scroll the display down one line"
+      },
+      {
+        "key": "Ctrl+PageUp",
+        "function": "ScrollDisplayUpLine",
+        "description": "Scroll the display up one line"
+      },
+      {
+        "key": "Ctrl+r",
+        "function": "ReverseSearchHistory",
+        "description": "Search history backwards interactively"
+      },
+      {
+        "key": "Ctrl+RightArrow",
+        "function": "NextWord",
+        "description": "Move the cursor forward to the start of the next word"
+      },
+      {
+        "key": "Ctrl+s",
+        "function": "ForwardSearchHistory",
+        "description": "Search history forward interactively"
+      },
+      {
+        "key": "Ctrl+Spacebar",
+        "function": "MenuComplete",
+        "description": "Complete the input if there is a single completion, otherwise complete the input by selecting from a menu of possible completions."
+      },
+      {
+        "key": "Ctrl+v",
+        "function": "Paste",
+        "description": "Paste text from the system clipboard"
+      },
+      {
+        "key": "Ctrl+w",
+        "function": "BackwardKillWord",
+        "description": "Move the text from the start of the current or previous word to the cursor to the kill ring"
+      },
+      {
+        "key": "Ctrl+x",
+        "function": "Cut",
+        "description": "Delete selected region placing deleted text in the system clipboard"
+      },
+      {
+        "key": "Ctrl+y",
+        "function": "Redo",
+        "description": "Redo an undo"
+      },
+      {
+        "key": "Ctrl+z",
+        "function": "Undo",
+        "description": "Undo a previous edit"
+      },
+      {
+        "key": "Delete",
+        "function": "DeleteChar",
+        "description": "Delete the character under the cursor"
+      },
+      {
+        "key": "DownArrow",
+        "function": "NextHistory",
+        "description": "Replace the input with the next item in the history"
+      },
+      {
+        "key": "End",
+        "function": "EndOfLine",
+        "description": "Move the cursor to the end of the line"
+      },
+      {
+        "key": "Enter",
+        "function": "AcceptLine",
+        "description": "Accept the input or move to the next line if input is missing a closing token."
+      },
+      {
+        "key": "Escape",
+        "function": "RevertLine",
+        "description": "Equivalent to undo all edits (clears the line except lines imported from history)"
+      },
+      {
+        "key": "F1",
+        "function": "ShowCommandHelp",
+        "description": "Shows help for the command at the cursor in an alternate screen buffer."
+      },
+      {
+        "key": "F2",
+        "function": "SwitchPredictionView",
+        "description": "Switch between the inline and list prediction views."
+      },
+      {
+        "key": "F3",
+        "function": "CharacterSearch",
+        "description": "Read a character and move the cursor to the next occurrence of that character"
+      },
+      {
+        "key": "F4",
+        "function": "ShowFullPredictionTooltip",
+        "description": "Show the full tooltip of the selected list-view item in the terminal's alternate screen buffer."
+      },
+      {
+        "key": "F8",
+        "function": "HistorySearchBackward",
+        "description": "Search for the previous item in the history that starts with the current input - like PreviousHistory if the input is empty"
+      },
+      {
+        "key": "Home",
+        "function": "BeginningOfLine",
+        "description": "Move the cursor to the beginning of the line"
+      },
+      {
+        "key": "LeftArrow",
+        "function": "BackwardChar",
+        "description": "Move the cursor back one character"
+      },
+      {
+        "key": "PageDown",
+        "function": "ScrollDisplayDown",
+        "description": "Scroll the display down one screen"
+      },
+      {
+        "key": "PageUp",
+        "function": "ScrollDisplayUp",
+        "description": "Scroll the display up one screen"
+      },
+      {
+        "key": "RightArrow",
+        "function": "ForwardChar",
+        "description": "Move the cursor forward one character"
+      },
+      {
+        "key": "Shift+Ctrl+Enter",
+        "function": "InsertLineBelow",
+        "description": "Inserts a new empty line below the current line without attempting to execute the input"
+      },
+      {
+        "key": "Shift+Ctrl+LeftArrow",
+        "function": "SelectBackwardWord",
+        "description": "Adjust the current selection to include the previous word"
+      },
+      {
+        "key": "Shift+Ctrl+RightArrow",
+        "function": "SelectNextWord",
+        "description": "Adjust the current selection to include the next word"
+      },
+      {
+        "key": "Shift+End",
+        "function": "SelectLine",
+        "description": "Adjust the current selection to include from the cursor to the end of the line"
+      },
+      {
+        "key": "Shift+Enter",
+        "function": "AddLine",
+        "description": "Move the cursor to the next line without attempting to execute the input"
+      },
+      {
+        "key": "Shift+F3",
+        "function": "CharacterSearchBackward",
+        "description": "Read a character and move the cursor to the previous occurrence of that character"
+      },
+      {
+        "key": "Shift+F8",
+        "function": "HistorySearchForward",
+        "description": "Search for the next item in the history that starts with the current input - like NextHistory if the input is empty"
+      },
+      {
+        "key": "Shift+Home",
+        "function": "SelectBackwardsLine",
+        "description": "Adjust the current selection to include from the cursor to the start of the line"
+      },
+      {
+        "key": "Shift+Insert",
+        "function": "Paste",
+        "description": "Paste text from the system clipboard"
+      },
+      {
+        "key": "Shift+LeftArrow",
+        "function": "SelectBackwardChar",
+        "description": "Adjust the current selection to include the previous character"
+      },
+      {
+        "key": "Shift+RightArrow",
+        "function": "SelectForwardChar",
+        "description": "Adjust the current selection to include the next character"
+      },
+      {
+        "key": "Shift+Tab",
+        "function": "TabCompletePrevious",
+        "description": "Complete the input using the previous completion"
+      },
+      {
+        "key": "Tab",
+        "function": "TabCompleteNext",
+        "description": "Complete the input using the next completion"
+      },
+      {
+        "key": "UpArrow",
+        "function": "PreviousHistory",
+        "description": "Replace the input with the previous item in the history"
+      }
+    ],
+    "unbound": [
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound",
+      "Unbound"
+    ],
+    "boundCount": 72
+  },
+  "aliases": [
+    {
+      "name": "?",
+      "definition": "Where-Object",
+      "scope": "ReadOnly, AllScope"
+    },
+    {
+      "name": "%",
+      "definition": "ForEach-Object",
+      "scope": "ReadOnly, AllScope"
+    },
+    {
+      "name": "ac",
+      "definition": "Add-Content",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cat",
+      "definition": "Get-Content",
+      "scope": "None"
+    },
+    {
+      "name": "cd",
+      "definition": "Set-Location",
+      "scope": "AllScope"
+    },
+    {
+      "name": "chdir",
+      "definition": "Set-Location",
+      "scope": "None"
+    },
+    {
+      "name": "clc",
+      "definition": "Clear-Content",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "clear",
+      "definition": "Clear-Host",
+      "scope": "None"
+    },
+    {
+      "name": "clhy",
+      "definition": "Clear-History",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cli",
+      "definition": "Clear-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "clp",
+      "definition": "Clear-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cls",
+      "definition": "Clear-Host",
+      "scope": "None"
+    },
+    {
+      "name": "clv",
+      "definition": "Clear-Variable",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cnsn",
+      "definition": "Connect-PSSession",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "compare",
+      "definition": "Compare-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "copy",
+      "definition": "Copy-Item",
+      "scope": "AllScope"
+    },
+    {
+      "name": "cp",
+      "definition": "Copy-Item",
+      "scope": "AllScope"
+    },
+    {
+      "name": "cpi",
+      "definition": "Copy-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cpp",
+      "definition": "Copy-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "cvpa",
+      "definition": "Convert-Path",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "dbp",
+      "definition": "Disable-PSBreakpoint",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "del",
+      "definition": "Remove-Item",
+      "scope": "AllScope"
+    },
+    {
+      "name": "diff",
+      "definition": "Compare-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "dir",
+      "definition": "Get-ChildItem",
+      "scope": "AllScope"
+    },
+    {
+      "name": "dnsn",
+      "definition": "Disconnect-PSSession",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ebp",
+      "definition": "Enable-PSBreakpoint",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "echo",
+      "definition": "Write-Output",
+      "scope": "AllScope"
+    },
+    {
+      "name": "epal",
+      "definition": "Export-Alias",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "epcsv",
+      "definition": "Export-Csv",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "erase",
+      "definition": "Remove-Item",
+      "scope": "None"
+    },
+    {
+      "name": "etsn",
+      "definition": "Enter-PSSession",
+      "scope": "None"
+    },
+    {
+      "name": "exsn",
+      "definition": "Exit-PSSession",
+      "scope": "None"
+    },
+    {
+      "name": "fc",
+      "definition": "Format-Custom",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "fhx",
+      "definition": "Format-Hex",
+      "scope": "None"
+    },
+    {
+      "name": "fl",
+      "definition": "Format-List",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "foreach",
+      "definition": "ForEach-Object",
+      "scope": "ReadOnly, AllScope"
+    },
+    {
+      "name": "ft",
+      "definition": "Format-Table",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "fw",
+      "definition": "Format-Wide",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gal",
+      "definition": "Get-Alias",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gbp",
+      "definition": "Get-PSBreakpoint",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gc",
+      "definition": "Get-Content",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gcb",
+      "definition": "Get-Clipboard",
+      "scope": "None"
+    },
+    {
+      "name": "gci",
+      "definition": "Get-ChildItem",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gcm",
+      "definition": "Get-Command",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gcs",
+      "definition": "Get-PSCallStack",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gdr",
+      "definition": "Get-PSDrive",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gerr",
+      "definition": "Get-Error",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ghy",
+      "definition": "Get-History",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gi",
+      "definition": "Get-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gin",
+      "definition": "Get-ComputerInfo",
+      "scope": "None"
+    },
+    {
+      "name": "gjb",
+      "definition": "Get-Job",
+      "scope": "None"
+    },
+    {
+      "name": "gl",
+      "definition": "Get-Location",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gm",
+      "definition": "Get-Member",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gmo",
+      "definition": "Get-Module",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gp",
+      "definition": "Get-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gps",
+      "definition": "Get-Process",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gpv",
+      "definition": "Get-ItemPropertyValue",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "group",
+      "definition": "Group-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gsn",
+      "definition": "Get-PSSession",
+      "scope": "None"
+    },
+    {
+      "name": "gsv",
+      "definition": "Get-Service",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gtz",
+      "definition": "Get-TimeZone",
+      "scope": "None"
+    },
+    {
+      "name": "gu",
+      "definition": "Get-Unique",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "gv",
+      "definition": "Get-Variable",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "h",
+      "definition": "Get-History",
+      "scope": "None"
+    },
+    {
+      "name": "history",
+      "definition": "Get-History",
+      "scope": "None"
+    },
+    {
+      "name": "icm",
+      "definition": "Invoke-Command",
+      "scope": "None"
+    },
+    {
+      "name": "iex",
+      "definition": "Invoke-Expression",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ihy",
+      "definition": "Invoke-History",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ii",
+      "definition": "Invoke-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ipal",
+      "definition": "Import-Alias",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ipcsv",
+      "definition": "Import-Csv",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ipmo",
+      "definition": "Import-Module",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "irm",
+      "definition": "Invoke-RestMethod",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "iwr",
+      "definition": "Invoke-WebRequest",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "kill",
+      "definition": "Stop-Process",
+      "scope": "None"
+    },
+    {
+      "name": "ls",
+      "definition": "Get-ChildItem",
+      "scope": "None"
+    },
+    {
+      "name": "man",
+      "definition": "help",
+      "scope": "None"
+    },
+    {
+      "name": "md",
+      "definition": "mkdir",
+      "scope": "AllScope"
+    },
+    {
+      "name": "measure",
+      "definition": "Measure-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "mi",
+      "definition": "Move-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "mount",
+      "definition": "New-PSDrive",
+      "scope": "None"
+    },
+    {
+      "name": "move",
+      "definition": "Move-Item",
+      "scope": "AllScope"
+    },
+    {
+      "name": "mp",
+      "definition": "Move-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "mv",
+      "definition": "Move-Item",
+      "scope": "None"
+    },
+    {
+      "name": "nal",
+      "definition": "New-Alias",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ndr",
+      "definition": "New-PSDrive",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ni",
+      "definition": "New-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "nmo",
+      "definition": "New-Module",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "nsn",
+      "definition": "New-PSSession",
+      "scope": "None"
+    },
+    {
+      "name": "nv",
+      "definition": "New-Variable",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ogv",
+      "definition": "Out-GridView",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "oh",
+      "definition": "Out-Host",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "popd",
+      "definition": "Pop-Location",
+      "scope": "AllScope"
+    },
+    {
+      "name": "ps",
+      "definition": "Get-Process",
+      "scope": "None"
+    },
+    {
+      "name": "pushd",
+      "definition": "Push-Location",
+      "scope": "AllScope"
+    },
+    {
+      "name": "pwd",
+      "definition": "Get-Location",
+      "scope": "None"
+    },
+    {
+      "name": "r",
+      "definition": "Invoke-History",
+      "scope": "None"
+    },
+    {
+      "name": "rbp",
+      "definition": "Remove-PSBreakpoint",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rcjb",
+      "definition": "Receive-Job",
+      "scope": "None"
+    },
+    {
+      "name": "rcsn",
+      "definition": "Receive-PSSession",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rd",
+      "definition": "Remove-Item",
+      "scope": "None"
+    },
+    {
+      "name": "rdr",
+      "definition": "Remove-PSDrive",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "ren",
+      "definition": "Rename-Item",
+      "scope": "None"
+    },
+    {
+      "name": "ri",
+      "definition": "Remove-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rjb",
+      "definition": "Remove-Job",
+      "scope": "None"
+    },
+    {
+      "name": "rm",
+      "definition": "Remove-Item",
+      "scope": "None"
+    },
+    {
+      "name": "rmdir",
+      "definition": "Remove-Item",
+      "scope": "None"
+    },
+    {
+      "name": "rmo",
+      "definition": "Remove-Module",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rni",
+      "definition": "Rename-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rnp",
+      "definition": "Rename-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rp",
+      "definition": "Remove-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rsn",
+      "definition": "Remove-PSSession",
+      "scope": "None"
+    },
+    {
+      "name": "rv",
+      "definition": "Remove-Variable",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "rvpa",
+      "definition": "Resolve-Path",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sajb",
+      "definition": "Start-Job",
+      "scope": "None"
+    },
+    {
+      "name": "sal",
+      "definition": "Set-Alias",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "saps",
+      "definition": "Start-Process",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sasv",
+      "definition": "Start-Service",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sbp",
+      "definition": "Set-PSBreakpoint",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "scb",
+      "definition": "Set-Clipboard",
+      "scope": "None"
+    },
+    {
+      "name": "select",
+      "definition": "Select-Object",
+      "scope": "ReadOnly, AllScope"
+    },
+    {
+      "name": "set",
+      "definition": "Set-Variable",
+      "scope": "None"
+    },
+    {
+      "name": "shcm",
+      "definition": "Show-Command",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "si",
+      "definition": "Set-Item",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sl",
+      "definition": "Set-Location",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sleep",
+      "definition": "Start-Sleep",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sls",
+      "definition": "Select-String",
+      "scope": "None"
+    },
+    {
+      "name": "sort",
+      "definition": "Sort-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "sp",
+      "definition": "Set-ItemProperty",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "spjb",
+      "definition": "Stop-Job",
+      "scope": "None"
+    },
+    {
+      "name": "spps",
+      "definition": "Stop-Process",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "spsv",
+      "definition": "Stop-Service",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "start",
+      "definition": "Start-Process",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "stz",
+      "definition": "Set-TimeZone",
+      "scope": "None"
+    },
+    {
+      "name": "sv",
+      "definition": "Set-Variable",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "tee",
+      "definition": "Tee-Object",
+      "scope": "ReadOnly"
+    },
+    {
+      "name": "type",
+      "definition": "Get-Content",
+      "scope": "None"
+    },
+    {
+      "name": "where",
+      "definition": "Where-Object",
+      "scope": "ReadOnly, AllScope"
+    },
+    {
+      "name": "wjb",
+      "definition": "Wait-Job",
+      "scope": "None"
+    },
+    {
+      "name": "write",
+      "definition": "Write-Output",
+      "scope": "ReadOnly"
+    }
+  ],
+  "functions": [
+    {
+      "name": "A:"
+    },
+    {
+      "name": "B:"
+    },
+    {
+      "name": "C:"
+    },
+    {
+      "name": "cd.."
+    },
+    {
+      "name": "cd\\"
+    },
+    {
+      "name": "cd~"
+    },
+    {
+      "name": "Clear-Host"
+    },
+    {
+      "name": "D:"
+    },
+    {
+      "name": "E:"
+    },
+    {
+      "name": "F:"
+    },
+    {
+      "name": "G:"
+    },
+    {
+      "name": "H:"
+    },
+    {
+      "name": "help"
+    },
+    {
+      "name": "I:"
+    },
+    {
+      "name": "J:"
+    },
+    {
+      "name": "K:"
+    },
+    {
+      "name": "L:"
+    },
+    {
+      "name": "M:"
+    },
+    {
+      "name": "mkdir"
+    },
+    {
+      "name": "N:"
+    },
+    {
+      "name": "O:"
+    },
+    {
+      "name": "oss"
+    },
+    {
+      "name": "P:"
+    },
+    {
+      "name": "Pause"
+    },
+    {
+      "name": "prompt"
+    },
+    {
+      "name": "Q:"
+    },
+    {
+      "name": "R:"
+    },
+    {
+      "name": "S:"
+    },
+    {
+      "name": "T:"
+    },
+    {
+      "name": "TabExpansion2"
+    },
+    {
+      "name": "U:"
+    },
+    {
+      "name": "V:"
+    },
+    {
+      "name": "W:"
+    },
+    {
+      "name": "X:"
+    },
+    {
+      "name": "Y:"
+    },
+    {
+      "name": "Z:"
+    }
+  ],
+  "modules": [
+    {
+      "name": "Microsoft.PowerShell.Management",
+      "version": "7.0.0.0"
+    },
+    {
+      "name": "Microsoft.PowerShell.Utility",
+      "version": "7.0.0.0"
+    },
+    {
+      "name": "PSReadLine",
+      "version": "2.4.5"
+    }
+  ],
+  "subsystems": [
+    {
+      "kind": "FeedbackProvider",
+      "name": "General Feedback",
+      "implementation": "System.Management.Automation.Subsystem.Feedback.GeneralCommandErrorFeedback, System.Management.Automation, Version=7.6.0.500, Culture=neutral, PublicKeyToken=31bf3856ad364e35"
+    }
+  ],
+  "events": [],
+  "commands": {
+    "pwsh": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\Microsoft.PowerShell-LTS_8wekyb3d8bbwe\\pwsh.exe",
+      "version": "PowerShell 7.6.10"
+    },
+    "oh-my-posh": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\oh-my-posh.exe",
+      "version": "33.4.2"
+    },
+    "zoxide": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\zoxide.exe",
+      "version": "zoxide 0.10.0"
+    },
+    "bat": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\bat.exe",
+      "version": "bat 0.26.1 (979ba22)"
+    },
+    "fzf": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\fzf.exe",
+      "version": "0.75.0 (c7bf2b8e)"
+    },
+    "nvidia-smi": {
+      "present": true,
+      "path": "C:\\Windows\\system32\\nvidia-smi.exe",
+      "version": "610.91"
+    },
+    "wezterm": {
+      "present": false
+    },
+    "jq": {
+      "present": false
+    },
+    "uv": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Programs\\Python\\Python315\\Scripts\\uv.exe",
+      "version": "uv 0.13.12 (093e301bd 2026-12-01 x86_64-pc-windows-msvc)"
+    },
+    "pnpm": {
+      "present": true,
+      "path": "%APPDATA%\\npm\\pnpm.CMD",
+      "version": "12.23.0"
+    },
+    "npm": {
+      "present": true,
+      "path": "%APPDATA%\\fnm\\aliases\\default\\npm.cmd",
+      "version": "11.20.0"
+    },
+    "python": {
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Programs\\Python\\Python315\\python.exe",
+      "version": "Python 3.15.2"
+    },
+    "ollama": {
+      "present": false
+    },
+    "wsl": {
+      "present": true,
+      "path": "C:\\Windows\\system32\\wsl.exe",
+      "version": ""
+    },
+    "openclaw": {
+      "present": false
+    },
+    "git": {
+      "present": true,
+      "path": "%ProgramFiles%\\Git\\ucrt64\\bin\\git.exe",
+      "version": "git version 2.56.1.windows.1"
+    }
+  },
+  "ui": {
+    "logoLines": [],
+    "welcomeRendered": false,
+    "promptFunctionFrom": "global",
+    "poshTheme": null
+  },
+  "env": {
+    "pathEntries": [
+      "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\Microsoft.PowerShell-LTS_8wekyb3d8bbwe",
+      "%ProgramFiles%\\Git\\ucrt64\\bin",
+      "%ProgramFiles%\\Git\\usr\\bin",
+      "%USERPROFILE%\\bin",
+      "%LOCALAPPDATA%\\Programs\\orca\\resources\\bin",
+      "%USERPROFILE%\\.volta\\bin",
+      "%USERPROFILE%\\.asdf\\shims",
+      "%USERPROFILE%\\.local\\share\\mise\\shims",
+      "%LOCALAPPDATA%\\Programs\\OpenAI\\Codex\\bin",
+      "%LOCALAPPDATA%\\agy\\bin",
+      "%LOCALAPPDATA%\\qwen-code\\bin",
+      "%LOCALAPPDATA%\\pnpm",
+      "%LOCALAPPDATA%\\Yarn\\bin",
+      "%USERPROFILE%\\.bun\\bin",
+      "%APPDATA%\\fnm\\aliases\\default",
+      "%USERPROFILE%\\.fnm\\aliases\\default",
+      "C:\\Windows\\system32",
+      "C:\\Windows",
+      "C:\\Windows\\System32\\Wbem",
+      "C:\\Windows\\System32\\WindowsPowerShell\\v1.0",
+      "C:\\Windows\\System32\\OpenSSH",
+      "%ProgramFiles%\\dotnet",
+      "%ProgramFiles%\\NVIDIA Corporation\\NVIDIA App\\NvDLISR",
+      "%ProgramFiles% (x86)\\NVIDIA Corporation\\PhysX\\Common",
+      "%ProgramFiles%\\Bandizip",
+      "%ProgramFiles%\\nodejs",
+      "%ProgramFiles%\\GitHub CLI",
+      "%ProgramFiles%\\Git\\cmd",
+      "%ProgramFiles% (x86)\\Tencent\\微信web开发者工具",
+      "%USERPROFILE%\\.pi\\agent\\bin",
+      "%LOCALAPPDATA%\\Programs\\Python\\Python315\\Scripts",
+      "%LOCALAPPDATA%\\Programs\\Python\\Python315",
+      "%LOCALAPPDATA%\\Programs\\Python\\Launcher",
+      "%USERPROFILE%\\.local\\bin",
+      "%LOCALAPPDATA%\\Programs\\magpie",
+      "%LOCALAPPDATA%\\Microsoft\\WindowsApps",
+      "%LOCALAPPDATA%\\Programs\\CodeBuddy CN\\bin",
+      "%LOCALAPPDATA%\\Programs\\UniGetUI",
+      "%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe",
+      "%APPDATA%\\npm",
+      "%USERPROFILE%\\.cargo\\bin",
+      "%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\Oven-sh.Bun_Microsoft.Winget.Source_8wekyb3d8bbwe\\bun-windows-x64",
+      "C:\\Tools\\vcpkg",
+      "%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe",
+      "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links",
+      "%LOCALAPPDATA%\\Programs\\orca\\resources\\bin"
+    ]
+  },
+  "bash": {
+    "available": true,
+    "executable": "%ProgramFiles%\\Git\\bin\\bash.exe",
+    "bindings": [
+      {
+        "key": "",
+        "function": "self-insert"
+      },
+      {
+        "key": "_",
+        "function": "self-insert"
+      },
+      {
+        "key": "-",
+        "function": "self-insert"
+      },
+      {
+        "key": ",",
+        "function": "self-insert"
+      },
+      {
+        "key": ";",
+        "function": "self-insert"
+      },
+      {
+        "key": ":",
+        "function": "self-insert"
+      },
+      {
+        "key": "!",
+        "function": "self-insert"
+      },
+      {
+        "key": "?",
+        "function": "self-insert"
+      },
+      {
+        "key": ".",
+        "function": "self-insert"
+      },
+      {
+        "key": "'",
+        "function": "self-insert"
+      },
+      {
+        "key": "(",
+        "function": "self-insert"
+      },
+      {
+        "key": ")",
+        "function": "self-insert"
+      },
+      {
+        "key": "[",
+        "function": "self-insert"
+      },
+      {
+        "key": "]",
+        "function": "self-insert"
+      },
+      {
+        "key": "{",
+        "function": "self-insert"
+      },
+      {
+        "key": "}",
+        "function": "self-insert"
+      },
+      {
+        "key": "@",
+        "function": "self-insert"
+      },
+      {
+        "key": "*",
+        "function": "self-insert"
+      },
+      {
+        "key": "/",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\\"",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\\\",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\200",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\201",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\202",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\203",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\204",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\205",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\206",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\207",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\210",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\211",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\212",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\213",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\214",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\215",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\216",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\217",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\220",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\221",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\222",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\223",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\224",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\225",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\226",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\227",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\230",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\231",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\232",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\233",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\234",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\235",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\236",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\237",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\240",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\241",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\242",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\243",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\244",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\245",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\246",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\247",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\250",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\251",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\252",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\253",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\254",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\255",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\256",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\257",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\260",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\261",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\262",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\263",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\264",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\265",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\266",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\267",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\270",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\271",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\272",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\273",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\274",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\275",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\276",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\277",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\300",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\301",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\302",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\303",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\304",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\305",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\306",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\307",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\310",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\311",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\312",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\313",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\314",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\315",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\316",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\317",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\320",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\321",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\322",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\323",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\324",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\325",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\326",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\327",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\330",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\331",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\332",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\333",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\334",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\335",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\336",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\337",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\340",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\341",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\342",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\343",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\344",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\345",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\346",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\347",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\350",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\351",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\352",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\353",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\354",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\355",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\356",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\357",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\360",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\361",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\362",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\363",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\364",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\365",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\366",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\367",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\370",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\371",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\372",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\373",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\374",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\375",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\376",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\377",
+        "function": "self-insert"
+      },
+      {
+        "key": "\\C-_",
+        "function": "undo"
+      },
+      {
+        "key": "\\C-?",
+        "function": "backward-delete-char"
+      },
+      {
+        "key": "\\C-]",
+        "function": "character-search"
+      },
+      {
+        "key": "\\C-@",
+        "function": "set-mark"
+      },
+      {
+        "key": "\\C-a",
+        "function": "beginning-of-line"
+      },
+      {
+        "key": "\\C-b",
+        "function": "backward-char"
+      },
+      {
+        "key": "\\C-d",
+        "function": "delete-char"
+      },
+      {
+        "key": "\\C-e",
+        "function": "end-of-line"
+      },
+      {
+        "key": "\\C-f",
+        "function": "forward-char"
+      },
+      {
+        "key": "\\C-g",
+        "function": "abort"
+      },
+      {
+        "key": "\\C-h",
+        "function": "backward-delete-char"
+      },
+      {
+        "key": "\\C-i",
+        "function": "complete"
+      },
+      {
+        "key": "\\C-j",
+        "function": "accept-line"
+      },
+      {
+        "key": "\\C-k",
+        "function": "kill-line"
+      },
+      {
+        "key": "\\C-l",
+        "function": "clear-screen"
+      },
+      {
+        "key": "\\C-m",
+        "function": "accept-line"
+      },
+      {
+        "key": "\\C-n",
+        "function": "next-history"
+      },
+      {
+        "key": "\\C-o",
+        "function": "operate-and-get-next"
+      },
+      {
+        "key": "\\C-p",
+        "function": "previous-history"
+      },
+      {
+        "key": "\\C-q",
+        "function": "quoted-insert"
+      },
+      {
+        "key": "\\C-r",
+        "function": "reverse-search-history"
+      },
+      {
+        "key": "\\C-s",
+        "function": "forward-search-history"
+      },
+      {
+        "key": "\\C-t",
+        "function": "transpose-chars"
+      },
+      {
+        "key": "\\C-u",
+        "function": "unix-line-discard"
+      },
+      {
+        "key": "\\C-v",
+        "function": "quoted-insert"
+      },
+      {
+        "key": "\\C-w",
+        "function": "unix-word-rubout"
+      },
+      {
+        "key": "\\C-x!",
+        "function": "possible-command-completions"
+      },
+      {
+        "key": "\\C-x(",
+        "function": "start-kbd-macro"
+      },
+      {
+        "key": "\\C-x)",
+        "function": "end-kbd-macro"
+      },
+      {
+        "key": "\\C-x@",
+        "function": "possible-hostname-completions"
+      },
+      {
+        "key": "\\C-x*",
+        "function": "glob-expand-word"
+      },
+      {
+        "key": "\\C-x/",
+        "function": "possible-filename-completions"
+      },
+      {
+        "key": "\\C-x\\C-?",
+        "function": "backward-kill-line"
+      },
+      {
+        "key": "\\C-x\\C-e",
+        "function": "edit-and-execute-command"
+      },
+      {
+        "key": "\\C-x\\C-g",
+        "function": "abort"
+      },
+      {
+        "key": "\\C-x\\C-r",
+        "function": "re-read-init-file"
+      },
+      {
+        "key": "\\C-x\\C-u",
+        "function": "undo"
+      },
+      {
+        "key": "\\C-x\\C-v",
+        "function": "display-shell-version"
+      },
+      {
+        "key": "\\C-x\\C-x",
+        "function": "exchange-point-and-mark"
+      },
+      {
+        "key": "\\C-x~",
+        "function": "possible-username-completions"
+      },
+      {
+        "key": "\\C-x$",
+        "function": "possible-variable-completions"
+      },
+      {
+        "key": "\\C-xA",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xB",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xC",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xD",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xe",
+        "function": "call-last-kbd-macro"
+      },
+      {
+        "key": "\\C-xE",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xF",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xG",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xg",
+        "function": "glob-list-expansions"
+      },
+      {
+        "key": "\\C-xH",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xI",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xJ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xK",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xL",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xM",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xN",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xO",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xP",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xQ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xR",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xS",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xs",
+        "function": "spell-correct-word"
+      },
+      {
+        "key": "\\C-xT",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xU",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xV",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xW",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xX",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xY",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-xZ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\C-y",
+        "function": "yank"
+      },
+      {
+        "key": "\\e",
+        "function": "set-mark"
+      },
+      {
+        "key": "\\e_",
+        "function": "yank-last-arg"
+      },
+      {
+        "key": "\\e_",
+        "function": "insert-last-argument"
+      },
+      {
+        "key": "\\e-",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e!",
+        "function": "complete-command"
+      },
+      {
+        "key": "\\e?",
+        "function": "possible-completions"
+      },
+      {
+        "key": "\\e.",
+        "function": "insert-last-argument"
+      },
+      {
+        "key": "\\e.",
+        "function": "yank-last-arg"
+      },
+      {
+        "key": "\\e[1;5C",
+        "function": "forward-word"
+      },
+      {
+        "key": "\\e[1;5D",
+        "function": "backward-word"
+      },
+      {
+        "key": "\\e[1~",
+        "function": "beginning-of-line"
+      },
+      {
+        "key": "\\e[2;2~",
+        "function": "paste-from-clipboard"
+      },
+      {
+        "key": "\\e[2~",
+        "function": "overwrite-mode"
+      },
+      {
+        "key": "\\e[200~",
+        "function": "bracketed-paste-begin"
+      },
+      {
+        "key": "\\e[3;5~",
+        "function": "kill-word"
+      },
+      {
+        "key": "\\e[3~",
+        "function": "delete-char"
+      },
+      {
+        "key": "\\e[4~",
+        "function": "end-of-line"
+      },
+      {
+        "key": "\\e[5~",
+        "function": "beginning-of-history"
+      },
+      {
+        "key": "\\e[6~",
+        "function": "end-of-history"
+      },
+      {
+        "key": "\\e[A",
+        "function": "previous-history"
+      },
+      {
+        "key": "\\e[B",
+        "function": "next-history"
+      },
+      {
+        "key": "\\e[C",
+        "function": "forward-char"
+      },
+      {
+        "key": "\\e[D",
+        "function": "backward-char"
+      },
+      {
+        "key": "\\e[F",
+        "function": "end-of-line"
+      },
+      {
+        "key": "\\e[H",
+        "function": "beginning-of-line"
+      },
+      {
+        "key": "\\e[Z",
+        "function": "complete"
+      },
+      {
+        "key": "\\e{",
+        "function": "complete-into-braces"
+      },
+      {
+        "key": "\\e@",
+        "function": "complete-hostname"
+      },
+      {
+        "key": "\\e*",
+        "function": "insert-completions"
+      },
+      {
+        "key": "\\e/",
+        "function": "complete-filename"
+      },
+      {
+        "key": "\\e\\\\",
+        "function": "delete-horizontal-space"
+      },
+      {
+        "key": "\\e\\C-?",
+        "function": "backward-kill-word"
+      },
+      {
+        "key": "\\e\\C-]",
+        "function": "character-search-backward"
+      },
+      {
+        "key": "\\e\\C-b",
+        "function": "shell-backward-word"
+      },
+      {
+        "key": "\\e\\C-d",
+        "function": "shell-kill-word"
+      },
+      {
+        "key": "\\e\\C-e",
+        "function": "shell-expand-line"
+      },
+      {
+        "key": "\\e\\C-f",
+        "function": "shell-forward-word"
+      },
+      {
+        "key": "\\e\\C-g",
+        "function": "abort"
+      },
+      {
+        "key": "\\e\\C-h",
+        "function": "backward-kill-word"
+      },
+      {
+        "key": "\\e\\C-i",
+        "function": "dynamic-complete-history"
+      },
+      {
+        "key": "\\e\\C-l",
+        "function": "clear-display"
+      },
+      {
+        "key": "\\e\\C-r",
+        "function": "revert-line"
+      },
+      {
+        "key": "\\e\\C-t",
+        "function": "shell-transpose-words"
+      },
+      {
+        "key": "\\e\\C-y",
+        "function": "yank-nth-arg"
+      },
+      {
+        "key": "\\e\\e",
+        "function": "complete"
+      },
+      {
+        "key": "\\e\\e[C",
+        "function": "forward-word"
+      },
+      {
+        "key": "\\e\\e[D",
+        "function": "backward-word"
+      },
+      {
+        "key": "\\e&",
+        "function": "tilde-expand"
+      },
+      {
+        "key": "\\e#",
+        "function": "insert-comment"
+      },
+      {
+        "key": "\\e^",
+        "function": "history-expand-line"
+      },
+      {
+        "key": "\\e<",
+        "function": "beginning-of-history"
+      },
+      {
+        "key": "\\e=",
+        "function": "possible-completions"
+      },
+      {
+        "key": "\\e>",
+        "function": "end-of-history"
+      },
+      {
+        "key": "\\e~",
+        "function": "complete-username"
+      },
+      {
+        "key": "\\e$",
+        "function": "complete-variable"
+      },
+      {
+        "key": "\\e0",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e1",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e2",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e3",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e4",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e5",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e6",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e7",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e8",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\e9",
+        "function": "digit-argument"
+      },
+      {
+        "key": "\\eA",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eb",
+        "function": "backward-word"
+      },
+      {
+        "key": "\\eB",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\ec",
+        "function": "capitalize-word"
+      },
+      {
+        "key": "\\eC",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\ed",
+        "function": "kill-word"
+      },
+      {
+        "key": "\\eD",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eE",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\ef",
+        "function": "forward-word"
+      },
+      {
+        "key": "\\eF",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eg",
+        "function": "glob-complete-word"
+      },
+      {
+        "key": "\\eG",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eH",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eI",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eJ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eK",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eL",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\el",
+        "function": "downcase-word"
+      },
+      {
+        "key": "\\eM",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eN",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\en",
+        "function": "non-incremental-forward-search-history"
+      },
+      {
+        "key": "\\eOA",
+        "function": "previous-history"
+      },
+      {
+        "key": "\\eOB",
+        "function": "next-history"
+      },
+      {
+        "key": "\\eOC",
+        "function": "forward-char"
+      },
+      {
+        "key": "\\eOD",
+        "function": "backward-char"
+      },
+      {
+        "key": "\\eOF",
+        "function": "end-of-line"
+      },
+      {
+        "key": "\\eOH",
+        "function": "beginning-of-line"
+      },
+      {
+        "key": "\\ep",
+        "function": "non-incremental-reverse-search-history"
+      },
+      {
+        "key": "\\eP",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eQ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\er",
+        "function": "revert-line"
+      },
+      {
+        "key": "\\eR",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eS",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\et",
+        "function": "transpose-words"
+      },
+      {
+        "key": "\\eT",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eu",
+        "function": "upcase-word"
+      },
+      {
+        "key": "\\eU",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eV",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eW",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eX",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\ex",
+        "function": "execute-named-command"
+      },
+      {
+        "key": "\\ey",
+        "function": "yank-pop"
+      },
+      {
+        "key": "\\eY",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "\\eZ",
+        "function": "do-lowercase-version"
+      },
+      {
+        "key": "&",
+        "function": "self-insert"
+      },
+      {
+        "key": "#",
+        "function": "self-insert"
+      },
+      {
+        "key": "%",
+        "function": "self-insert"
+      },
+      {
+        "key": "`",
+        "function": "self-insert"
+      },
+      {
+        "key": "^",
+        "function": "self-insert"
+      },
+      {
+        "key": "+",
+        "function": "self-insert"
+      },
+      {
+        "key": "<",
+        "function": "self-insert"
+      },
+      {
+        "key": "=",
+        "function": "self-insert"
+      },
+      {
+        "key": ">",
+        "function": "self-insert"
+      },
+      {
+        "key": "|",
+        "function": "self-insert"
+      },
+      {
+        "key": "~",
+        "function": "self-insert"
+      },
+      {
+        "key": "$",
+        "function": "self-insert"
+      },
+      {
+        "key": "0",
+        "function": "self-insert"
+      },
+      {
+        "key": "1",
+        "function": "self-insert"
+      },
+      {
+        "key": "2",
+        "function": "self-insert"
+      },
+      {
+        "key": "3",
+        "function": "self-insert"
+      },
+      {
+        "key": "4",
+        "function": "self-insert"
+      },
+      {
+        "key": "5",
+        "function": "self-insert"
+      },
+      {
+        "key": "6",
+        "function": "self-insert"
+      },
+      {
+        "key": "7",
+        "function": "self-insert"
+      },
+      {
+        "key": "8",
+        "function": "self-insert"
+      },
+      {
+        "key": "9",
+        "function": "self-insert"
+      },
+      {
+        "key": "A",
+        "function": "self-insert"
+      },
+      {
+        "key": "a",
+        "function": "self-insert"
+      },
+      {
+        "key": "B",
+        "function": "self-insert"
+      },
+      {
+        "key": "b",
+        "function": "self-insert"
+      },
+      {
+        "key": "c",
+        "function": "self-insert"
+      },
+      {
+        "key": "C",
+        "function": "self-insert"
+      },
+      {
+        "key": "d",
+        "function": "self-insert"
+      },
+      {
+        "key": "D",
+        "function": "self-insert"
+      },
+      {
+        "key": "e",
+        "function": "self-insert"
+      },
+      {
+        "key": "E",
+        "function": "self-insert"
+      },
+      {
+        "key": "F",
+        "function": "self-insert"
+      },
+      {
+        "key": "f",
+        "function": "self-insert"
+      },
+      {
+        "key": "g",
+        "function": "self-insert"
+      },
+      {
+        "key": "G",
+        "function": "self-insert"
+      },
+      {
+        "key": "h",
+        "function": "self-insert"
+      },
+      {
+        "key": "H",
+        "function": "self-insert"
+      },
+      {
+        "key": "i",
+        "function": "self-insert"
+      },
+      {
+        "key": "I",
+        "function": "self-insert"
+      },
+      {
+        "key": "j",
+        "function": "self-insert"
+      },
+      {
+        "key": "J",
+        "function": "self-insert"
+      },
+      {
+        "key": "K",
+        "function": "self-insert"
+      },
+      {
+        "key": "k",
+        "function": "self-insert"
+      },
+      {
+        "key": "L",
+        "function": "self-insert"
+      },
+      {
+        "key": "l",
+        "function": "self-insert"
+      },
+      {
+        "key": "M",
+        "function": "self-insert"
+      },
+      {
+        "key": "m",
+        "function": "self-insert"
+      },
+      {
+        "key": "n",
+        "function": "self-insert"
+      },
+      {
+        "key": "N",
+        "function": "self-insert"
+      },
+      {
+        "key": "o",
+        "function": "self-insert"
+      },
+      {
+        "key": "O",
+        "function": "self-insert"
+      },
+      {
+        "key": "p",
+        "function": "self-insert"
+      },
+      {
+        "key": "P",
+        "function": "self-insert"
+      },
+      {
+        "key": "q",
+        "function": "self-insert"
+      },
+      {
+        "key": "Q",
+        "function": "self-insert"
+      },
+      {
+        "key": "r",
+        "function": "self-insert"
+      },
+      {
+        "key": "R",
+        "function": "self-insert"
+      },
+      {
+        "key": "s",
+        "function": "self-insert"
+      },
+      {
+        "key": "S",
+        "function": "self-insert"
+      },
+      {
+        "key": "T",
+        "function": "self-insert"
+      },
+      {
+        "key": "t",
+        "function": "self-insert"
+      },
+      {
+        "key": "U",
+        "function": "self-insert"
+      },
+      {
+        "key": "u",
+        "function": "self-insert"
+      },
+      {
+        "key": "V",
+        "function": "self-insert"
+      },
+      {
+        "key": "v",
+        "function": "self-insert"
+      },
+      {
+        "key": "W",
+        "function": "self-insert"
+      },
+      {
+        "key": "w",
+        "function": "self-insert"
+      },
+      {
+        "key": "X",
+        "function": "self-insert"
+      },
+      {
+        "key": "x",
+        "function": "self-insert"
+      },
+      {
+        "key": "Y",
+        "function": "self-insert"
+      },
+      {
+        "key": "y",
+        "function": "self-insert"
+      },
+      {
+        "key": "z",
+        "function": "self-insert"
+      },
+      {
+        "key": "Z",
+        "function": "self-insert"
+      }
+    ],
+    "aliases": [
+      {
+        "name": "grep",
+        "definition": "grep --color=auto"
+      },
+      {
+        "name": "la",
+        "definition": "ls -A --color=auto"
+      },
+      {
+        "name": "ll",
+        "definition": "ls -la --color=auto"
+      },
+      {
+        "name": "ls",
+        "definition": "ls -F --color=auto --show-control-chars"
+      }
+    ],
+    "completions": [
+      {
+        "command": "git",
+        "spec": "complete -o bashdefault -o default -o nospace -F __git_wrap__git_main git"
+      },
+      {
+        "command": "git.exe",
+        "spec": "complete -o bashdefault -o default -o nospace -F __git_wrap__git_main git.exe"
+      },
+      {
+        "command": "gitk",
+        "spec": "complete -o bashdefault -o default -o nospace -F __git_wrap__gitk_main gitk"
+      },
+      {
+        "command": "z",
+        "spec": "complete -o bashdefault -o default -F _zoxide_complete_z z"
+      },
+      {
+        "command": "zi",
+        "spec": "complete -o bashdefault -o default -F _zoxide_complete_z zi"
+      }
+    ],
+    "functions": [
+      {
+        "name": "___git_complete"
+      },
+      {
+        "name": "__git"
+      },
+      {
+        "name": "__git_aliased_command"
+      },
+      {
+        "name": "__git_checkout_default_dwim_mode"
+      },
+      {
+        "name": "__git_complete"
+      },
+      {
+        "name": "__git_complete_command"
+      },
+      {
+        "name": "__git_complete_common"
+      },
+      {
+        "name": "__git_complete_config_variable_name"
+      },
+      {
+        "name": "__git_complete_config_variable_name_and_value"
+      },
+      {
+        "name": "__git_complete_config_variable_value"
+      },
+      {
+        "name": "__git_complete_fetch_refspecs"
+      },
+      {
+        "name": "__git_complete_file"
+      },
+      {
+        "name": "__git_complete_force_with_lease"
+      },
+      {
+        "name": "__git_complete_index_file"
+      },
+      {
+        "name": "__git_complete_log_opts"
+      },
+      {
+        "name": "__git_complete_refs"
+      },
+      {
+        "name": "__git_complete_remote_or_refspec"
+      },
+      {
+        "name": "__git_complete_revlist"
+      },
+      {
+        "name": "__git_complete_revlist_file"
+      },
+      {
+        "name": "__git_complete_strategy"
+      },
+      {
+        "name": "__git_complete_symbol"
+      },
+      {
+        "name": "__git_complete_worktree_paths"
+      },
+      {
+        "name": "__git_compute_all_commands"
+      },
+      {
+        "name": "__git_compute_config_sections"
+      },
+      {
+        "name": "__git_compute_config_vars"
+      },
+      {
+        "name": "__git_compute_config_vars_all"
+      },
+      {
+        "name": "__git_compute_first_level_config_vars_for_section"
+      },
+      {
+        "name": "__git_compute_merge_strategies"
+      },
+      {
+        "name": "__git_compute_second_level_config_vars_for_section"
+      },
+      {
+        "name": "__git_config_get_set_variables"
+      },
+      {
+        "name": "__git_count_arguments"
+      },
+      {
+        "name": "__git_count_path_components"
+      },
+      {
+        "name": "__git_dequote"
+      },
+      {
+        "name": "__git_dwim_remote_heads"
+      },
+      {
+        "name": "__git_eread"
+      },
+      {
+        "name": "__git_find_last_on_cmdline"
+      },
+      {
+        "name": "__git_find_on_cmdline"
+      },
+      {
+        "name": "__git_find_repo_path"
+      },
+      {
+        "name": "__git_find_subcommand"
+      },
+      {
+        "name": "__git_func_wrap"
+      },
+      {
+        "name": "__git_get_config_variables"
+      },
+      {
+        "name": "__git_get_option_value"
+      },
+      {
+        "name": "__git_has_doubledash"
+      },
+      {
+        "name": "__git_have_func"
+      },
+      {
+        "name": "__git_heads"
+      },
+      {
+        "name": "__git_history_has_revision"
+      },
+      {
+        "name": "__git_index_files"
+      },
+      {
+        "name": "__git_indirect"
+      },
+      {
+        "name": "__git_is_configured_remote"
+      },
+      {
+        "name": "__git_list_merge_strategies"
+      },
+      {
+        "name": "__git_ls_files_helper"
+      },
+      {
+        "name": "__git_main"
+      },
+      {
+        "name": "__git_match_ctag"
+      },
+      {
+        "name": "__git_pretty_aliases"
+      },
+      {
+        "name": "__git_ps1"
+      },
+      {
+        "name": "__git_ps1_colorize_gitstring"
+      },
+      {
+        "name": "__git_ps1_show_upstream"
+      },
+      {
+        "name": "__git_pseudoref_exists"
+      },
+      {
+        "name": "__git_reassemble_comp_words_by_ref"
+      },
+      {
+        "name": "__git_refs"
+      },
+      {
+        "name": "__git_refs_remotes"
+      },
+      {
+        "name": "__git_refs2"
+      },
+      {
+        "name": "__git_remote_heads"
+      },
+      {
+        "name": "__git_remotes"
+      },
+      {
+        "name": "__git_resolve_builtins"
+      },
+      {
+        "name": "__git_sequencer_status"
+      },
+      {
+        "name": "__git_support_parseopt_helper"
+      },
+      {
+        "name": "__git_tags"
+      },
+      {
+        "name": "__git_trailer_tokens"
+      },
+      {
+        "name": "__git_wrap__git_main"
+      },
+      {
+        "name": "__git_wrap__gitk_main"
+      },
+      {
+        "name": "__gitcomp"
+      },
+      {
+        "name": "__gitcomp_builtin"
+      },
+      {
+        "name": "__gitcomp_direct"
+      },
+      {
+        "name": "__gitcomp_direct_append"
+      },
+      {
+        "name": "__gitcomp_directories"
+      },
+      {
+        "name": "__gitcomp_file"
+      },
+      {
+        "name": "__gitcomp_file_direct"
+      },
+      {
+        "name": "__gitcomp_nl"
+      },
+      {
+        "name": "__gitcomp_nl_append"
+      },
+      {
+        "name": "__gitcomp_slash_leading_paths"
+      },
+      {
+        "name": "__gitcompadd"
+      },
+      {
+        "name": "__gitcompappend"
+      },
+      {
+        "name": "__gitdir"
+      },
+      {
+        "name": "__gitk_main"
+      },
+      {
+        "name": "__zoxide_cd"
+      },
+      {
+        "name": "__zoxide_doctor"
+      },
+      {
+        "name": "__zoxide_hook"
+      },
+      {
+        "name": "__zoxide_pwd"
+      },
+      {
+        "name": "__zoxide_z"
+      },
+      {
+        "name": "__zoxide_z_complete"
+      },
+      {
+        "name": "__zoxide_z_complete_helper"
+      },
+      {
+        "name": "__zoxide_zi"
+      },
+      {
+        "name": "_erge_fortune"
+      },
+      {
+        "name": "_erge_hardware"
+      },
+      {
+        "name": "_erge_logo"
+      },
+      {
+        "name": "_erge_prompt"
+      },
+      {
+        "name": "_erge_welcome"
+      },
+      {
+        "name": "_get_comp_words_by_ref"
+      },
+      {
+        "name": "_git_add"
+      },
+      {
+        "name": "_git_am"
+      },
+      {
+        "name": "_git_apply"
+      },
+      {
+        "name": "_git_archive"
+      },
+      {
+        "name": "_git_bisect"
+      },
+      {
+        "name": "_git_branch"
+      },
+      {
+        "name": "_git_bundle"
+      },
+      {
+        "name": "_git_checkout"
+      },
+      {
+        "name": "_git_cherry_pick"
+      },
+      {
+        "name": "_git_clean"
+      },
+      {
+        "name": "_git_clone"
+      },
+      {
+        "name": "_git_commit"
+      },
+      {
+        "name": "_git_config"
+      },
+      {
+        "name": "_git_describe"
+      },
+      {
+        "name": "_git_diff"
+      },
+      {
+        "name": "_git_difftool"
+      },
+      {
+        "name": "_git_fetch"
+      },
+      {
+        "name": "_git_format_patch"
+      },
+      {
+        "name": "_git_fsck"
+      },
+      {
+        "name": "_git_gitk"
+      },
+      {
+        "name": "_git_grep"
+      },
+      {
+        "name": "_git_help"
+      },
+      {
+        "name": "_git_history"
+      },
+      {
+        "name": "_git_init"
+      },
+      {
+        "name": "_git_log"
+      },
+      {
+        "name": "_git_ls_files"
+      },
+      {
+        "name": "_git_ls_remote"
+      },
+      {
+        "name": "_git_ls_tree"
+      },
+      {
+        "name": "_git_merge"
+      },
+      {
+        "name": "_git_merge_base"
+      },
+      {
+        "name": "_git_mergetool"
+      },
+      {
+        "name": "_git_mv"
+      },
+      {
+        "name": "_git_notes"
+      },
+      {
+        "name": "_git_pull"
+      },
+      {
+        "name": "_git_push"
+      },
+      {
+        "name": "_git_range_diff"
+      },
+      {
+        "name": "_git_rebase"
+      },
+      {
+        "name": "_git_reflog"
+      },
+      {
+        "name": "_git_remote"
+      },
+      {
+        "name": "_git_replace"
+      },
+      {
+        "name": "_git_rerere"
+      },
+      {
+        "name": "_git_reset"
+      },
+      {
+        "name": "_git_restore"
+      },
+      {
+        "name": "_git_revert"
+      },
+      {
+        "name": "_git_rm"
+      },
+      {
+        "name": "_git_send_email"
+      },
+      {
+        "name": "_git_shortlog"
+      },
+      {
+        "name": "_git_show"
+      },
+      {
+        "name": "_git_show_branch"
+      },
+      {
+        "name": "_git_sparse_checkout"
+      },
+      {
+        "name": "_git_stage"
+      },
+      {
+        "name": "_git_stash"
+      },
+      {
+        "name": "_git_status"
+      },
+      {
+        "name": "_git_submodule"
+      },
+      {
+        "name": "_git_svn"
+      },
+      {
+        "name": "_git_switch"
+      },
+      {
+        "name": "_git_symbolic_ref"
+      },
+      {
+        "name": "_git_tag"
+      },
+      {
+        "name": "_git_whatchanged"
+      },
+      {
+        "name": "_git_worktree"
+      },
+      {
+        "name": "_omp_ftcs_command_start"
+      },
+      {
+        "name": "_omp_get_primary"
+      },
+      {
+        "name": "_omp_get_secondary"
+      },
+      {
+        "name": "_omp_hook"
+      },
+      {
+        "name": "_omp_install_hook"
+      },
+      {
+        "name": "_omp_milliseconds"
+      },
+      {
+        "name": "_omp_set_cursor_position"
+      },
+      {
+        "name": "_omp_urlencode"
+      },
+      {
+        "name": "_zoxide_complete_z"
+      },
+      {
+        "name": "emit"
+      },
+      {
+        "name": "profile_d"
+      },
+      {
+        "name": "set_poshcontext"
+      },
+      {
+        "name": "z"
+      },
+      {
+        "name": "zi"
+      }
+    ],
+    "setOptions": [
+      {
+        "name": "allexport",
+        "state": "off"
+      },
+      {
+        "name": "braceexpand",
+        "state": "on"
+      },
+      {
+        "name": "emacs",
+        "state": "off"
+      },
+      {
+        "name": "errexit",
+        "state": "off"
+      },
+      {
+        "name": "errtrace",
+        "state": "off"
+      },
+      {
+        "name": "functrace",
+        "state": "off"
+      },
+      {
+        "name": "hashall",
+        "state": "on"
+      },
+      {
+        "name": "histexpand",
+        "state": "on"
+      },
+      {
+        "name": "history",
+        "state": "on"
+      },
+      {
+        "name": "igncr",
+        "state": "off"
+      },
+      {
+        "name": "ignoreeof",
+        "state": "off"
+      },
+      {
+        "name": "interactive-comments",
+        "state": "on"
+      },
+      {
+        "name": "keyword",
+        "state": "off"
+      },
+      {
+        "name": "monitor",
+        "state": "off"
+      },
+      {
+        "name": "noclobber",
+        "state": "off"
+      },
+      {
+        "name": "noexec",
+        "state": "off"
+      },
+      {
+        "name": "noglob",
+        "state": "off"
+      },
+      {
+        "name": "nolog",
+        "state": "off"
+      },
+      {
+        "name": "notify",
+        "state": "off"
+      },
+      {
+        "name": "nounset",
+        "state": "on"
+      },
+      {
+        "name": "onecmd",
+        "state": "off"
+      },
+      {
+        "name": "physical",
+        "state": "off"
+      },
+      {
+        "name": "pipefail",
+        "state": "off"
+      },
+      {
+        "name": "posix",
+        "state": "off"
+      },
+      {
+        "name": "privileged",
+        "state": "off"
+      },
+      {
+        "name": "verbose",
+        "state": "off"
+      },
+      {
+        "name": "vi",
+        "state": "off"
+      },
+      {
+        "name": "xtrace",
+        "state": "off"
+      }
+    ],
+    "pathEntries": [
+      {
+        "index": 0,
+        "entry": "/c/Users/Administrator/.local/bin"
+      },
+      {
+        "index": 1,
+        "entry": "/c/Users/Administrator/bin"
+      },
+      {
+        "index": 2,
+        "entry": "/ucrt64/bin"
+      },
+      {
+        "index": 3,
+        "entry": "/usr/local/bin"
+      },
+      {
+        "index": 4,
+        "entry": "/usr/bin"
+      },
+      {
+        "index": 5,
+        "entry": "/bin"
+      },
+      {
+        "index": 6,
+        "entry": "/ucrt64/bin"
+      },
+      {
+        "index": 7,
+        "entry": "/usr/bin"
+      },
+      {
+        "index": 8,
+        "entry": "/c/Users/Administrator/bin"
+      },
+      {
+        "index": 9,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WindowsApps/Microsoft.PowerShell-LTS_8wekyb3d8bbwe"
+      },
+      {
+        "index": 10,
+        "entry": "/ucrt64/bin"
+      },
+      {
+        "index": 11,
+        "entry": "/usr/bin"
+      },
+      {
+        "index": 12,
+        "entry": "/c/Users/Administrator/bin"
+      },
+      {
+        "index": 13,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/orca/resources/bin"
+      },
+      {
+        "index": 14,
+        "entry": "/c/Users/Administrator/.volta/bin"
+      },
+      {
+        "index": 15,
+        "entry": "/c/Users/Administrator/.asdf/shims"
+      },
+      {
+        "index": 16,
+        "entry": "/c/Users/Administrator/.local/share/mise/shims"
+      },
+      {
+        "index": 17,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/OpenAI/Codex/bin"
+      },
+      {
+        "index": 18,
+        "entry": "/c/Users/Administrator/AppData/Local/agy/bin"
+      },
+      {
+        "index": 19,
+        "entry": "/c/Users/Administrator/AppData/Local/qwen-code/bin"
+      },
+      {
+        "index": 20,
+        "entry": "/c/Users/Administrator/AppData/Local/pnpm"
+      },
+      {
+        "index": 21,
+        "entry": "/c/Users/Administrator/AppData/Local/Yarn/bin"
+      },
+      {
+        "index": 22,
+        "entry": "/c/Users/Administrator/.bun/bin"
+      },
+      {
+        "index": 23,
+        "entry": "/c/Users/Administrator/AppData/Roaming/fnm/aliases/default"
+      },
+      {
+        "index": 24,
+        "entry": "/c/Users/Administrator/.fnm/aliases/default"
+      },
+      {
+        "index": 25,
+        "entry": "/c/Windows/system32"
+      },
+      {
+        "index": 26,
+        "entry": "/c/Windows"
+      },
+      {
+        "index": 27,
+        "entry": "/c/Windows/System32/Wbem"
+      },
+      {
+        "index": 28,
+        "entry": "/c/Windows/System32/WindowsPowerShell/v1.0"
+      },
+      {
+        "index": 29,
+        "entry": "/c/Windows/System32/OpenSSH"
+      },
+      {
+        "index": 30,
+        "entry": "/c/Program Files/dotnet"
+      },
+      {
+        "index": 31,
+        "entry": "/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR"
+      },
+      {
+        "index": 32,
+        "entry": "/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common"
+      },
+      {
+        "index": 33,
+        "entry": "/c/Program Files/Bandizip"
+      },
+      {
+        "index": 34,
+        "entry": "/c/Program Files/nodejs"
+      },
+      {
+        "index": 35,
+        "entry": "/c/Program Files/GitHub CLI"
+      },
+      {
+        "index": 36,
+        "entry": "/cmd"
+      },
+      {
+        "index": 37,
+        "entry": "/c/Program Files (x86)/Tencent/寰俊web寮€鍙戣€呭伐鍏?envpath\t38\t/c/Users/Administrator/.pi/agent/bin"
+      },
+      {
+        "index": 39,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/Python/Python315/Scripts"
+      },
+      {
+        "index": 40,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/Python/Python315"
+      },
+      {
+        "index": 41,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/Python/Launcher"
+      },
+      {
+        "index": 42,
+        "entry": "/c/Users/Administrator/.local/bin"
+      },
+      {
+        "index": 43,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/magpie"
+      },
+      {
+        "index": 44,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WindowsApps"
+      },
+      {
+        "index": 45,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/CodeBuddy CN/bin"
+      },
+      {
+        "index": 46,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/UniGetUI"
+      },
+      {
+        "index": 47,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Packages/Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe"
+      },
+      {
+        "index": 48,
+        "entry": "/c/Users/Administrator/AppData/Roaming/npm"
+      },
+      {
+        "index": 49,
+        "entry": "/c/Users/Administrator/.cargo/bin"
+      },
+      {
+        "index": 50,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Packages/Oven-sh.Bun_Microsoft.Winget.Source_8wekyb3d8bbwe/bun-windows-x64"
+      },
+      {
+        "index": 51,
+        "entry": "/c/Tools/vcpkg"
+      },
+      {
+        "index": 52,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Packages/astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe"
+      },
+      {
+        "index": 53,
+        "entry": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links"
+      },
+      {
+        "index": 54,
+        "entry": "/c/Users/Administrator/AppData/Local/Programs/orca/resources/bin"
+      },
+      {
+        "index": 55,
+        "entry": "/usr/bin/vendor_perl"
+      },
+      {
+        "index": 56,
+        "entry": "/usr/bin/core_perl"
+      }
+    ],
+    "commands": {
+      "oh-my-posh": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WindowsApps/oh-my-posh",
+        "version": "33.4.2"
+      },
+      "zoxide": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links/zoxide",
+        "version": "zoxide 0.10.0"
+      },
+      "bat": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links/bat",
+        "version": "bat 0.26.1 (979ba22)"
+      },
+      "fzf": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links/fzf",
+        "version": "0.75.0 (c7bf2b8e)"
+      },
+      "git": {
+        "path": "/ucrt64/bin/git",
+        "version": "git version 2.56.1.windows.1"
+      },
+      "uv": {
+        "path": "/c/Users/Administrator/.local/bin/uv",
+        "version": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)"
+      },
+      "node": {
+        "path": "/c/Users/Administrator/AppData/Roaming/fnm/aliases/default/node",
+        "version": "v26.13.1"
+      }
+    },
+    "types": {
+      "z": "function",
+      "zi": "function",
+      "vim": "file",
+      "ll": "alias",
+      "cat": "file"
+    },
+    "vars": {
+      "PROMPT_COMMAND": "__zoxide_hook _omp_hook",
+      "HISTCONTROL": "",
+      "HISTSIZE": "500",
+      "HISTFILESIZE": "500",
+      "TERMINAL_CONFIG_ROOT": "/d/Workspace/Code/TerminalConfig",
+      "BASH_CFG_DIR": "/d/Workspace/Code/TerminalConfig/Bash"
+    }
+  }
+}
