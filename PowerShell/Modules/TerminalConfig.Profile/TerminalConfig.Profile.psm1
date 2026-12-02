@@ -595,46 +595,91 @@ function Show-ErgeProfile {
     $localPath = Join-Path $repoRoot 'profile.local.json'
 
     $action = if ($Arguments -and $Arguments.Count -gt 0) { "$($Arguments[0])" } else { 'list' }
-    $targetId = if ($Arguments -and $Arguments.Count -gt 1) { "$($Arguments[1])" } else { '' }
+    # 选择器可以是多个：行号 / 行号区间 / 组 id，可混用并用逗号或空格分隔
+    $selector = @()
+    if ($Arguments -and $Arguments.Count -gt 1) { $selector = @($Arguments[1..($Arguments.Count - 1)] | ForEach-Object { "$_" }) }
 
     $selection = Get-ProfileLocalSelection -Path $localPath
     $allIds = @($manifest.groups | ForEach-Object { "$($_.id)" })
+    # 行号必须与 list 显示的一致：用同一份计划（同一排序、同一选择层）
+    $listPlan = Get-ProfilePlan -Manifest $manifest -Selection $selection -Shell @('pwsh', 'bash', 'wezterm')
 
     switch ($action) {
         'list' {
             $plan = Get-ProfilePlan -Manifest $manifest -Selection $selection
             Write-Host ''
             Write-Host ($palette.brand + '  配置分组状态' + $palette.reset + $palette.muted + "  (来源：$($selection.Source))" + $palette.reset)
-            Write-Host ($palette.muted + '  ------------------------------------------' + $palette.reset)
+            Write-Host ''
             Get-ProfileStatusText -Plan $plan | ForEach-Object { Write-Host $_ }
             Write-Host ''
-            Write-Host ($palette.muted + '  erge profile disable <id> · enable <id> · doctor · diff' + $palette.reset)
+            # 说明文字先行：光给命令，用户不知道每条命令是干什么的
+            Write-Host ($palette.muted + '  这一页是"我的终端现在开了哪些功能"。' + $palette.reset)
+            Write-Host ($palette.muted + '  [on ] 正在生效  [off] 已关闭  [--] 缺依赖被自动跳过  [ERR] 加载出错' + $palette.reset)
+            Write-Host ''
+            Write-Host ($palette.text + '  想改的话，用下面这几条（按行号或组 id 都行，改完新开终端生效）：' + $palette.reset)
+            $hints = @(
+                @{ Cmd = 'erge profile disable 3'; Desc = '关掉第 3 行那组' }
+                @{ Cmd = 'erge profile disable 3-6,9'; Desc = '一次关掉第 3 到 6 行和第 9 行' }
+                @{ Cmd = 'erge profile disable help.ollama'; Desc = '用组 id 关（适合写进脚本）' }
+                @{ Cmd = 'erge profile enable 3'; Desc = '重新打开第 3 行那组' }
+                @{ Cmd = 'erge profile doctor'; Desc = '某组没生效？查原因并给安装/关闭命令' }
+                @{ Cmd = 'erge profile diff'; Desc = '只看当前生效了哪些' }
+            )
+            $cmdWidth = ($hints | ForEach-Object { $_.Cmd.Length } | Measure-Object -Maximum).Maximum
+            foreach ($hint in $hints) {
+                $pad = ' ' * ($cmdWidth - $hint.Cmd.Length + 3)
+                Write-Host ('    ' + $palette.link + $hint.Cmd + $palette.reset + $pad + $palette.muted + $hint.Desc + $palette.reset)
+            }
             Write-Host ''
         }
         'disable' {
-            if (-not $targetId) { Write-Host ($palette.warn + '  用法：erge profile disable <id>' + $palette.reset); return }
-            if ($allIds -notcontains $targetId) {
-                Write-Host ($palette.danger + "  没有这个组：$targetId（用 erge profile 查看全部 id）" + $palette.reset); return
+            if ($selector.Count -eq 0) {
+                Write-Host ($palette.warn + '  用法：erge profile disable <行号|行号区间|组 id> [...]' + $palette.reset)
+                Write-Host ($palette.muted + '  例：erge profile disable 3 · disable 3-6,9 · disable help.ollama' + $palette.reset)
+                return
             }
-            $disabled = @(@($selection.Disabled) + $targetId | Sort-Object -Unique)
-            $enabled = @(@($selection.Enabled) | Where-Object { $_ -ne $targetId })
+            $resolved = Resolve-ProfileGroupSelector -Plan $listPlan -Selector $selector
+            foreach ($err in $resolved.Errors) { Write-Host ($palette.danger + "  $err" + $palette.reset) }
+            if ($resolved.Ids.Count -eq 0) { return }
+
+            $disabled = @(@(@($selection.Disabled) + @($resolved.Ids)) | Sort-Object -Unique)
+            $enabled = @(@($selection.Enabled) | Where-Object { $resolved.Ids -notcontains $_ })
             New-ProfileLocalSelection -Path $localPath -Disabled $disabled -Enabled $enabled | Out-Null
-            Write-Host ($palette.ok + "  已关闭 $targetId" + $palette.reset + $palette.muted + '（新开终端生效）' + $palette.reset)
+
+            foreach ($id in $resolved.Ids) {
+                Write-Host ($palette.ok + "  已关闭 $id" + $palette.reset)
+            }
+            Write-Host ($palette.muted + '  新开终端生效；本次会话仍按启动时的计划运行' + $palette.reset)
         }
         'enable' {
-            if (-not $targetId) { Write-Host ($palette.warn + '  用法：erge profile enable <id>' + $palette.reset); return }
-            if ($allIds -notcontains $targetId) {
-                Write-Host ($palette.danger + "  没有这个组：$targetId" + $palette.reset); return
+            if ($selector.Count -eq 0) {
+                Write-Host ($palette.warn + '  用法：erge profile enable <行号|行号区间|组 id> [...]' + $palette.reset)
+                Write-Host ($palette.muted + '  例：erge profile enable 3 · enable 3-6,9 · enable help.ollama' + $palette.reset)
+                return
             }
-            $disabled = @(@($selection.Disabled) | Where-Object { $_ -ne $targetId })
-            $enabled = @(@($selection.Enabled) + $targetId | Sort-Object -Unique)
+            $resolved = Resolve-ProfileGroupSelector -Plan $listPlan -Selector $selector
+            foreach ($err in $resolved.Errors) { Write-Host ($palette.danger + "  $err" + $palette.reset) }
+            if ($resolved.Ids.Count -eq 0) { return }
+
+            $disabled = @(@($selection.Disabled) | Where-Object { $resolved.Ids -notcontains $_ })
+            $enabled = @(@(@($selection.Enabled) + @($resolved.Ids)) | Sort-Object -Unique)
             New-ProfileLocalSelection -Path $localPath -Disabled $disabled -Enabled $enabled | Out-Null
-            Write-Host ($palette.ok + "  已启用 $targetId" + $palette.reset + $palette.muted + '（新开终端生效）' + $palette.reset)
-            $group = @($manifest.groups | Where-Object { "$($_.id)" -eq $targetId })[0]
-            $reqs = @($group.requires)
-            if ($reqs.Count -gt 0) {
-                Write-Host ($palette.muted + "  该组依赖：$($reqs -join ', ')；缺依赖会被自动跳过，用 erge profile doctor 查看" + $palette.reset)
+
+            foreach ($id in $resolved.Ids) {
+                Write-Host ($palette.ok + "  已启用 $id" + $palette.reset)
+                $group = @($manifest.groups | Where-Object { "$($_.id)" -eq $id })
+                if ($group.Count -gt 0) {
+                    $reqs = @($group[0].requires)
+                    if ($reqs.Count -gt 0) {
+                        $envState = Get-ErgeEnvStateMap
+                        $missing = @($reqs | Where-Object { $envState.ContainsKey($_) -and -not $envState[$_] })
+                        if ($missing.Count -gt 0) {
+                            Write-Host ($palette.warn + "    缺依赖：$($missing -join ', ')；会被自动跳过，用 erge profile doctor 查看安装命令" + $palette.reset)
+                        }
+                    }
+                }
             }
+            Write-Host ($palette.muted + '  新开终端生效' + $palette.reset)
         }
         'doctor' {
             $envState = Get-ErgeEnvStateMap

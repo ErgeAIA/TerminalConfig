@@ -342,24 +342,156 @@ function Get-ProfileStage {
     }
 }
 
+function Get-ErgeDisplayWidth {
+    <#
+    .SYNOPSIS
+        计算字符串的终端显示列数（CJK 与常见全角符号按 2 列计）。
+    .DESCRIPTION
+        String.Length 是字符数，不是列数。中文表头用 PadRight 会错位（实测），
+        表格对齐必须以显示列数为准。
+    #>
+    [CmdletBinding()]
+    [OutputType([int])]
+    param([string]$Text)
+
+    $width = 0
+    foreach ($ch in $Text.ToCharArray()) {
+        $code = [int]$ch
+        if (($code -ge 0x1100 -and $code -le 0x115F) -or
+            ($code -ge 0x2E80 -and $code -le 0x303E) -or
+            ($code -ge 0x3041 -and $code -le 0x33FF) -or
+            ($code -ge 0x3400 -and $code -le 0x4DBF) -or
+            ($code -ge 0x4E00 -and $code -le 0x9FFF) -or
+            ($code -ge 0xA000 -and $code -le 0xA4CF) -or
+            ($code -ge 0xAC00 -and $code -le 0xD7A3) -or
+            ($code -ge 0xF900 -and $code -le 0xFAFF) -or
+            ($code -ge 0xFE30 -and $code -le 0xFE6F) -or
+            ($code -ge 0xFF00 -and $code -le 0xFF60) -or
+            ($code -ge 0xFFE0 -and $code -le 0xFFE6)) {
+            $width += 2
+        }
+        else {
+            $width += 1
+        }
+    }
+    return $width
+}
+
+function Format-ErgePad {
+    <#
+    .SYNOPSIS
+        按显示列数左/右补齐（中文按 2 列计）。
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [string]$Text = '',
+        [Parameter(Mandatory)][int]$Width,
+        [ValidateSet('Left', 'Right')][string]$Align = 'Right'
+    )
+
+    $pad = [Math]::Max(0, $Width - (Get-ErgeDisplayWidth -Text $Text))
+    if ($Align -eq 'Right') { return (' ' * $pad) + $Text }
+    return $Text + (' ' * $pad)
+}
+
 function Get-ProfileStatusText {
     <#
     .SYNOPSIS
-        把计划渲染成可直接给人看的状态表（erge profile 的正文）。
+        把计划渲染成带表头与行号的状态表（erge profile 的正文）。
+    .DESCRIPTION
+        行号是 disable/enable 的快捷选择器，因此必须与 Get-ProfilePlan 的排序一致且稳定：
+        排序键是 (Stage, Id)，与各组状态无关，关掉一组不会让其余行号变动。
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
     param([Parameter(Mandatory)]$Plan)
 
-    $lines = @()
+    $entries = @($Plan.Groups)
     $icon = @{ loaded = '[on ]'; disabled = '[off]'; skipped = '[--]'; failed = '[ERR]' }
-    foreach ($entry in $Plan.Groups) {
+
+    # 行号列宽：至少容下「序号」两字（4 列），并随条目数增长
+    $numCol = [Math]::Max(4, ("$($entries.Count)").Length + 2)
+    $idWidth = [Math]::Max(4, ($entries | Measure-Object -Property { (Get-ErgeDisplayWidth -Text "$($_.Id)") } -Maximum).Maximum)
+
+    $lines = @()
+    $lines += ('  {0}  {1}  {2}  说明' -f `
+        (Format-ErgePad -Text '序号' -Width $numCol -Align Right), `
+        (Format-ErgePad -Text '状态' -Width 5 -Align Left), `
+        (Format-ErgePad -Text '分组' -Width $idWidth -Align Left))
+    $lines += ('  {0}  {1}  {2}  {3}' -f ('-' * $numCol), '-----', ('-' * $idWidth), ('-' * 24))
+
+    for ($i = 0; $i -lt $entries.Count; $i++) {
+        $entry = $entries[$i]
         $mark = if ($icon.ContainsKey($entry.Status)) { $icon[$entry.Status] } else { '[ ? ]' }
-        $line = "  {0} {1,-28} {2}" -f $mark, $entry.Id, $entry.Title
+        $line = '  {0}  {1}  {2}  {3}' -f `
+            (Format-ErgePad -Text "$($i + 1)" -Width $numCol -Align Right), `
+            (Format-ErgePad -Text $mark -Width 5 -Align Left), `
+            (Format-ErgePad -Text "$($entry.Id)" -Width $idWidth -Align Left), `
+            $entry.Title
         if ($entry.Reason) { $line += "  <- $($entry.Reason)" }
         $lines += $line
     }
     return $lines
+}
+
+function Resolve-ProfileGroupSelector {
+    <#
+    .SYNOPSIS
+        把用户输入的选择器解析成组 id 列表。
+    .DESCRIPTION
+        支持三种写法，可混用：
+          行号      3
+          行号区间  3-6（顺序无关，3-6 与 6-3 等价）
+          组 id     keybind.menu-complete
+        行号以 Get-ProfileStatusText 显示的表为准（与 Get-ProfilePlan 排序一致）。
+    .OUTPUTS
+        PSCustomObject: Ids[]（去重保序）/ Errors[]（人类可读的失败原因）
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Plan,
+        [string[]]$Selector = @()
+    )
+
+    $entries = @($Plan.Groups)
+    $ids = New-Object System.Collections.Generic.List[string]
+    $errors = New-Object System.Collections.Generic.List[string]
+
+    if ($entries.Count -eq 0) {
+        $errors.Add('当前没有可操作的分组')
+        return [pscustomobject]@{ Ids = @(); Errors = @($errors) }
+    }
+
+    foreach ($raw in $Selector) {
+        foreach ($token in ("$raw" -split '[,，\s]+' | Where-Object { $_ })) {
+            if ($token -match '^(\d+)$') {
+                $n = [int]$Matches[1]
+                if ($n -ge 1 -and $n -le $entries.Count) { $ids.Add("$($entries[$n - 1].Id)") }
+                else { $errors.Add("行号超出范围：$n（有效 1-$($entries.Count)）") }
+                continue
+            }
+            if ($token -match '^(\d+)-(\d+)$') {
+                $from = [int]$Matches[1]
+                $to = [int]$Matches[2]
+                if ($from -gt $to) { $tmp = $from; $from = $to; $to = $tmp }
+                if ($from -lt 1 -or $to -gt $entries.Count) {
+                    $errors.Add("行号区间超出范围：$token（有效 1-$($entries.Count)）")
+                }
+                else {
+                    for ($i = $from; $i -le $to; $i++) { $ids.Add("$($entries[$i - 1].Id)") }
+                }
+                continue
+            }
+            if (@($entries | ForEach-Object { "$($_.Id)" }) -contains $token) { $ids.Add($token) }
+            else { $errors.Add("没有这个组：$token（用 erge profile 查看行号与 id）") }
+        }
+    }
+
+    return [pscustomobject]@{
+        Ids    = @($ids | Select-Object -Unique)
+        Errors = @($errors)
+    }
 }
 
 function Get-ProfileDoctorText {
@@ -434,4 +566,4 @@ function New-ProfileLocalSelection {
     return [pscustomobject]$doc
 }
 
-Export-ModuleMember -Function Test-GroupManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Get-ProfileDoctorText, New-ProfileLocalSelection
+Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection

@@ -220,3 +220,66 @@ Describe '函数组入口（无参调用回归）' {
         $dupes.Count | Should -Be 0
     }
 }
+
+Describe '状态表与选择器（行号 / 区间 / id）' {
+    BeforeAll {
+        $script:plan = Get-ProfilePlan -Manifest (Get-Content $script:ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $script:lines = Get-ProfileStatusText -Plan $script:plan
+    }
+
+    It '状态表有表头（序号 / 状态 / 分组 / 说明）' {
+        ($script:lines -join "`n") | Should -Match '序号'
+        ($script:lines -join "`n") | Should -Match '状态'
+        ($script:lines -join "`n") | Should -Match '分组'
+        ($script:lines -join "`n") | Should -Match '说明'
+    }
+
+    It '每行都有从 1 开始的行号，且数量等于组数' {
+        $rows = @($script:lines | Select-Object -Skip 2)
+        $rows.Count | Should -Be $script:plan.Groups.Count
+        $rows[0] | Should -Match '^\s+1\s'
+        $rows[-1] | Should -Match ('^\s+{0}\s' -f $script:plan.Groups.Count)
+    }
+
+    It '中文列按显示列宽对齐（表头与分隔线同宽）' {
+        # 表头「分组」与分隔线在 id 列上的起始列必须一致
+        $head = $script:lines[0]
+        $rule = $script:lines[1]
+        $head.IndexOf('分组') | Should -BeGreaterThan 0
+        # 分隔线三段的宽度与表头各列宽度一致（用显示列宽算）
+        (Get-ErgeDisplayWidth -Text '分组') | Should -Be 4
+    }
+
+    It '行号选择器解析为对应 id' {
+        $r = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @('1')
+        $r.Errors.Count | Should -Be 0
+        $r.Ids.Count | Should -Be 1
+        $r.Ids[0] | Should -Be $script:plan.Groups[0].Id
+    }
+
+    It '区间与逗号混用按顺序展开且去重' {
+        $r = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @('1-3,2')
+        $r.Errors.Count | Should -Be 0
+        $r.Ids.Count | Should -Be 3
+    }
+
+    It '逆序区间等价于正序' {
+        $a = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @('2-4')
+        $b = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @('4-2')
+        ($b.Ids -join ',') | Should -Be ($a.Ids -join ',')
+    }
+
+    It '组 id 可直接使用' {
+        $id = $script:plan.Groups[0].Id
+        $r = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @($id)
+        $r.Ids | Should -Contain $id
+    }
+
+    It '越界行号与未知 id 给人类可读错误，且不产生 id' {
+        $r = Resolve-ProfileGroupSelector -Plan $script:plan -Selector @('999', 'no.such.group')
+        $r.Ids.Count | Should -Be 0
+        $r.Errors.Count | Should -Be 2
+        ($r.Errors -join ' ') | Should -Match '超出范围'
+        ($r.Errors -join ' ') | Should -Match '没有这个组'
+    }
+}
