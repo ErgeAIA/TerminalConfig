@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-11-30
+updated: 2026-12-02
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,33 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-017: 用户选择层 = gitignore 的 `profile.local.json`（纯数据）+ `erge profile` 命令
+
+- **日期**：2026-12-02
+- **背景**：分组化后「我要哪几组」需要一个持久化位置。候选三选：gitignore 的 `*.local.psd1`（PowerShell 原生）、生成只读 `effective.json`、纯数据 `profile.local.json`。
+- **决策**：选 `profile.local.json`，gitignore，纯数据，由 `erge profile` 子命令增删并做 `requires` 冲突体检。
+- **取舍依据**：`.psd1` 被架构性排除——它是代码，bash 读它必须启 `pwsh`（本机实测 p50 221.8ms/次，占 bash 启动 1233.8ms 的 18%），且 gitignored 的可执行文件构成执行面。`effective.json`（只读产出）与用户选择合成一个文件后，无法区分「我选了但工具没装」与「我没选」，不可解释；拆成「意图（profile.local.json）+ 运行期解析（结果）」才可诊断。条件逻辑不进用户层，进 manifest 的 `requires`，由解析器读 `tools/env/deps.json` 的检测结果自动判定，用户不写 if。
+- **验证**：Phase 1 交付设计，Phase 2 落地后用 `tests/snapshots` 验证「禁用某组 → diff 恰好等于该组条目」。**未验证**：手改 JSON 出错时的提示质量。
+- **已知代价**：用户不能写任意 PowerShell 逻辑；少一次「顺手改一下」的自由。
+
+## DEC-016: Bash 与 PowerShell 共用分组清单采用「Deploy 时生成 `Bash/lib/00-groups.sh`」，jq 仅作开发/CI 依赖
+
+- **日期**：2026-12-02
+- **背景**：分组清单必须两侧共用一份真源。bash 读 JSON 只有三条路：调 `jq`、调 `pwsh`（实测 p50 221.8ms/次，不可接受）、自写 sed/awk 解析（脆弱）。
+- **决策**：`tools/Deploy.ps1` 由 `groups.json` + `profile.local.json` 生成 `Bash/lib/00-groups.sh`，bash 运行时零外部依赖；`jq` 装为开发/CI 工具（winget `jqlang.jq`，实测可搜到 1.8.2），在 `deps.json` 中以 `scope: dev`、`required: false` 登记，不进 `Bootstrap.ps1` 必装清单。生成物漂移由两道闸消除：每次 Deploy 重新生成；CI 重新生成后与已提交文件比对，不一致即失败。
+- **取舍依据**：运行时现读（jq）的唯一优势是零滞后，但代价是把依赖放在 bash 冷启动路径上——新机上 `.bashrc` 先于任何安装执行，缺 jq 时分组会静默不加载，属最坏失败形态（不报错、只是少东西）。生成物方案的唯一弱点是漂移，而漂移可用两道闸消掉；冷启动安全无法用闸补救。
+- **验证**：Phase 2 落地后验证「改 groups.json → Deploy → bash 分组生效」与「CI 检测生成物过期」。**未验证**：非 pwsh 环境（无 Deploy）下手改 groups.json 的行为。
+- **已知代价**：多一个生成物与一次生成滞后；生成物需入库（否则新机 bash 无分组）。
+
+## DEC-015: 配色抽成调色板模块，作为 PowerShell 与 Bash 两侧唯一色源
+
+- **日期**：2026-12-02
+- **背景**：`erge-tools.ps1` 第 3 行自述依赖 profile 的 `$neonPink` 等 script scope 变量，拆进模块后模块作用域读不到，症状是「不报错、只是没颜色」；Bash 侧 `Bash/lib/00-colors.sh` 另有一套同名色值，两侧各自演化会让品牌主题分裂。
+- **决策**：新增调色板模块（`Get-ErgePalette` 返回语义名 → ANSI 码的数据对象），语义名取 `brand`/`accent`/`warn`/`ok`/`muted` 一类；`groups.json` 与帮助文本只写语义名，不写色值；Bash 侧 `00-colors.sh` 改为 Deploy 时由同一调色板生成（与 DEC-016 同一生成机制，不另建生成器）。
+- **取舍依据**：抽模块 vs 全部改参数注入——抽模块改动面小、可测试、可扩展配色板（用户明确要这个扩展性）；参数注入耦合最低但每个函数都要加参数、且 bash 侧无法共享。色值单源 vs 两侧各自维护——单源才能保证「品牌主题」这一个概念只有一处定义。
+- **验证**：契约测试断言「每个语义名都有值且 ANSI 格式合法」；等价性用 `tests/snapshots` 的 `ui.logoLines` 与首屏文本不变判定。**未验证**：配色板扩展到亮色主题时的取值策略。
+- **已知代价**：`erge-tools.ps1` 内所有 `Write-Host ($neonPink + ...)` 需逐处改为取值调用；生成 `00-colors.sh` 使 Bash 侧颜色不再可直接手改（须改调色板后重新 Deploy）。
 
 ## DEC-014: 专用 ZoxidePredictor 补齐 z / z+空格 的自动提示
 

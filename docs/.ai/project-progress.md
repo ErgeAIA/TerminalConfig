@@ -18,9 +18,15 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：配置分组化 Phase 0（环境快照与等价比对基线）已完成，等待用户确认后进入 Phase 1 设计；分组化的目标与判据见 `tests/snapshots/README.md`
+- **阶段**：配置分组化 Phase 1（设计）已交付，等用户确认后进 Phase 2a；设计见 `docs/design/profile-groups.md`，基线见 `tests/snapshots/README.md`
 - **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/（含 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-02 配置分组化 Phase 1：设计交付（DEC-015 / DEC-016 / DEC-017）
+  - 新增 `docs/design/profile-groups.md`：目标与 5 条验收口径、四条正交轴（能力/依赖/呈现/时机）、manifest schema 与 6 条强制校验规则、现有配置切出 22 组的完整映射、加载器 4 个接口与 10 个 stage 的顺序约束、单组失败隔离契约、调色板语义名映射（10 色机械迁移）、`profile.local.json` 与 `erge profile` 命令面、等价验收三档判定、Phase 2a–2e 迁移路径、风险表
+  - 三处拍板经双向钢人论证后定案：DEC-015 配色抽模块并作两侧唯一色源（bash 侧改由 Deploy 生成）；DEC-016 共用清单走「Deploy 生成 `Bash/lib/00-groups.sh`」，jq 仅作开发/CI 依赖（不进 bash 冷启动路径）；DEC-017 用户选择层为 gitignore 的 `profile.local.json` 纯数据 + `erge profile` 命令（`.psd1` 因 bash 读它需启 pwsh、实测 221.8ms/次而被架构性排除）
+  - 设计中的关键推论：用户只选「能力」，依赖由 `requires` 自动判定、颜色由调色板解析、时机由 `load` 决定，不为同一件事配置三次
+  - 已知约束：`brand.logo` 与 `brand.prompt` 分立（ErgeAIA 两处定义，改品牌须同时改）；`welcome` 必须倒数第二（`Clear-Host` 会抹掉其后渲染）；`sysmon`/`vram-watch` 默认 `false`（`nvidia-smi` 是可选依赖）
+  - 本阶段未改动 `PowerShell/`、`Bash/`、`Wezterm/` 下任何生效配置
 - **最后更新**：2026-12-02 配置分组化 Phase 0：环境快照与等价比对装置
   - 新增 `tools/Snapshot-Env.ps1`（采集有效状态 → 键序固定 JSON）、`tools/snapshot-env.sh`（Git Bash 侧采集器，输出 TSV 由前者组装）、`tools/Compare-EnvSnapshot.ps1`（压平点路径比对，默认忽略 `startup` 采样段，退出码 0/1/2）
   - 基线落 `tests/snapshots/`：`pwsh-bare.json`、`pwsh-profile.json`、`diff-bare-vs-profile.txt` 与 `README.md`（判据、盲区、基线数字、使用频次、三处待拍板）
@@ -156,5 +162,5 @@ description: >
   - 评估后删除 `archive/` 归档目录（旧资料含会误导 AI 的旧 AGENTS.md/CLAUDE.md）；原始 PSScript 目录仍保留作备份
   - 配置 git remote origin = https://github.com/ErgeAIA/TerminalConfig.git（更新流程：本地 commit 经 review 后直接 push）
   - 部署改为目录 junction 软连接：把 live 系统 profile 目录链接到项目 Profile/，项目成唯一权威源；收编 live 独有 Modules/、Scripts/、powershell.config.json 入项目；live 现运行项目 unicorn 主题（回滚备份存项目根 `.live_backup_*`）
-- **下一步**：Phase 0 已交基线，等用户对 `tests/snapshots/README.md` 末尾三处拍板（颜色变量契约 / Bash 与 PowerShell 共用清单的取法（jq 未安装 vs 生成 `lib/00-groups.sh`）/ 用户选择层放哪），确认后进 Phase 1 出 manifest schema 与加载器设计，仍不改生效配置
+- **下一步**：Phase 1 设计待用户确认；确认后进 Phase 2a（建调色板模块 + 契约测试，profile 改为从模块取色，旧变量名保留别名），每步结束跑快照比对并停等验证
 - **本阶段禁止**：直接改动 `$PROFILE` 指向的副本、`~/.bashrc` 副本或 `~/.config/wezterm/{config,events}` 而不经 PowerShell/、Bash/、Wezterm/ 真源（它们现为指向本仓库的链接，改之即改项目）；不动 WezTerm 基座（clone 内 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/`），改基座须先与用户确认
