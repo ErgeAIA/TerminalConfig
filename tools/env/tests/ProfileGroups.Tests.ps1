@@ -171,3 +171,27 @@ Describe '生成物与真源一致' {
         $actual | Should -Match '由 tools/profile/New-ProfileArtifact.ps1'
     }
 }
+
+Describe 'live 部署路径（junction）解析' {
+    It 'Resolve-ErgeRealPath 把 junction 解析成仓库真实路径' {
+        Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
+        $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
+        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        (Resolve-ErgeRealPath -Path $live) | Should -Be (Join-Path $script:RepoRoot 'PowerShell')
+    }
+
+    It 'Find-ErgeRepoRoot 从 live PowerShell 目录能找到含 groups.json 的仓库根' {
+        Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
+        $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
+        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        (Find-ErgeRepoRoot -StartPath $live) | Should -Be $script:RepoRoot
+    }
+
+    It '经 live 路径导入模块后 Get-ErgeManifest 可用（回归：曾在 junction 下解析错一级）' {
+        $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
+        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        $mod = Join-Path $live 'Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1'
+        Import-Module $mod -Force
+        (Get-ErgeManifest).groups.Count | Should -BeGreaterThan 0
+    }
+}

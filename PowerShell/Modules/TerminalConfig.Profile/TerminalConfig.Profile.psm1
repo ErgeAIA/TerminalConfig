@@ -30,10 +30,66 @@ $script:WelcomeHardware = $false
 $script:PendingCode = New-Object System.Collections.Generic.List[string]
 $script:KeybindCode = New-Object System.Collections.Generic.List[string]
 
+function Resolve-ErgeRealPath {
+    <#
+    .SYNOPSIS
+        把 junction / 符号链接解析成真实路径（逐级，最多 8 层）。
+    .DESCRIPTION
+        live 部署下 profile 经 `Documents\PowerShell`（junction -> 仓库 PowerShell/）加载，
+        $PSScriptRoot 因此是 `...\Documents\PowerShell\Modules\...`。
+        直接用父目录推仓库根会得到 `...\Documents`，分组清单必然找不到。
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $resolved = $Path
+    for ($i = 0; $i -lt 8; $i++) {
+        $item = Get-Item -LiteralPath $resolved -Force -ErrorAction Ignore
+        if (-not $item -or -not $item.LinkTarget) { break }
+        $target = $item.LinkTarget
+        if (-not [System.IO.Path]::IsPathRooted($target)) {
+            $target = Join-Path (Split-Path $resolved -Parent) $target
+        }
+        $resolved = [System.IO.Path]::GetFullPath($target)
+    }
+    return $resolved
+}
+
+function Find-ErgeRepoRoot {
+    <#
+    .SYNOPSIS
+        从任意起点向上找仓库根（以 tools/profile/groups.json 为标记）。
+    .DESCRIPTION
+        先解析链接再向上找；找不到返回 $null，由调用方给出可诊断的错误。
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)][string]$StartPath)
+
+    $dir = Resolve-ErgeRealPath -Path $StartPath
+    for ($i = 0; $i -lt 10; $i++) {
+        if (Test-Path -LiteralPath (Join-Path $dir 'tools\profile\groups.json')) { return $dir }
+        $parent = Split-Path $dir -Parent
+        if (-not $parent -or $parent -eq $dir) { break }
+        $dir = $parent
+    }
+    # 链接解析后仍找不到时，再从解析结果的原路径找一遍（应对链路更深的情况）
+    $dir = $StartPath
+    for ($i = 0; $i -lt 10; $i++) {
+        if (Test-Path -LiteralPath (Join-Path $dir 'tools\profile\groups.json')) { return $dir }
+        $parent = Split-Path $dir -Parent
+        if (-not $parent -or $parent -eq $dir) { break }
+        $dir = $parent
+    }
+    return $null
+}
+
 # 模块在 <repo>/PowerShell/Modules/TerminalConfig.Profile/
+# 注意：live 下这段路径经 junction，必须解析真实路径后才能推仓库根。
 $script:ModuleDir = $PSScriptRoot
-$script:PowerShellDir = Split-Path $script:ModuleDir -Parent | Split-Path -Parent
-$script:RepoRoot = Split-Path $script:PowerShellDir -Parent
+$script:PowerShellDir = Resolve-ErgeRealPath -Path (Split-Path (Split-Path $script:ModuleDir -Parent) -Parent)
+$script:RepoRoot = Find-ErgeRepoRoot -StartPath $script:PowerShellDir
 
 function Get-ErgeColors {
     <#
@@ -396,7 +452,9 @@ function Get-ErgeManifest {
 
     if ($script:Manifest) { return $script:Manifest }
     $path = Join-Path $script:RepoRoot 'tools\profile\groups.json'
-    if (-not (Test-Path -LiteralPath $path)) { throw "分组清单不存在：$path" }
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw ("分组清单不存在：{0}（仓库根解析为 {1}；若经 junction 加载，检查 Documents\PowerShell 的链接目标）" -f $path, $script:RepoRoot)
+    }
     $script:Manifest = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
     return $script:Manifest
 }
@@ -926,7 +984,9 @@ function Get-ErgeManifest {
 
     if ($script:Manifest) { return $script:Manifest }
     $path = Join-Path $script:RepoRoot 'tools\profile\groups.json'
-    if (-not (Test-Path -LiteralPath $path)) { throw "分组清单不存在：$path" }
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw ("分组清单不存在：{0}（仓库根解析为 {1}；若经 junction 加载，检查 Documents\PowerShell 的链接目标）" -f $path, $script:RepoRoot)
+    }
     $script:Manifest = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
     return $script:Manifest
 }
@@ -1305,5 +1365,6 @@ function Register-ZoxidePredictor {
 Export-ModuleMember -Function Invoke-ProfilePlan, Invoke-ProfileGroup, Invoke-ProfileItem, Get-ProfileStatus, Get-ErgeColors,
     Write-ErgeLogo, Show-ErgeWelcome, Get-ErgeHardwareLabel, Register-ZoxideCompleter,
     Register-ZoxidePredictor, Register-ErgeFunctionStub, Invoke-ErgeFunction, Invoke-InGlobalScope,
+    Resolve-ErgeRealPath, Find-ErgeRepoRoot,
     Get-ProfilePendingCode, Get-ZoxideCompleterCode, Get-ZoxidePredictorCode,
     Show-ErgeHelp, Show-ErgeProfile, Get-ErgeManifest, Get-ErgeEnvStateMap, Get-GpuMemoryInfo

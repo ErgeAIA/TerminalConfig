@@ -33,7 +33,9 @@ if (-not $script:GroupsModule) { return }
 # 分组计划：manifest + 用户选择（profile.local.json）→ 有序计划
 # 启动期不做依赖检测（会启动子进程，约 1-2 秒）；requires 由 erge profile doctor 判定
 # ------------------------------------------
-$script:LocalSelection = Join-Path (Split-Path $PSScriptRoot -Parent) 'profile.local.json'
+# 用户选择层在仓库根；live 下本文件经 junction 加载，必须解析真实路径再取父目录
+$script:RealPowerShellDir = Resolve-ErgeRealPath -Path $PSScriptRoot
+$script:LocalSelection = Join-Path (Split-Path $script:RealPowerShellDir -Parent) 'profile.local.json'
 
 $script:Plan = $null
 try {
