@@ -1,4 +1,4 @@
-# TerminalConfig
+﻿# TerminalConfig
 
 终端配置统一保存目录 —— 仓库即唯一真源，按终端分目录：`PowerShell/`、`Bash/`、`Wezterm/`。
 
@@ -9,17 +9,23 @@
 ```
 TerminalConfig/
 ├── PowerShell/                      # PowerShell 配置（真源）
-│   ├── Microsoft.PowerShell_profile.ps1   # 主配置（入口）
-│   ├── erge-tools.ps1                     # 工具函数（go/erge/sysmon/vram-watch 等，懒加载）
+│   ├── Microsoft.PowerShell_profile.ps1   # 入口（薄转发层：守卫 + 调加载器）
 │   ├── erge-cyberpunk.omp.json            # 自定义 oh-my-posh 主题
 │   ├── powershell.config.json
 │   ├── themes/                            # 11 个备选/原味 oh-my-posh 主题
-│   └── Modules/  Scripts/                 # 收编自 live 的模块与脚本
+│   ├── Modules/
+│   │   ├── TerminalConfig.Palette/        # 语义色名唯一色源（Bash 侧 00-colors.sh 由它生成）
+│   │   ├── TerminalConfig.Groups/         # groups.json 校验 + 纯函数计划器 Get-ProfilePlan
+│   │   ├── TerminalConfig.Profile/        # 加载器 Invoke-ProfilePlan + 各组实现 + erge profile
+│   │   ├── CompletionPredictor/           # vendored 预测器（0.1.1）
+│   │   └── ZoxidePredictor/               # 自建 z/空格 预测器
+│   └── Scripts/                           # 收编自 live 的脚本
 ├── Bash/                            # Git Bash 配置（真源，模块化）
 │   ├── .bash_profile                       # 登录 shell 入口（仅 source .bashrc）
 │   ├── .bashrc                             # 入口：非交互守卫 + 解析仓库根 + 加载 lib
-│   └── lib/                               # 00-colors / 10-logo / 20-fortune /
-│                                          # 30-welcome / 40-aliases / 50-zoxide / 60-prompt
+│   └── lib/                               # 00-colors（生成）/ 05-groups（生成）/
+│                                          # 10-logo / 20-fortune / 30-welcome /
+│                                          # 40-aliases / 50-zoxide / 60-prompt
 ├── Wezterm/                         # WezTerm 定制层（真源）
 │   ├── config/                            # appearance/bindings/domains/fonts/general/init/launch
 │   └── events/                            # left-status / right-status / tab-title / gui-startup / new-tab-button
@@ -28,6 +34,9 @@ TerminalConfig/
 │   ├── Bootstrap.ps1                      # 新机 / 新用户一键引导（清单驱动：依赖 + 链接 + WT 设置）
 │   ├── Deploy.ps1                         # 一键建立 live 软链接（junction + 符号链接）
 │   ├── Invoke-EnvCheck.ps1                # 环境体检：检测 + 计划（只读）
+│   ├── Snapshot-Env.ps1                   # 环境快照（等价性判据的采集端）
+│   ├── Compare-EnvSnapshot.ps1            # 两份快照的逐条比对
+│   ├── profile/                           # 分组真源：groups.json + 校验器 + 产物生成器
 │   ├── Invoke-EnvSetup.ps1                # 交互式安装 / 修复（默认全选）
 │   ├── env/                               # 声明式依赖清单、检测/执行模块与单测
 │   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页

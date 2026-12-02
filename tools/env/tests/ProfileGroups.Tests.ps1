@@ -1,0 +1,173 @@
+#Requires -Version 7.0
+<#
+.SYNOPSIS
+  分组清单、计划器、调色板与生成物的单测（设计见 docs/design/profile-groups.md）。
+#>
+BeforeAll {
+    $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+    $script:GroupsModule = Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Groups\TerminalConfig.Groups.psm1'
+    $script:PaletteModule = Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Palette\TerminalConfig.Palette.psd1'
+    $script:ManifestPath = Join-Path $script:RepoRoot 'tools\profile\groups.json'
+    $script:DepsPath = Join-Path $script:RepoRoot 'tools\env\deps.json'
+
+    Import-Module $script:GroupsModule -Force
+    Import-Module $script:PaletteModule -Force
+
+    $script:Manifest = Get-Content -LiteralPath $script:ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+}
+
+Describe '分组清单校验' {
+    It '仓库内的 groups.json 通过全部校验' {
+        $issues = Test-GroupManifest -ManifestPath $script:ManifestPath -DepsPath $script:DepsPath
+        @($issues).Count | Should -Be 0
+    }
+
+    It 'requires 指向不存在的依赖时报 referential 错误' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("groups-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        try {
+            $bad = [pscustomobject]@{
+                schemaVersion = 1
+                groups        = @(
+                    [pscustomobject]@{
+                        id = 'test.group'; title = 'x'; kind = 'alias'; shells = @('pwsh')
+                        load = 'eager'; default = $true; requires = @('不存在的依赖')
+                        items = @([pscustomobject]@{ type = 'alias'; name = 'x'; definition = 'y' })
+                        help = @()
+                    }
+                )
+            }
+            [System.IO.File]::WriteAllText($tmp, ($bad | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $issues = @(Test-GroupManifest -ManifestPath $tmp -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Category -eq 'referential' }).Count | Should -BeGreaterThan 0
+        }
+        finally { Remove-Item $tmp -ErrorAction Ignore }
+    }
+
+    It '同一 shell 内键位冲突报 conflict 错误' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("groups-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        try {
+            $dup = {
+                param($id)
+                [pscustomobject]@{
+                    id = $id; title = 'x'; kind = 'keybinding'; shells = @('pwsh')
+                    load = 'eager'; default = $true; requires = @()
+                    items = @([pscustomobject]@{ type = 'psreadline'; chord = 'Ctrl+x'; function = 'DeleteChar' })
+                    help = @()
+                }
+            }
+            $bad = [pscustomobject]@{ schemaVersion = 1; groups = @((& $dup 'test.one'), (& $dup 'test.two')) }
+            [System.IO.File]::WriteAllText($tmp, ($bad | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $issues = @(Test-GroupManifest -ManifestPath $tmp -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Category -eq 'conflict' }).Count | Should -BeGreaterThan 0
+        }
+        finally { Remove-Item $tmp -ErrorAction Ignore }
+    }
+
+    It '颜色必须写语义名，写色值即报错' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("groups-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        try {
+            $bad = [pscustomobject]@{
+                schemaVersion = 1
+                groups        = @(
+                    [pscustomobject]@{
+                        id = 'help.bad'; title = 'x'; kind = 'help'; shells = @('pwsh')
+                        load = 'eager'; default = $true; requires = @(); items = @()
+                        help = @([pscustomobject]@{ type = 'help'; command = 'cmd'; desc = 'd'; color = '#ff0000' })
+                    }
+                )
+            }
+            [System.IO.File]::WriteAllText($tmp, ($bad | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            $issues = @(Test-GroupManifest -ManifestPath $tmp -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Message -match '语义名' }).Count | Should -BeGreaterThan 0
+        }
+        finally { Remove-Item $tmp -ErrorAction Ignore }
+    }
+}
+
+Describe '计划器（纯函数，无副作用）' {
+    It '按 kind 派生 stage，welcome 排在 help 之前、onidle 最后' {
+        $plan = Get-ProfilePlan -Manifest $script:Manifest
+        $welcome = @($plan.Groups | Where-Object { $_.Id -eq 'welcome.fortune' })[0]
+        $help = @($plan.Groups | Where-Object { $_.Id -eq 'help.nav' })[0]
+        $onidle = @($plan.Groups | Where-Object { $_.Id -eq 'integration.psfzf' })[0]
+        $welcome.Stage | Should -BeLessThan $help.Stage
+        $onidle.Stage | Should -Be 9
+    }
+
+    It '关闭某组后该组状态为 disabled，且不进入 loaded' {
+        $selection = [pscustomobject]@{ Disabled = @('help.ollama'); Enabled = @(); Source = 'test'; Warning = '' }
+        $plan = Get-ProfilePlan -Manifest $script:Manifest -Selection $selection
+        $entry = @($plan.Groups | Where-Object { $_.Id -eq 'help.ollama' })[0]
+        $entry.Status | Should -Be 'disabled'
+    }
+
+    It '缺依赖时状态为 skipped 并写明缺少什么' {
+        $plan = Get-ProfilePlan -Manifest $script:Manifest -EnvState @{ 'nvidia-smi' = $false }
+        $entry = @($plan.Groups | Where-Object { $_.Id -eq 'func.sysmon' })[0]
+        $entry.Status | Should -Be 'skipped'
+        $entry.Reason | Should -Match 'nvidia-smi'
+    }
+
+    It '只返回适用于指定 shell 的组' {
+        $plan = Get-ProfilePlan -Manifest $script:Manifest -Shell @('bash')
+        @($plan.Groups | Where-Object { $_.Id -eq 'keybind.menu-complete' }).Count | Should -Be 0
+        @($plan.Groups | Where-Object { $_.Id -eq 'brand.logo' }).Count | Should -Be 1
+    }
+
+    It 'profile.local.json 损坏时回退默认并给出警告' {
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("local-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        try {
+            [System.IO.File]::WriteAllText($tmp, '{ 这不是 JSON', [System.Text.UTF8Encoding]::new($false))
+            $selection = Get-ProfileLocalSelection -Path $tmp
+            $selection.Source | Should -Be 'default'
+            $selection.Warning | Should -Not -BeNullOrEmpty
+        }
+        finally { Remove-Item $tmp -ErrorAction Ignore }
+    }
+
+    It '选择层文件缺失时按默认运行且不报错' {
+        $missing = Join-Path ([System.IO.Path]::GetTempPath()) ("nope-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+        $selection = Get-ProfileLocalSelection -Path $missing
+        $selection.Source | Should -Be 'default'
+        $selection.Warning | Should -Be ''
+    }
+}
+
+Describe '调色板（两侧唯一色源）' {
+    It '每个语义名都有 ANSI 值，且与旧变量名同值' {
+        $palette = Get-ErgePalette -Legacy
+        foreach ($name in (Get-ErgePaletteName)) {
+            $palette[$name.Semantic] | Should -Not -BeNullOrEmpty
+            $palette[$name.Legacy] | Should -Be $palette[$name.Semantic]
+        }
+    }
+
+    It 'ANSI 码格式为 ESC[38;2;R;G;Bm' {
+        $palette = Get-ErgePalette
+        $palette.brand | Should -Match ('^' + [regex]::Escape([string][char]27) + '\[38;2;\d{1,3};\d{1,3};\d{1,3}m$')
+    }
+
+    It '生成的 Bash 颜色文件与调色板同值' {
+        $content = New-ErgeBashColors
+        foreach ($name in (Get-ErgePaletteName)) {
+            $content | Should -Match ([regex]::Escape("$($name.Semantic)="))
+            $content | Should -Match ([regex]::Escape($name.Rgb))
+        }
+    }
+}
+
+Describe '生成物与真源一致' {
+    It 'Bash/lib/00-colors.sh 与调色板一致' {
+        $path = Join-Path $script:RepoRoot 'Bash\lib\00-colors.sh'
+        $actual = (Get-Content -LiteralPath $path -Raw -Encoding UTF8).TrimEnd()
+        $actual | Should -Be (New-ErgeBashColors).TrimEnd()
+    }
+
+    It 'Bash/lib/05-groups.sh 由当前 manifest 生成（无 profile.local.json 时）' {
+        $path = Join-Path $script:RepoRoot 'Bash\lib\05-groups.sh'
+        Test-Path -LiteralPath $path | Should -BeTrue
+        $actual = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+        $actual | Should -Match '_ERGE_GROUP_brand_logo=1'
+        $actual | Should -Match '由 tools/profile/New-ProfileArtifact.ps1'
+    }
+}

@@ -1,4 +1,4 @@
-# tools/New-ConfigPreview.ps1
+﻿# tools/New-ConfigPreview.ps1
 # 从 PowerShell/ 实时提取配置，生成自包含的 config-preview.html（配置总览）。
 # 运行：pwsh -NoProfile -File tools/New-ConfigPreview.ps1
 # 单一真源：所有数据均来自项目 PowerShell/ 与 Bash/，HTML 永远反映当前源码，不会漂移。
@@ -150,36 +150,82 @@ function ConvertTo-ChangelogHtml {
 }
 
 $profileContent = Get-Content (Join-Path $root 'Microsoft.PowerShell_profile.ps1') -Raw
-$toolsContent   = Get-Content (Join-Path $root 'erge-tools.ps1') -Raw
+
+# 分组化之后，键位 / 别名 / 颜色都不再写死在 profile 里：
+# 键位与别名在 tools/profile/groups.json，颜色在调色板模块。这里改为读真源，
+# 不再用正则扫 profile 文本（旧做法会静默产出空表）。
+$groupsPath = Join-Path (Split-Path $root -Parent) 'tools\profile\groups.json'
+if (-not (Test-Path -LiteralPath $groupsPath)) { $groupsPath = Join-Path $root '..\tools\profile\groups.json' }
+$groupManifest = if (Test-Path -LiteralPath $groupsPath) {
+    Get-Content -LiteralPath $groupsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+} else { $null }
+
+$palettePath = Join-Path $root 'Modules\TerminalConfig.Palette\TerminalConfig.Palette.psd1'
+$paletteMap = [ordered]@{}
+if (Test-Path -LiteralPath $palettePath) {
+    Import-Module $palettePath -Force
+    foreach ($entry in (Get-ErgePaletteName)) { $paletteMap[$entry.Semantic] = $entry }
+}
 
 # ---------- 颜色 ----------
 $colorRows = ''
-[regex]::Matches($profileContent, '\$([\w]+)\s*=\s*"\[char\]27\[38;2;(\d+);(\d+);(\d+)m"') | ForEach-Object {
-    $n = $_.Groups[1].Value; $r = $_.Groups[2].Value; $g = $_.Groups[3].Value; $b = $_.Groups[4].Value
-    $colorRows += "<div class='swatch'><span class='chip' style='background:rgb($r,$g,$b)'></span><code>$n</code><span class='rgb'>rgb($r,$g,$b)</span></div>"
+foreach ($name in $paletteMap.Keys) {
+    $entry = $paletteMap[$name]
+    $parts = $entry.Rgb -split ';'
+    $colorRows += "<div class='swatch'><span class='chip' style='background:rgb($($parts[0]),$($parts[1]),$($parts[2]))'></span><code>$name</code><span class='rgb'>rgb($($entry.Rgb)) · 旧名 $($entry.Legacy)</span></div>"
 }
 
 # ---------- PSReadLine 键位 ----------
 $keyRows = ''
-[regex]::Matches($profileContent, 'Set-PSReadLineKeyHandler\s+-Chord\s+([^\s]+)\s+-Function\s+([^\s]+)') | ForEach-Object {
-    $keyRows += "<tr><td><kbd>$($_.Groups[1].Value)</kbd></td><td>$($_.Groups[2].Value)</td></tr>"
+if ($groupManifest) {
+    foreach ($group in @($groupManifest.groups)) {
+        foreach ($item in @($group.items)) {
+            if ("$($item.type)" -ne 'psreadline') { continue }
+            $keyRows += "<tr><td><kbd>$($item.chord)</kbd></td><td>$($item.function)</td><td><code>$($group.id)</code></td></tr>"
+        }
+    }
 }
 
 # ---------- 别名 ----------
 $aliasRows = ''
-[regex]::Matches($profileContent, 'Set-Alias\s+(?:-Force\s+)?(\S+)\s+(\S+)') | ForEach-Object {
-    $aliasRows += "<tr><td><code>$($_.Groups[1].Value)</code></td><td class='arrow'>&rarr;</td><td><code>$($_.Groups[2].Value)</code></td></tr>"
+if ($groupManifest) {
+    foreach ($group in @($groupManifest.groups)) {
+        foreach ($item in @($group.items)) {
+            if ("$($item.type)" -ne 'alias') { continue }
+            $aliasRows += "<tr><td><code>$($item.name)</code></td><td class='arrow'>&rarr;</td><td><code>$($item.definition)</code></td></tr>"
+        }
+    }
 }
 
 # ---------- 函数 ----------
 $profFns = [regex]::Matches($profileContent, '(?m)^function\s+(?:global:)?([\w-]+)') | ForEach-Object { $_.Groups[1].Value }
 $profFnList = ($profFns | ForEach-Object { "<code>$_</code>" }) -join ' '
-$toolFns = [regex]::Matches($toolsContent, '(?m)^function\s+(?:global:)?([\w-]+)') | ForEach-Object { $_.Groups[1].Value }
+# 分组化后工具函数在 TerminalConfig.Profile 模块里，按 manifest 的 function 组列出
+$toolFns = @()
+if ($groupManifest) {
+    $toolFns = @($groupManifest.groups | Where-Object { "$($_.kind)" -eq 'function' } | ForEach-Object { "$($_.id)" })
+}
 $toolFnList = ($toolFns | ForEach-Object { "<code>$_</code>" }) -join ' '
 
 # ---------- 主题（渲染全部，支持点击切换）----------
 $m = [regex]::Match($profileContent, "oh-my-posh init pwsh --config .*?(?:'|`")([\w.\\/-]+\.omp\.json)(?:'|`")")
-$currentTheme = if ($m.Success) { ([System.IO.Path]::GetFileName($m.Groups[1].Value)) -replace '\.omp\.json$', '' -replace '\.json$', '' } else { 'unknown' }
+# 主题由 brand.prompt 组声明（profile 里不再写死 oh-my-posh 命令行）
+$themeRel = ''
+if ($groupManifest) {
+    $promptGroup = @($groupManifest.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })
+    if ($promptGroup.Count -gt 0) {
+        foreach ($item in @($promptGroup[0].items)) {
+            if ("$($item.type)" -eq 'poshTheme') { $themeRel = "$($item.theme)" }
+        }
+    }
+}
+$currentTheme = if ($themeRel) {
+    ([System.IO.Path]::GetFileName($themeRel)) -replace '\.omp\.json$', ''
+}
+elseif ($m.Success) {
+    ([System.IO.Path]::GetFileName($m.Groups[1].Value)) -replace '\.omp\.json$', '' -replace '\.json$', ''
+}
+else { 'unknown' }
 
 # 收集全部主题：themes/ 下的 + 根目录备选 erge-cyberpunk
 $allThemeObjs = @()
@@ -841,9 +887,9 @@ footer{max-width:1140px;margin:0 auto;padding:0 24px 48px;color:var(--gray);font
       <div style="margin-top:12px;color:var(--muted);font-size:12.5px">含 ErgeAIA 像素 Logo 与易经 fortune 欢迎屏（仅交互式宿主）</div>
     </div>
     <div class="card">
-      <h2>工具函数（懒加载 erge-tools.ps1）</h2>
+      <h2>函数组（懒加载，实现见 TerminalConfig.Profile）</h2>
       <div>{{TOOLFNS}}</div>
-      <div style="margin-top:12px;color:var(--muted);font-size:12.5px">首次调用才 <code>. erge-tools.ps1</code>，省启动时间</div>
+      <div style="margin-top:12px;color:var(--muted);font-size:12.5px">首次调用才解析实现（stub 已注册），省启动时间；开关见 <code>erge profile</code></div>
     </div>
   </div>
 

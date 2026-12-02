@@ -1,4 +1,4 @@
-# tools/Deploy.ps1 —— 把 live 终端配置建成指向本仓库的链接（项目即唯一权威源）
+﻿# tools/Deploy.ps1 —— 把 live 终端配置建成指向本仓库的链接（项目即唯一权威源）
 # 运行：pwsh -NoProfile -File tools/Deploy.ps1
 #   1) PowerShell 配置目录 <系统文档>\PowerShell               -> 目录 junction（免提权，mklink /J；文档目录可能被 OneDrive 重定向）
 #   2) Git Bash 的 ~/.bashrc                                  -> 文件符号链接（提权不足则降级为 loader 文件）
@@ -14,6 +14,14 @@ function To-GitBashPath([string]$p) {
 }
 
 Write-Host '=== TerminalConfig 部署 ===' -ForegroundColor Cyan
+
+# ---------- 0) 生成 Bash 侧产物（DEC-015 / DEC-016） ----------
+# 色值与分组开关都由真源生成，运行时零依赖。放在链接之前，确保 bash 起来即读到最新。
+$artifactScript = Join-Path $PSScriptRoot 'profile\New-ProfileArtifact.ps1'
+if (Test-Path -LiteralPath $artifactScript) {
+    & pwsh -NoProfile -File $artifactScript
+    if ($LASTEXITCODE -ne 0) { Write-Host '[生成 ] 产物生成失败，请先修好再部署' -ForegroundColor Yellow }
+}
 
 # ---------- 1) PowerShell 配置目录（目录 junction，免提权） ----------
 $psLive   = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'

@@ -1,4 +1,4 @@
----
+﻿---
 title: Project Progress
 type: project-progress
 project: TerminalConfig
@@ -18,9 +18,22 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：配置分组化 Phase 1（设计）已交付，等用户确认后进 Phase 2a；设计见 `docs/design/profile-groups.md`，基线见 `tests/snapshots/README.md`
-- **代码**：PowerShell/ 含生效主配置 + erge-tools.ps1 懒加载工具函数 + erge-cyberpunk.omp.json 自定义主题 + themes/ 11 套备选（当前生效 unicorn）+ 收编自 live 的 Modules/（含 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 七个模块（00-colors…60-prompt）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1 与 env/（deps.json + 两个模块 + 单测）；`.github/workflows/ci.yml` 为 CI
+- **阶段**：配置分组化 Phase 2a–2e 已落地（DEC-018）。三模块 + 生成产物 + `erge profile` 命令面全部可用；启动 +129ms 已作为已知代价记录，优化另开任务
+- **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 八个模块（00-colors 与 05-groups 为生成物，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-02 配置分组化 Phase 2a–2e：落地为三模块与生成产物（DEC-018）
+  - 新增 `PowerShell/Modules/TerminalConfig.Palette/`（语义色名唯一色源，旧变量名为别名）、`TerminalConfig.Groups/`（清单校验 `Test-GroupManifest` + 纯函数计划器 `Get-ProfilePlan`）、`TerminalConfig.Profile/`（加载器 `Invoke-ProfilePlan` + 实现 `Invoke-ErgeFunction`/`Show-ErgeHelp`/`Show-ErgeProfile`）
+  - `Microsoft.PowerShell_profile.ps1` 由 224 行瘦身为约 75 行薄转发层；`PowerShell/erge-tools.ps1` 删除（实现迁入模块）
+  - `tools/profile/groups.json`：29 组（6 键位 / 1 别名 / 4 函数 / 2 品牌 / 2 欢迎屏 / 3 集成 / 11 帮助），75 条帮助条目；`erge` 帮助文本改由清单渲染，不再维护 here-string
+  - `tools/profile/Test-GroupManifest.ps1` 与 `New-ProfileArtifact.ps1`；Bash 侧 `00-colors.sh` 与新增 `05-groups.sh` 均为生成物，Deploy 时重生成，CI 比对防漂移
+  - `erge profile` 五个子命令实测：list / disable <id> / enable <id> / doctor / diff；未知 id 报错并提示，缺依赖给 `winget install` 命令与「不需要就 disable」入口
+  - 配置校验：`groups.json` 0 issue（schema/naming/referential/conflict 四类）
+  - 测试：Pester 51/51（新增 `ProfileGroups.Tests.ps1` 15 项）、PSScriptAnalyzer clean、`New-ProfileArtifact -Check` 一致、`Invoke-EnvCheck` 14 项（jq 为 dev 可选、未装不影响 exit code）
+  - 快照比对（vs 分组化前基线）：无行为项差异；差异仅 5 条函数改名（`Show-ErgeAiaLogo`→`Write-ErgeLogo` 等）、3 条新增模块、jq 探测项
+  - Bash 侧实测：`_erge_logo` 在 `_ERGE_GROUP_brand_logo=0` 时输出为空、开时正常；`10-logo.sh` 用语义名优先/旧名兜底；`30-welcome.sh` 按 fortune/hardware 组开关
+  - 启动 p50：813ms → 942ms（同机同法 15 轮），**+129ms 为已知代价**（pending 11ms、计划 4.3ms、模块导入 11ms，其余未进一步定位）；组关闭可回收：brand.prompt 关 -283ms、再关 zoxide -206ms
+  - 实现期教训（已写入设计文档第 6 节作用域契约）：模块内 `function global:x` 仍绑模块会话；`Import-Module` 需 `-Global`；键位/提示符/zoxide 必须作为字符串带回 profile 执行；`Set-PSReadLineOption -EditMode` 会重置键位；`Set-StrictMode` 会传染进 profile
+  - 未验证：真实交互窗口按键手感与预测渲染（快照恒 `None`，环境限制）、Bash 登录窗口观感、WezTerm 侧（本机未安装）
 - **最后更新**：2026-12-02 配置分组化 Phase 1：设计交付（DEC-015 / DEC-016 / DEC-017）
   - 新增 `docs/design/profile-groups.md`：目标与 5 条验收口径、四条正交轴（能力/依赖/呈现/时机）、manifest schema 与 6 条强制校验规则、现有配置切出 22 组的完整映射、加载器 4 个接口与 10 个 stage 的顺序约束、单组失败隔离契约、调色板语义名映射（10 色机械迁移）、`profile.local.json` 与 `erge profile` 命令面、等价验收三档判定、Phase 2a–2e 迁移路径、风险表
   - 三处拍板经双向钢人论证后定案：DEC-015 配色抽模块并作两侧唯一色源（bash 侧改由 Deploy 生成）；DEC-016 共用清单走「Deploy 生成 `Bash/lib/00-groups.sh`」，jq 仅作开发/CI 依赖（不进 bash 冷启动路径）；DEC-017 用户选择层为 gitignore 的 `profile.local.json` 纯数据 + `erge profile` 命令（`.psd1` 因 bash 读它需启 pwsh、实测 221.8ms/次而被架构性排除）
@@ -162,5 +175,5 @@ description: >
   - 评估后删除 `archive/` 归档目录（旧资料含会误导 AI 的旧 AGENTS.md/CLAUDE.md）；原始 PSScript 目录仍保留作备份
   - 配置 git remote origin = https://github.com/ErgeAIA/TerminalConfig.git（更新流程：本地 commit 经 review 后直接 push）
   - 部署改为目录 junction 软连接：把 live 系统 profile 目录链接到项目 Profile/，项目成唯一权威源；收编 live 独有 Modules/、Scripts/、powershell.config.json 入项目；live 现运行项目 unicorn 主题（回滚备份存项目根 `.live_backup_*`）
-- **下一步**：Phase 1 设计待用户确认；确认后进 Phase 2a（建调色板模块 + 契约测试，profile 改为从模块取色，旧变量名保留别名），每步结束跑快照比对并停等验证
+- **下一步**：① 用户开真实窗口验证按键手感与预测渲染（快照测不到）；② 单开「启动优化」任务，用 profiler 定位加载器路径里未归属的约 100ms，目标回到 +10ms；③ 有空机器时装 WezTerm 后补采其键位基线
 - **本阶段禁止**：直接改动 `$PROFILE` 指向的副本、`~/.bashrc` 副本或 `~/.config/wezterm/{config,events}` 而不经 PowerShell/、Bash/、Wezterm/ 真源（它们现为指向本仓库的链接，改之即改项目）；不动 WezTerm 基座（clone 内 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/`），改基座须先与用户确认

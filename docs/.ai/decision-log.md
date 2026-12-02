@@ -1,4 +1,4 @@
----
+﻿---
 title: Decision Log
 type: decision-log
 project: TerminalConfig
@@ -15,6 +15,29 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-018: 分组化落地为三模块 + 生成产物，接受启动 +129ms 的已知代价
+
+- **日期**：2026-12-02
+- **背景**：Phase 2a–2e 一次性落地。设计文档写于实现之前，其中「失败隔离」只写了 try/catch，没写作用域，导致实现期连续踩坑（详见下方「实现期教训」）。另：启动 p50 从 813ms 升到 942ms（同机同法 15 轮），超出设计中「不劣于基线 +10ms」的自定预算。
+- **决策**：
+  - 代码落点 `PowerShell/Modules/` 三模块：`TerminalConfig.Palette`（色源）、`TerminalConfig.Groups`（清单校验 + 纯函数计划器）、`TerminalConfig.Profile`（加载器与实现）。`Microsoft.PowerShell_profile.ps1` 瘦身为薄转发层，`erge-tools.ps1` 删除。
+  - Bash 侧 `00-colors.sh`、`05-groups.sh` 由 `tools/profile/New-ProfileArtifact.ps1` 生成，Deploy 时重生成，CI 比对防漂移（DEC-016）。
+  - 分组清单 29 组（6 键位 / 1 别名 / 4 函数 / 2 品牌 / 2 欢迎屏 / 3 集成 / 11 帮助），75 条帮助条目，`erge` 帮助文本改由清单渲染。
+  - **启动 +129ms 作为已知代价接受**，不阻塞本次交付；后续单开「启动优化」任务用 profiler 逐行定位。
+- **验证**：Pester 51/51；PSScriptAnalyzer clean；`Test-GroupManifest` 0 issue；`New-ProfileArtifact -Check` 生成物与真源一致；快照比对与基线差异 = 5 条函数改名 + 3 条新增模块 + jq 探测项，无行为项差异；`erge profile` 的 list/disable/enable/doctor/diff 实测可用（含未知 id、缺依赖给 winget 命令）；Bash 侧 `_erge_logo` 在组关闭时输出为空、开启时正常。
+- **未验证**：真实交互窗口的按键手感与预测渲染（快照恒为 `None`，环境限制）；Bash 登录窗口的实际观感；WezTerm 侧未纳入（本机未安装）。
+- **已知代价**：启动 +129ms（分解：pending 11ms、计划 4.3ms、模块导入 11ms，其余约 100ms 在加载器路径本身，未进一步定位）；组名与函数名变化（`Show-ErgeAiaLogo`→`Write-ErgeLogo` 等 5 处），用户若在别处引用旧名需改。
+
+### 实现期教训（写入设计文档第 6 节，避免复发）
+
+PowerShell 模块里做「全局生效」有三条硬约束，任一违反都是**不报错、只是不生效**：
+
+1. 模块内 `function global:x` 会绑在模块会话状态上，用户会话看不到；
+2. `Import-Module` 不加 `-Global`，只有加载器自己能看见该模块；
+3. 唯一可靠做法是把代码**作为字符串带回 profile（全局作用域）再执行**，而不是在模块里挂全局函数转调。
+
+另有两条环境陷阱：`Set-PSReadLineOption -EditMode` 会把已设键位重置为默认；`Set-StrictMode` 会传染进 dot-source 的脚本，把 profile 自身写法判成错误。
 
 ## DEC-017: 用户选择层 = gitignore 的 `profile.local.json`（纯数据）+ `erge profile` 命令
 

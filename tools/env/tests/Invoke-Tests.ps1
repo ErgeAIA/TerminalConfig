@@ -31,7 +31,8 @@ Import-Module $pester.Path -Force
 
 $result = Invoke-Pester -Path @(
     (Join-Path $PSScriptRoot 'TerminalEnv.Tests.ps1'),
-    (Join-Path $PSScriptRoot 'TerminalEnv.Apply.Tests.ps1')
+    (Join-Path $PSScriptRoot 'TerminalEnv.Apply.Tests.ps1'),
+    (Join-Path $PSScriptRoot 'ProfileGroups.Tests.ps1')
 ) -Output Detailed -PassThru
 $failed = $result.FailedCount
 

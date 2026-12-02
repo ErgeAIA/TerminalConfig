@@ -1,6 +1,28 @@
-# 更新日志
+﻿# 更新日志
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
+
+## 2026-12-02
+
+### 新增
+- 配置分组化落地（DEC-015/016/017/018）：`PowerShell/Modules/TerminalConfig.Palette`（语义色名唯一色源）、`TerminalConfig.Groups`（清单校验 + 纯函数计划器 `Get-ProfilePlan`）、`TerminalConfig.Profile`（加载器 `Invoke-ProfilePlan` + 各组实现 + `erge profile`）
+- `tools/profile/groups.json`：29 个分组、75 条帮助条目的单一真源；`erge` 帮助文本改由清单渲染，不再维护 here-string 副本
+- `tools/profile/Test-GroupManifest.ps1`：schema / naming / referential / conflict 四类校验，CI 强制
+- `tools/profile/New-ProfileArtifact.ps1`：由真源生成 `Bash/lib/00-colors.sh` 与 `Bash/lib/05-groups.sh`，`-Check` 供 CI 检测过期
+- `erge profile` 命令面：`list` / `disable <id>` / `enable <id>` / `doctor` / `diff`；`doctor` 对缺依赖的组给出 `winget install` 命令与关闭入口
+- `profile.local.json`（gitignore）作为用户选择层：纯数据，缺失或损坏时回退全默认
+- `tools/env/tests/ProfileGroups.Tests.ps1`：15 项单测（校验器三类错误、计划器四态、调色板契约、生成物一致性）
+
+### 变更
+- `Microsoft.PowerShell_profile.ps1` 由 224 行瘦身为约 75 行薄转发层；`PowerShell/erge-tools.ps1` 删除，实现迁入模块
+- `Bash/lib/00-colors.sh` 改为生成物；`Bash/lib/10-logo.sh`、`30-welcome.sh` 增加分组开关，颜色优先取语义名、旧名兜底
+- `tools/Deploy.ps1` 部署前先生成 Bash 产物；`tools/New-ConfigPreview.ps1` 改为从清单与调色板读数据（不再正则扫 profile 文本）
+- CI 新增「分组清单校验与生成物比对」步骤
+- `tools/env/deps.json` 新增 `jq`（scope=dev、可选，仅开发/CI 使用，不在 bash 启动路径上）
+
+### 已知代价
+- 启动 p50 由 813ms 升至 942ms（同机同法 15 轮，+129ms）；组关闭可回收（关 brand.prompt -283ms、再关 zoxide -206ms）。优化另开任务
+- 5 个内部函数改名（`Show-ErgeAiaLogo`→`Write-ErgeLogo` 等），外部引用旧名需改
 
 ## 2026-11-30
 

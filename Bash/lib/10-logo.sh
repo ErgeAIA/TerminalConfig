@@ -3,7 +3,10 @@
 # 模块：10-logo.sh
 # ==========================================
 _erge_logo() {
-    local colors=("$electricPurple" "$neonPink" "$neonCyan" "$cyberBlue" "$neonYellow")
+    # 分组开关：brand.logo 被关掉时不渲染（05-groups.sh 由 Deploy 生成）
+    [ "${_ERGE_GROUP_brand_logo:-1}" = "1" ] || return 0
+    # 语义名优先，旧名兜底（调色板迁移期两者同值）
+    local colors=("${brand:-$electricPurple}" "${accent:-$neonPink}" "${info:-$neonCyan}" "${link:-$cyberBlue}" "${highlight:-$neonYellow}")
     local lines=(
         '████  ███   ████  ███    ██  ██  ██ '
         '█     █  █  █     █  █  █  █ ██ █  █'

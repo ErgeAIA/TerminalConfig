@@ -1,9 +1,9 @@
----
+﻿---
 title: 配置分组化设计（Phase 1）
 type: design
 project: TerminalConfig
 updated: 2026-12-02
-status: 待用户确认后进 Phase 2
+status: Phase 2a–2e 已落地（DEC-018），本文含实现期修正
 description: >
   把快捷键、别名/函数、品牌字、欢迎屏、erge 帮助、集成能力从「写死在入口文件」变成
   「可声明、可选择、可校验、可跨机器重现」的契约。本文件只出设计，不改生效配置。
@@ -198,6 +198,20 @@ foreach ($group in $plan.Groups) {
     finally { $sw.Stop() }
 }
 ```
+
+**作用域契约（Phase 2 实现期补，教训见 DEC-018）**
+
+加载器在模块作用域里运行，而以下三件事必须发生在**全局作用域**，否则症状是「不报错、只是不生效」：
+
+| 项 | 在模块里做的后果 | 正确做法 |
+| --- | --- | --- |
+| `function global:x` | 仍绑在模块会话状态，用户敲不到 | 把函数定义写成**字符串**带回 profile 执行 |
+| `Import-Module`（预测器插件） | 只有加载器自己可见，PSReadLine 找不到 | `Import-Module -Global` |
+| `Set-PSReadLineKeyHandler` / `oh-my-posh init` / `zoxide init` | 只影响模块会话 | 同样投递为字符串，由 profile 一次 `Invoke-Expression` |
+
+因此加载器不直接产生跨作用域副作用，而是产出两样东西：模块内的**渲染类**操作（Logo/欢迎屏，走模块函数即可）与 `Get-ProfilePendingCode` 返回的**待执行代码字符串**（键位/别名/提示符/zoxide/预测器）。profile 负责后者的一次性执行。这是刻意设计，不是临时补丁。
+
+另两条实测陷阱：`Set-PSReadLineOption -EditMode` 会把已设键位重置为默认（不要带它）；`Set-StrictMode` 会传染进 dot-source 的 profile，把其自身写法判成错误（加载器需临时关掉再恢复）。
 
 `skipped` 与 `failed` 必须区分：`skipped` 是预期内的（缺依赖），`failed` 是缺陷。`erge profile doctor` 对前者给安装入口，对后者给错误原文与复现命令。
 

@@ -41,12 +41,19 @@ _erge_hardware() {
 }
 
 _erge_welcome() {
+    # 分组开关（05-groups.sh 由 Deploy 生成）：任意一组启用就渲染欢迎屏
+    local any=0
+    [ "${_ERGE_GROUP_brand_logo:-1}" = "1" ] && any=1
+    [ "${_ERGE_GROUP_welcome_fortune:-1}" = "1" ] && any=1
+    [ "${_ERGE_GROUP_welcome_hardware:-1}" = "1" ] && any=1
+    [ "$any" = "1" ] || return 0
+
     clear
-    _erge_logo
-    _erge_fortune
+    [ "${_ERGE_GROUP_brand_logo:-1}" = "1" ] && _erge_logo
+    [ "${_ERGE_GROUP_welcome_fortune:-1}" = "1" ] && _erge_fortune
     printf '\n'
     printf '%s  💡 二哥提示：坑已填平，请开始你的表演～%s\n' "$gray" "$reset"
-    _erge_hardware
+    [ "${_ERGE_GROUP_welcome_hardware:-1}" = "1" ] && _erge_hardware
     printf '%s  ==========================================%s\n\n' "$gray" "$reset"
 }
 

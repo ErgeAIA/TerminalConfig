@@ -1,0 +1,437 @@
+﻿#Requires -Version 7.0
+<#
+.SYNOPSIS
+  配置分组清单的校验器（设计见 docs/design/profile-groups.md 第 3 节）。
+.DESCRIPTION
+  manifest 是加载器的唯一输入，写错必须在校验阶段暴露，而不是运行时静默降级。
+  校验四类：schema / naming / referential / conflict。
+#>
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$script:Kinds = @('keybinding', 'alias', 'function', 'help', 'brand', 'welcome', 'prompt', 'integration')
+$script:Shells = @('pwsh', 'bash', 'wezterm')
+$script:Loads = @('eager', 'lazy', 'onidle')
+$script:ItemTypes = @('psreadline', 'alias', 'function', 'poshTheme', 'zoxide', 'zoxidePredictor', 'psfzf', 'predictorModule', 'logo', 'welcome', 'help', 'bashAlias', 'bashComplete')
+
+function Add-Issue {
+    param([System.Collections.Generic.List[object]]$Bag, [string]$Category, [string]$GroupId, [string]$Message)
+    $Bag.Add([pscustomobject]@{
+            Category = $Category
+            GroupId  = $GroupId
+            Message  = $Message
+        })
+}
+
+function Test-GroupManifest {
+    <#
+    .SYNOPSIS
+        校验 manifest，返回问题列表（空数组表示通过）。
+    #>
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param(
+        [Parameter(Mandatory)][string]$ManifestPath,
+        [Parameter(Mandatory)][string]$DepsPath
+    )
+
+    $issues = New-Object System.Collections.Generic.List[object]
+
+    if (-not (Test-Path -LiteralPath $ManifestPath)) { throw "manifest 不存在：$ManifestPath" }
+    if (-not (Test-Path -LiteralPath $DepsPath)) { throw "依赖清单不存在：$DepsPath" }
+
+    $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $deps = Get-Content -LiteralPath $DepsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $depIds = @($deps.dependencies | ForEach-Object { $_.id })
+
+    # ---- schema ----
+    if (-not $manifest.PSObject.Properties['schemaVersion']) {
+        Add-Issue $issues 'schema' '' '缺少 schemaVersion'
+    }
+    elseif ([int]$manifest.schemaVersion -ne 1) {
+        Add-Issue $issues 'schema' '' "schemaVersion 应为 1，实际 $($manifest.schemaVersion)"
+    }
+    if (-not $manifest.PSObject.Properties['groups']) {
+        Add-Issue $issues 'schema' '' '缺少 groups 数组'
+        return $issues.ToArray()
+    }
+
+    $groups = @($manifest.groups)
+    if ($groups.Count -eq 0) { Add-Issue $issues 'schema' '' 'groups 为空' }
+
+    $seenIds = @{}
+    $seenChords = @{}
+    $seenHelp = @{}
+
+    foreach ($group in $groups) {
+        $gid = if ($group.PSObject.Properties['id']) { "$($group.id)" } else { '<无 id>' }
+
+        # id
+        if (-not $group.PSObject.Properties['id']) {
+            Add-Issue $issues 'schema' $gid '缺少 id'
+        }
+        elseif ("$($group.id)" -notmatch '^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$') {
+            Add-Issue $issues 'naming' $gid "id 格式非法（应为 <域>.<能力>，全小写点分）：$($group.id)"
+        }
+        elseif ($seenIds.ContainsKey("$($group.id)")) {
+            Add-Issue $issues 'naming' $gid "id 重复：$($group.id)"
+        }
+        else {
+            $seenIds["$($group.id)"] = $true
+        }
+
+        # title / kind / shells / load / default
+        if (-not $group.PSObject.Properties['title'] -or -not "$($group.title)".Trim()) {
+            Add-Issue $issues 'schema' $gid '缺少 title'
+        }
+        if (-not $group.PSObject.Properties['kind'] -or "$($group.kind)" -notin $script:Kinds) {
+            Add-Issue $issues 'schema' $gid "kind 非法：$($group.kind)（允许：$($script:Kinds -join '/')）"
+        }
+        if (-not $group.PSObject.Properties['shells'] -or @($group.shells).Count -eq 0) {
+            Add-Issue $issues 'schema' $gid '缺少 shells'
+        }
+        else {
+            foreach ($shell in @($group.shells)) {
+                if ("$shell" -notin $script:Shells) {
+                    Add-Issue $issues 'schema' $gid "shells 含未知值：$shell"
+                }
+            }
+        }
+        if ($group.PSObject.Properties['load'] -and "$($group.load)" -notin $script:Loads) {
+            Add-Issue $issues 'schema' $gid "load 非法：$($group.load)"
+        }
+        if (-not $group.PSObject.Properties['default']) {
+            Add-Issue $issues 'schema' $gid '缺少 default（必须显式声明，避免默认值靠猜）'
+        }
+
+        # requires
+        $requires = @()
+        if ($group.PSObject.Properties['requires']) { $requires = @($group.requires) }
+        foreach ($req in $requires) {
+            if ("$req" -notin $depIds) {
+                Add-Issue $issues 'referential' $gid "requires 指向不存在的依赖：$req（否则「自动跳过」永不触发）"
+            }
+        }
+        if ($group.PSObject.Properties['default'] -and -not [bool]$group.default -and $requires.Count -eq 0) {
+            if (-not $group.PSObject.Properties['defaultOffReason'] -or -not "$($group.defaultOffReason)".Trim()) {
+                Add-Issue $issues 'schema' $gid 'default=false 的组必须给 defaultOffReason（防止随手关掉用户没要的东西）'
+            }
+        }
+
+        # items
+        $items = @()
+        if ($group.PSObject.Properties['items']) { $items = @($group.items) }
+        # help 组的内容在 help[] 里，items 为空是合法的
+        $helpEntries = @()
+        if ($group.PSObject.Properties['help']) { $helpEntries = @($group.help) }
+        if ($items.Count -eq 0 -and "$($group.kind)" -ne 'prompt') {
+            if ($helpEntries.Count -eq 0) {
+                Add-Issue $issues 'schema' $gid 'items 与 help 同时为空（prompt 组除外）'
+            }
+        }
+        foreach ($item in $items) {
+            if (-not $item.PSObject.Properties['type'] -or "$($item.type)" -notin $script:ItemTypes) {
+                Add-Issue $issues 'schema' $gid "item.type 非法：$($item.type)"
+                continue
+            }
+            if ("$($item.type)" -eq 'psreadline') {
+                foreach ($field in @('chord', 'function')) {
+                    if (-not $item.PSObject.Properties[$field] -or -not "$($item.$field)".Trim()) {
+                        Add-Issue $issues 'schema' $gid "psreadline item 缺少 $field"
+                    }
+                }
+                # 键位冲突：同一 shell 内一个 chord 只能属于一组
+                foreach ($shell in @($group.shells)) {
+                    $key = "$shell|$($item.chord)"
+                    if ($seenChords.ContainsKey($key)) {
+                        Add-Issue $issues 'conflict' $gid "键位冲突：$shell 的 $($item.chord) 已被组 $($seenChords[$key]) 占用"
+                    }
+                    else {
+                        $seenChords[$key] = $gid
+                    }
+                }
+            }
+            if ("$($item.type)" -eq 'alias') {
+                foreach ($field in @('name', 'definition')) {
+                    if (-not $item.PSObject.Properties[$field] -or -not "$($item.$field)".Trim()) {
+                        Add-Issue $issues 'schema' $gid "alias item 缺少 $field"
+                    }
+                }
+            }
+            if ("$($item.type)" -eq 'function') {
+                if (-not $item.PSObject.Properties['name'] -or -not "$($item.name)".Trim()) {
+                    Add-Issue $issues 'schema' $gid 'function item 缺少 name'
+                }
+            }
+            if ("$($item.type)" -eq 'help') {
+                foreach ($field in @('command', 'desc')) {
+                    if (-not $item.PSObject.Properties[$field]) {
+                        Add-Issue $issues 'schema' $gid "help item 缺少 $field"
+                    }
+                }
+                $cmd = "$($item.command)"
+                if ($seenHelp.ContainsKey($cmd)) {
+                    Add-Issue $issues 'conflict' $gid "帮助命令重复：$cmd（已被组 $($seenHelp[$cmd]) 占用，说明分组切分错了）"
+                }
+                else {
+                    $seenHelp[$cmd] = $gid
+                }
+            }
+        }
+
+        # 颜色：只允许语义名，不允许字面色值
+        # 颜色只允许语义名：items 与 help 两处都要查（help 组的颜色写在 help[] 里）
+        $colorCarriers = @($items) + @($helpEntries)
+        foreach ($item in $colorCarriers) {
+            if (-not $item.PSObject.Properties['color']) { continue }
+            $color = "$($item.color)"
+            if ($color.StartsWith('#') -or $color -match '^\d{1,3};\d{1,3};\d{1,3}$' -or $color.Contains([string][char]27)) {
+                Add-Issue $issues 'schema' $gid "color 必须是语义名，不得写色值：$color"
+            }
+        }
+    }
+
+    # 品牌两处分立：logo 与 prompt 必须同时存在或同时缺失
+    $brandIds = @($groups | Where-Object { "$($_.id)" -like 'brand.*' } | ForEach-Object { "$($_.id)" })
+    $hasLogo = $brandIds -contains 'brand.logo'
+    $hasPrompt = $brandIds -contains 'brand.prompt'
+    if ($hasLogo -ne $hasPrompt) {
+        Add-Issue $issues 'conflict' '' 'brand.logo 与 brand.prompt 必须成对出现：ErgeAIA 品牌名在两处定义（像素字 + 主题 template），只留一处会导致改名漏改'
+    }
+
+    return $issues.ToArray()
+}
+
+Export-ModuleMember -Function Test-GroupManifest
+
+# ---------------------------------------------------------------- 选择层与计划
+function Get-ProfileLocalSelection {
+    <#
+    .SYNOPSIS
+        读取用户选择层（profile.local.json，gitignore）。缺失或损坏时回退全默认并给出原因。
+    .OUTPUTS
+        PSCustomObject: Disabled[] / Enabled[] / Source / Warning
+    #>
+    [CmdletBinding()]
+    param([string]$Path)
+
+    $result = [pscustomobject]@{
+        Disabled = @()
+        Enabled  = @()
+        Source   = 'default'
+        Warning  = ''
+    }
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return $result }
+
+    try {
+        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+        if (-not $raw.Trim()) { return $result }
+        $json = $raw | ConvertFrom-Json
+        $result.Source = 'local'
+        if ($json.PSObject.Properties['disabled']) { $result.Disabled = @($json.disabled) }
+        if ($json.PSObject.Properties['enabled']) { $result.Enabled = @($json.enabled) }
+    }
+    catch {
+        $result.Source = 'default'
+        $result.Warning = "profile.local.json 无法解析，已回退全默认：$($_.Exception.Message)"
+    }
+    return $result
+}
+
+function Get-ProfilePlan {
+    <#
+    .SYNOPSIS
+        纯函数：manifest + 用户选择 + 环境状态 → 有序加载计划。不产生任何副作用。
+    .PARAMETER Manifest
+        已解析的 manifest 对象（或路径）。
+    .PARAMETER Selection
+        Get-ProfileLocalSelection 的结果（或路径）。
+    .PARAMETER EnvState
+        deps.json id → 是否可用。为空时不做依赖判定（全部视为可用）。
+    .OUTPUTS
+        PSCustomObject: Groups[]（含 Stage/Status/Reason），StageCount
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Manifest,
+        $Selection,
+        [hashtable]$EnvState = @{},
+        [string[]]$Shell = @('pwsh')
+    )
+
+    if ($Manifest -is [string]) {
+        $Manifest = Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
+    if ($Selection -is [string]) { $Selection = Get-ProfileLocalSelection -Path $Selection }
+    if (-not $Selection) { $Selection = Get-ProfileLocalSelection }
+
+    $disabled = @($Selection.Disabled)
+    $enabled = @($Selection.Enabled)
+
+    $planned = foreach ($group in @($Manifest.groups)) {
+        $gid = "$($group.id)"
+
+        # 1) 用户选择
+        $isOn = [bool]$group.default
+        if ($disabled -contains $gid) { $isOn = $false }
+        if ($enabled -contains $gid) { $isOn = $true }
+
+        # 2) 该 shell 是否适用
+        $applies = @($group.shells) | Where-Object { $_ -in $Shell }
+        if (-not $applies) { continue }
+
+        $status = 'loaded'
+        $reason = ''
+
+        if (-not $isOn) {
+            $status = 'disabled'
+            $reason = if ($disabled -contains $gid) { '用户在 profile.local.json 中关闭' } else { '默认关闭' }
+        }
+        else {
+            # 3) 依赖判定
+            $missing = @()
+            foreach ($req in @($group.requires)) {
+                if ($EnvState.ContainsKey("$req") -and -not $EnvState["$req"]) { $missing += "$req" }
+            }
+            if ($missing.Count -gt 0) {
+                $status = 'skipped'
+                $reason = "缺少依赖：$($missing -join ', ')"
+            }
+        }
+
+        [pscustomobject]@{
+            Id      = $gid
+            Title   = "$($group.title)"
+            Kind    = "$($group.kind)"
+            Load    = if ($group.PSObject.Properties['load']) { "$($group.load)" } else { 'eager' }
+            Stage   = Get-ProfileStage -Kind "$($group.kind)" -Load $(if ($group.PSObject.Properties['load']) { "$($group.load)" } else { 'eager' })
+            Status  = $status
+            Reason  = $reason
+            Group   = $group
+        }
+    }
+
+    $ordered = @($planned | Sort-Object -Property Stage, Id)
+    return [pscustomobject]@{
+        Groups     = $ordered
+        StageCount = @($ordered | ForEach-Object { $_.Stage } | Sort-Object -Unique).Count
+    }
+}
+
+function Get-ProfileStage {
+    <#
+    .SYNOPSIS
+        由 kind 与 load 派生加载阶段。顺序理由见 docs/design/profile-groups.md 第 5 节。
+    #>
+    [CmdletBinding()]
+    [OutputType([int])]
+    param([string]$Kind, [string]$Load = 'eager')
+
+    if ($Load -eq 'onidle') { return 9 }
+    switch ($Kind) {
+        'palette'     { return 0 }
+        'keybinding'  { return 1 }
+        'alias'       { return 2 }
+        'prompt'      { return 3 }
+        'integration' { return 4 }
+        'function'    { return 5 }
+        'brand'       { return 6 }
+        'welcome'     { return 7 }
+        'help'        { return 8 }
+        default       { return 5 }
+    }
+}
+
+function Get-ProfileStatusText {
+    <#
+    .SYNOPSIS
+        把计划渲染成可直接给人看的状态表（erge profile 的正文）。
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([Parameter(Mandatory)]$Plan)
+
+    $lines = @()
+    $icon = @{ loaded = '[on ]'; disabled = '[off]'; skipped = '[--]'; failed = '[ERR]' }
+    foreach ($entry in $Plan.Groups) {
+        $mark = if ($icon.ContainsKey($entry.Status)) { $icon[$entry.Status] } else { '[ ? ]' }
+        $line = "  {0} {1,-28} {2}" -f $mark, $entry.Id, $entry.Title
+        if ($entry.Reason) { $line += "  <- $($entry.Reason)" }
+        $lines += $line
+    }
+    return $lines
+}
+
+function Get-ProfileDoctorText {
+    <#
+    .SYNOPSIS
+        体检输出：发现问题 → 原因 → 方案 → 可执行入口。
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]$Plan,
+        $Catalog,
+        [string]$LocalPath
+    )
+
+    $lines = @()
+    $problems = @($Plan.Groups | Where-Object { $_.Status -in @('skipped', 'failed') })
+    if ($problems.Count -eq 0) {
+        $lines += '  没有发现问题：所有启用组的依赖都已满足。'
+    }
+    else {
+        $byWinget = @{}
+        if ($Catalog) {
+            foreach ($dep in @($Catalog.dependencies)) {
+                if ($dep.PSObject.Properties['wingetId'] -and $dep.wingetId) { $byWinget["$($dep.id)"] = "$($dep.wingetId)" }
+            }
+        }
+        foreach ($p in $problems) {
+            $lines += "  $($p.Id)：$($p.Reason)"
+            foreach ($req in @($p.Group.requires)) {
+                if ($byWinget.ContainsKey("$req")) {
+                    $lines += "      安装入口：winget install --id $($byWinget[$req]) --exact"
+                }
+            }
+            $lines += "      如果不需要这组：erge profile disable $($p.Id)"
+        }
+    }
+    if ($LocalPath -and -not (Test-Path -LiteralPath $LocalPath)) {
+        $lines += "  提示：还没有 $LocalPath，当前全部按 manifest 默认值运行。"
+    }
+    return $lines
+}
+
+function New-ProfileLocalSelection {
+    <#
+    .SYNOPSIS
+        写入用户选择层。只动 disabled/enabled 两个数组，保留文件其余字段。
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [string[]]$Disabled,
+        [string[]]$Enabled
+    )
+
+    $doc = [ordered]@{ schemaVersion = 1; disabled = @(); enabled = @() }
+    if (Test-Path -LiteralPath $Path) {
+        try {
+            $existing = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($existing.PSObject.Properties['disabled']) { $doc.disabled = @($existing.disabled) }
+            if ($existing.PSObject.Properties['enabled']) { $doc.enabled = @($existing.enabled) }
+        }
+        catch { Write-Warning "现有 profile.local.json 无法解析，将被重写：$($_.Exception.Message)" }
+    }
+    if ($PSBoundParameters.ContainsKey('Disabled')) { $doc.disabled = @($Disabled | Sort-Object -Unique) }
+    if ($PSBoundParameters.ContainsKey('Enabled')) { $doc.enabled = @($Enabled | Sort-Object -Unique) }
+
+    if ($PSCmdlet.ShouldProcess($Path, '写入用户选择层')) {
+        $json = ([pscustomobject]$doc) | ConvertTo-Json -Depth 6
+        [System.IO.File]::WriteAllText($Path, $json + "`n", [System.Text.UTF8Encoding]::new($false))
+    }
+    return [pscustomobject]$doc
+}
+
+Export-ModuleMember -Function Test-GroupManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Get-ProfileDoctorText, New-ProfileLocalSelection

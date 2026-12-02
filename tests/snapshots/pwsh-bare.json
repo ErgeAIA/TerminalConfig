@@ -1396,7 +1396,9 @@
       "present": false
     },
     "jq": {
-      "present": false
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\jq.exe",
+      "version": "jq-1.8.2"
     },
     "uv": {
       "present": true,
@@ -1436,7 +1438,13 @@
     }
   },
   "ui": {
-    "logoLines": [],
+    "logoLines": [
+      "\u001b[38;2;193;137;252m████  ███   ████  ███    ██  ██  ██ \u001b[0m",
+      "\u001b[38;2;251;108;160m█     █  █  █     █  █  █  █ ██ █  █\u001b[0m",
+      "\u001b[38;2;0;188;197m███   ███   █ ██  ███   ███  ██ ███ \u001b[0m",
+      "\u001b[38;2;59;156;246m█     █ █   █  █  █     █  █ ██ █  █\u001b[0m",
+      "\u001b[38;2;183;184;64m████  █  █  ████  ████  █  █ ██ █  █\u001b[0m"
+    ],
     "welcomeRendered": false,
     "promptFunctionFrom": "global",
     "poshTheme": null
@@ -4029,6 +4037,10 @@
       "git": {
         "path": "/ucrt64/bin/git",
         "version": "git version 2.56.1.windows.1"
+      },
+      "jq": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links/jq",
+        "version": "jq-1.8.2"
       },
       "uv": {
         "path": "/c/Users/Administrator/.local/bin/uv",

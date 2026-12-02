@@ -13,3 +13,6 @@ bin/
 .DS_Store
 Thumbs.db
 *.swp
+
+# 用户选择层（DEC-017）：个人分组开关，不入库
+profile.local.json

@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -91,6 +91,18 @@ jobs:
           $newLogs = @($after | Where-Object { $before.Name -notcontains $_.Name -and $_.Name -like 'setup-*.jsonl' })
           if ($newLogs.Count -gt 0) { throw "WhatIf 不应写执行日志：$($newLogs.Name -join ', ')" }
           Write-Host '入口 dry-run 冒烟通过（未执行安装，未写日志）'
+          exit 0
+
+      - name: 分组清单校验与生成物比对
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File tools/profile/Test-GroupManifest.ps1
+          if ($LASTEXITCODE -ne 0) { throw "groups.json 校验未通过（退出码 $LASTEXITCODE）" }
+
+          & pwsh -NoProfile -File tools/profile/New-ProfileArtifact.ps1 -Check
+          if ($LASTEXITCODE -ne 0) {
+              throw "Bash 侧生成物与真源不一致：重跑 pwsh -NoProfile -File tools/profile/New-ProfileArtifact.ps1 后提交"
+          }
           exit 0
 
       - name: 脚本语法解析（仓库自维护脚本）

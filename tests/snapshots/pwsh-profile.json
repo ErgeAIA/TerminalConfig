@@ -1304,12 +1304,6 @@
       "name": "G:"
     },
     {
-      "name": "Get-CenteredIndent"
-    },
-    {
-      "name": "Get-MachineHardwareLabel"
-    },
-    {
       "name": "Get-PoshStackCount"
     },
     {
@@ -1367,12 +1361,6 @@
       "name": "S:"
     },
     {
-      "name": "Show-ErgeAiaLogo"
-    },
-    {
-      "name": "Show-WelcomeMessage"
-    },
-    {
       "name": "sysmon"
     },
     {
@@ -1392,9 +1380,6 @@
     },
     {
       "name": "W:"
-    },
-    {
-      "name": "Write-ErgeLogoLine"
     },
     {
       "name": "X:"
@@ -1426,6 +1411,14 @@
     {
       "name": "PSReadLine",
       "version": "2.4.5"
+    },
+    {
+      "name": "TerminalConfig.Groups",
+      "version": "0.0"
+    },
+    {
+      "name": "TerminalConfig.Profile",
+      "version": "1.0.0"
     }
   ],
   "subsystems": [
@@ -1485,7 +1478,9 @@
       "present": false
     },
     "jq": {
-      "present": false
+      "present": true,
+      "path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\jq.exe",
+      "version": "jq-1.8.2"
     },
     "uv": {
       "present": true,
@@ -4125,6 +4120,10 @@
         "path": "/ucrt64/bin/git",
         "version": "git version 2.56.1.windows.1"
       },
+      "jq": {
+        "path": "/c/Users/Administrator/AppData/Local/Microsoft/WinGet/Links/jq",
+        "version": "jq-1.8.2"
+      },
       "uv": {
         "path": "/c/Users/Administrator/.local/bin/uv",
         "version": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)"
@@ -4153,26 +4152,26 @@
   "startup": {
     "pwshBare": {
       "runs": 10,
-      "min": 215.9,
-      "p50": 221.8,
-      "p90": 234.5,
-      "max": 234.5,
+      "min": 226.3,
+      "p50": 234.9,
+      "p90": 245.5,
+      "max": 245.5,
       "method": "wall-clock: 每轮独立启动一次子进程，计入进程创建开销；pwshProfile 含采集期垫片"
     },
     "pwshProfile": {
       "runs": 10,
-      "min": 1051.6,
-      "p50": 1064.1,
-      "p90": 1103.4,
-      "max": 1103.4,
+      "min": 1199.4,
+      "p50": 1238.1,
+      "p90": 1406.2,
+      "max": 1406.2,
       "method": "wall-clock: 每轮独立启动一次子进程，计入进程创建开销；pwshProfile 含采集期垫片"
     },
     "bashLogin": {
       "runs": 10,
-      "min": 1200.0,
-      "p50": 1233.8,
-      "p90": 1245.2,
-      "max": 1245.2,
+      "min": 1300.1,
+      "p50": 1338.0,
+      "p90": 1392.5,
+      "max": 1392.5,
       "method": "wall-clock: 每轮独立启动一次子进程，计入进程创建开销；pwshProfile 含采集期垫片"
     }
   }

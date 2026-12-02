@@ -232,10 +232,22 @@ function Get-UiSnapshot {
         promptFunctionFrom = ''
         poshTheme          = ConvertTo-NormalizedValue $env:POSH_THEME
     }
-    if (Get-Command Show-ErgeAiaLogo -ErrorAction Ignore) {
+    # 兼容两个世代：分组化前的 Show-ErgeAiaLogo、分组化后的 Write-ErgeLogo
+    $logoCommand = @('Show-ErgeAiaLogo', 'Write-ErgeLogo') |
+        Where-Object { Get-Command $_ -ErrorAction Ignore } |
+        Select-Object -First 1
+    if ($logoCommand) {
         try {
-            # Write-Host 走信息流（6），捕获后只留方块字行，丢弃随窗口宽度变化的缩进
-            $lines = Show-ErgeAiaLogo 6>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '[\u2588]' }
+            # Write-Host 走信息流（6）：InformationRecord 本身 ToString() 为空，
+            # 正文在 MessageData.Message 里（实测，不能用 "$_"）。
+            # 只留方块字行，并去掉随窗口宽度变化的缩进。
+            $lines = & $logoCommand 6>&1 | ForEach-Object {
+                $text = if ($_.PSObject.Properties['MessageData'] -and $_.MessageData.PSObject.Properties['Message']) {
+                    "$($_.MessageData.Message)"
+                }
+                else { "$_" }
+                $text.Trim()
+            } | Where-Object { $_ -match '[\u2588]' }
             $ui.logoLines = @($lines)
         }
         catch { $ui.logoLines = @() }

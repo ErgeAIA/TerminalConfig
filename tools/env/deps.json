@@ -13,7 +13,9 @@
       "detect": {
         "type": "command",
         "target": "pwsh",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+\\.\\d+)",
         "minVersion": "7.0.0"
       }
@@ -29,13 +31,20 @@
       "detect": {
         "type": "command",
         "target": "oh-my-posh",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
       },
       "verify": {
         "type": "command-output",
         "target": "oh-my-posh",
-        "args": ["init", "pwsh", "--config", "%REPO%\\PowerShell\\themes\\unicorn.omp.json"]
+        "args": [
+          "init",
+          "pwsh",
+          "--config",
+          "%REPO%\\PowerShell\\themes\\unicorn.omp.json"
+        ]
       }
     },
     {
@@ -49,13 +58,18 @@
       "detect": {
         "type": "command",
         "target": "zoxide",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
       },
       "verify": {
         "type": "command-output",
         "target": "zoxide",
-        "args": ["init", "powershell"]
+        "args": [
+          "init",
+          "powershell"
+        ]
       }
     },
     {
@@ -69,7 +83,9 @@
       "detect": {
         "type": "command",
         "target": "fzf",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
       }
     },
@@ -84,7 +100,9 @@
       "detect": {
         "type": "command",
         "target": "bat",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
       }
     },
@@ -206,8 +224,27 @@
       "detect": {
         "type": "command",
         "target": "nvidia-smi",
-        "args": ["--version"],
+        "args": [
+          "--version"
+        ],
         "versionPattern": "(\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "jq",
+      "name": "jq",
+      "purpose": "开发/CI 工具：校验分组清单、比对生成物（不在 bash 启动路径上）",
+      "required": false,
+      "scope": "dev",
+      "admin": false,
+      "wingetId": "jqlang.jq",
+      "detect": {
+        "type": "command",
+        "target": "jq",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "jq-(\\d+\\.\\d+\\.\\d+)"
       }
     }
   ]

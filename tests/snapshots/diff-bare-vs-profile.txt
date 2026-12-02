@@ -3,16 +3,15 @@ before: tests/snapshots/pwsh-bare.json
 after : tests/snapshots/pwsh-profile.json
 ignored: startup
 
-removed (7)
+removed (6)
   - capture.notes  =>  prediction-disabled-under-output-redirection: 真实窗口的 PredictionSource 未被采集，需人工确认
   - events  =>  
   - functions[name=Clear-Host].name  =>  Clear-Host
   - subsystems.implementation  =>  System.Management.Automation.Subsystem.Feedback.GeneralCommandErrorFeedback, System.Management.Automation, Version=7.6.0.500, Culture=neutral, PublicKeyToken=31bf3856ad364e35
   - subsystems.kind  =>  FeedbackProvider
   - subsystems.name  =>  General Feedback
-  - ui.logoLines  =>  
 
-added (50)
+added (44)
   + aliases[name=z].definition  =>  __zoxide_z
   + aliases[name=z].name  =>  z
   + aliases[name=z].scope  =>  AllScope
@@ -31,19 +30,18 @@ added (50)
   + functions[name=__zoxide_z].name  =>  __zoxide_z
   + functions[name=__zoxide_zi].name  =>  __zoxide_zi
   + functions[name=erge].name  =>  erge
-  + functions[name=Get-CenteredIndent].name  =>  Get-CenteredIndent
-  + functions[name=Get-MachineHardwareLabel].name  =>  Get-MachineHardwareLabel
   + functions[name=Get-PoshStackCount].name  =>  Get-PoshStackCount
   + functions[name=go].name  =>  go
-  + functions[name=Show-ErgeAiaLogo].name  =>  Show-ErgeAiaLogo
-  + functions[name=Show-WelcomeMessage].name  =>  Show-WelcomeMessage
   + functions[name=sysmon].name  =>  sysmon
   + functions[name=vram-watch].name  =>  vram-watch
-  + functions[name=Write-ErgeLogoLine].name  =>  Write-ErgeLogoLine
   + modules[name=CompletionPredictor].name  =>  CompletionPredictor
   + modules[name=CompletionPredictor].version  =>  0.1.1
   + modules[name=oh-my-posh-core].name  =>  oh-my-posh-core
   + modules[name=oh-my-posh-core].version  =>  0.0
+  + modules[name=TerminalConfig.Groups].name  =>  TerminalConfig.Groups
+  + modules[name=TerminalConfig.Groups].version  =>  0.0
+  + modules[name=TerminalConfig.Profile].name  =>  TerminalConfig.Profile
+  + modules[name=TerminalConfig.Profile].version  =>  1.0.0
   + psreadline.bound[key=Ctrl+d].description  =>  Delete the character under the cursor
   + psreadline.bound[key=Ctrl+d].function  =>  DeleteChar
   + psreadline.bound[key=Ctrl+d].key  =>  Ctrl+d
@@ -58,11 +56,6 @@ added (50)
   + subsystems[name=Zoxide].implementation  =>  TerminalConfig.Prediction.ZoxidePredictor
   + subsystems[name=Zoxide].kind  =>  CommandPredictor
   + subsystems[name=Zoxide].name  =>  Zoxide
-  + ui.logoLines[0]  =>  [38;2;193;137;252m████  ███   ████  ███    ██  ██  ██ [0m
-  + ui.logoLines[1]  =>  [38;2;251;108;160m█     █  █  █     █  █  █  █ ██ █  █[0m
-  + ui.logoLines[2]  =>  [38;2;0;188;197m███   ███   █ ██  ███   ███  ██ ███ [0m
-  + ui.logoLines[3]  =>  [38;2;59;156;246m█     █ █   █  █  █     █  █ ██ █  █[0m
-  + ui.logoLines[4]  =>  [38;2;183;184;64m████  █  █  ████  ████  █  █ ██ █  █[0m
 
 changed (16)
   ~ aliases[name=cat].definition  :  Get-Content  ->  bat
