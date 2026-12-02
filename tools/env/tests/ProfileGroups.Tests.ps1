@@ -195,3 +195,28 @@ Describe 'live 部署路径（junction）解析' {
         (Get-ErgeManifest).groups.Count | Should -BeGreaterThan 0
     }
 }
+
+Describe '函数组入口（无参调用回归）' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
+    }
+
+    It 'Invoke-ErgeFunction -Name erge 无参不抛（回归：$null 被当位置参数展开）' {
+        { Invoke-ErgeFunction -Name 'erge' 6>&1 | Out-Null } | Should -Not -Throw
+    }
+
+    It 'Invoke-ErgeFunction -Name go 无参不抛' {
+        { Invoke-ErgeFunction -Name 'go' 6>&1 | Out-Null } | Should -Not -Throw
+    }
+
+    It 'Clear-ErgeHost 在无控制台时不抛' {
+        { Clear-ErgeHost } | Should -Not -Throw
+    }
+
+    It '模块内无重复函数定义（回归：曾因拼接把整块函数重复一遍）' {
+        $text = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psm1') -Raw
+        $names = [regex]::Matches($text, '(?m)^function\s+([\w-]+)') | ForEach-Object { $_.Groups[1].Value }
+        $dupes = @($names | Group-Object | Where-Object { $_.Count -gt 1 })
+        $dupes.Count | Should -Be 0
+    }
+}

@@ -10,7 +10,7 @@
         'Write-ErgeLogo', 'Show-ErgeWelcome', 'Get-ErgeHardwareLabel', 'Register-ZoxideCompleter',
         'Register-ZoxidePredictor', 'Register-ErgeFunctionStub', 'Invoke-ErgeFunction', 'Invoke-InGlobalScope',
         'Get-ProfilePendingCode', 'Get-ZoxideCompleterCode', 'Get-ZoxidePredictorCode', 'Invoke-ProfileItem',
-        'Resolve-ErgeRealPath', 'Find-ErgeRepoRoot',
+        'Resolve-ErgeRealPath', 'Find-ErgeRepoRoot', 'Clear-ErgeHost',
         'Show-ErgeHelp', 'Show-ErgeProfile', 'Get-ErgeManifest', 'Get-ErgeEnvStateMap', 'Get-GpuMemoryInfo'
     )
     CmdletsToExport   = @()
