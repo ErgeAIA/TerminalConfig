@@ -283,3 +283,39 @@ Describe '状态表与选择器（行号 / 区间 / id）' {
         ($r.Errors -join ' ') | Should -Match '没有这个组'
     }
 }
+
+Describe '关闭分组后 erge 帮助同步收敛' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
+        $script:localPath = Join-Path $script:RepoRoot 'profile.local.json'
+        $script:backup = if (Test-Path -LiteralPath $script:localPath) { Get-Content -LiteralPath $script:localPath -Raw } else { $null }
+    }
+
+    AfterAll {
+        if ($null -ne $script:backup) {
+            [System.IO.File]::WriteAllText($script:localPath, $script:backup, [System.Text.UTF8Encoding]::new($false))
+        }
+        else { Remove-Item -LiteralPath $script:localPath -ErrorAction Ignore }
+    }
+
+    It '禁用的 help 组不出现在 erge 输出里（回归：diff 显示已关但 erge 照旧全列）' {
+        $json = '{"schemaVersion":1,"disabled":["help.ollama","help.openclaw","help.wsl"],"enabled":[]}'
+        [System.IO.File]::WriteAllText($script:localPath, $json, [System.Text.UTF8Encoding]::new($false))
+
+        $out = (Show-ErgeHelp 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $out | Should -Not -Match 'Ollama'
+        $out | Should -Not -Match 'WSL'
+        $out | Should -Not -Match 'OpenClaw'
+        $out | Should -Match 'UV'
+    }
+
+    It '全部 help 组关闭时给出可行动提示，而不是空白' {
+        $ids = @((Get-Content $script:ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).groups |
+                Where-Object { "$($_.kind)" -eq 'help' } | ForEach-Object { "$($_.id)" })
+        $json = (@{ schemaVersion = 1; disabled = $ids; enabled = @() } | ConvertTo-Json -Depth 4)
+        [System.IO.File]::WriteAllText($script:localPath, $json, [System.Text.UTF8Encoding]::new($false))
+
+        $out = (Show-ErgeHelp 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $out | Should -Match 'erge profile'
+    }
+}

@@ -439,8 +439,22 @@ function Show-ErgeHelp {
     Write-ErgeLogo
     Write-Host ''
 
+    # 帮助必须按同一份计划过滤：关掉的组不能还出现在 erge 里
+    # （否则表现为「profile 显示 26/29，但 erge 照旧全列」）
     $manifest = Get-ErgeManifest
-    $helpGroups = @($manifest.groups | Where-Object { "$($_.kind)" -eq 'help' })
+    $selection = Get-ProfileLocalSelection -Path (Join-Path $script:RepoRoot 'profile.local.json')
+    $plan = Get-ProfilePlan -Manifest $manifest -Selection $selection -Shell @('pwsh')
+    $enabledIds = @($plan.Groups | Where-Object { $_.Status -eq 'loaded' } | ForEach-Object { $_.Id })
+
+    $helpGroups = @($manifest.groups | Where-Object {
+            "$($_.kind)" -eq 'help' -and $enabledIds -contains "$($_.id)"
+        })
+
+    if ($helpGroups.Count -eq 0) {
+        Write-Host ($palette.muted + '  帮助分类全部被关闭。用 erge profile 查看并重新启用。' + $palette.reset)
+        Write-Host ''
+        return
+    }
 
     foreach ($group in $helpGroups) {
         $entries = @($group.help)
@@ -601,8 +615,9 @@ function Show-ErgeProfile {
 
     $selection = Get-ProfileLocalSelection -Path $localPath
     $allIds = @($manifest.groups | ForEach-Object { "$($_.id)" })
-    # 行号必须与 list 显示的一致：用同一份计划（同一排序、同一选择层）
-    $listPlan = Get-ProfilePlan -Manifest $manifest -Selection $selection -Shell @('pwsh', 'bash', 'wezterm')
+    # 行号必须与 list 显示的一致：用与当前会话相同的 shell 视图（pwsh），
+    # 否则 list 里混进 bash-only 组，行号与真正加载的计划错位。
+    $listPlan = Get-ProfilePlan -Manifest $manifest -Selection $selection -Shell @('pwsh')
 
     switch ($action) {
         'list' {
