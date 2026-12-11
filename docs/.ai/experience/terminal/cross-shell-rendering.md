@@ -2,7 +2,7 @@
 title: terminal · 跨 shell 渲染
 type: experience
 project: TerminalConfig
-updated: 2026-10-03
+updated: 2026-12-11
 description: >
   终端宽度探测、交互式守门、入库产物的可复现性与居中降级参数。
   AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -10,13 +10,13 @@ description: >
 
 # terminal · 跨 shell 渲染
 
-## 🟡 T1 — 终端列数按 `stty size` → `tput cols` → `$COLUMNS` → 常量兜底
+## 🟡 T1 — 终端列数优先 `$COLUMNS` + `checkwinsize`，再降级 `stty size`
 
-- **主张**：排版依赖终端宽度时按此优先级取值，第一个大于 0 的结果胜出，最后落到常量兜底。
-- **适用**：POSIX shell 与 MSYS / Cygwin 系（Git Bash）里任何按宽度做的对齐、居中、折行判断。PowerShell 前提不同——用 `$Host.UI.RawUI.WindowSize.Width`（取不到则返回 0 即不居中），不要照搬命令。
-- **Why**：`stty size` 直接向 tty 询问，最接近真实窗口；`tput cols` 在部分 MSYS 场景返回固定值；`$COLUMNS` 只在被显式导出时存在，非登录 shell 常为空。单一来源在某一环境下失真时，居中就会算错并导致折行（该修复的提交见 `Bash/lib/10-logo.sh` 的 `10-logo.sh:16-23`，来源 commit `5c920a8`）。
-- **How**：`if [ -t 1 ]; then cols=$(stty size 2>/dev/null | awk '{print $2}'); fi` → `(( cols > 0 )) 2>/dev/null || cols=$(tput cols 2>/dev/null)` → `|| cols=${COLUMNS:-0}` → `|| cols=80`。
-- **反例**：只读 `$COLUMNS`。用户在 Git Bash 里把窗口拉窄后，`$COLUMNS` 未被导出即为空，宽度算成兜底值，Logo 居中偏出并被折成两行。
+- **主张**：启动期排版要取终端宽度时，先开 `shopt -s checkwinsize` 并读 `$COLUMNS`（0 子进程）；为空/0 且 stdout 是 tty 时才调一次 `stty size`，用 `read` 内建解析；最后常量兜底。`tput cols` 不再参与，少一个进程且它在部分 MSYS 场景返回固定值。
+- **适用**：POSIX shell 与 MSYS / Cygwin 系（Git Bash）里按宽度做的对齐、居中、折行判断。PowerShell 前提不同——用 `$Host.UI.RawUI.WindowSize.Width`（取不到则返回 0 即不居中），不要照搬命令。
+- **Why**：启动期每 fork 一个 `stty`/`awk` 都是几十毫秒的 Windows 进程开销；`checkwinsize` 让 bash 在外部命令结束后自行更新 `COLUMNS`，正常交互窗口里启动后即已可用。保留 tty 判定与 `stty` 降级是为了覆盖 `COLUMNS` 尚未初始化的首次启动与非导出场景（2026-12-11 实测：`COLUMNS=120` → 缩进 42，`COLUMNS` 为空 → 降级 80）。
+- **How**：`shopt -s checkwinsize` → `cols=${COLUMNS:-0}` → `if (( cols <= 0 )) && [ -t 1 ]; then size=$(stty size 2>/dev/null); [ -n "$size" ] && read -r _ cols <<< "$size"; fi` → `(( cols > 0 )) || cols=80`。见 `Bash/lib/10-logo.sh`。
+- **反例**：只读 `$COLUMNS` 且不开 `checkwinsize`。用户把窗口拉窄后 `COLUMNS` 不更新，宽度仍是旧值，Logo 居中偏出并被折行；或每次启动都 `stty size | awk`，多两个进程、多几十毫秒，纯为拿一个 bash 已经维护的数字。
 
 ## 🟡 T2 — 交互式专属的启动逻辑，入口第一行就用 `[ -t 1 ]` 守门
 
@@ -60,8 +60,8 @@ description: >
 
 ## 🟡 T6 — 上游 shell-init 生成脚本在 MSYS 下不可盲信，须实测再信任
 
-- **主张**：zoxide 0.10.0 的 `zoxide init bash` 在 Git Bash / MSYS 下生成的 `__zoxide_pwd` 有引号 bug——`\command cygpath -w "\builtin pwd -L"` 把 `\builtin pwd -L` 当字面量传给 cygpath，实测返回垃圾路径 `D:\builtin pwd -L`（而非当前目录），导致 cd 历史记录失败。正确写法是 `\command cygpath -w "$(\builtin pwd -L)"`。
+- **主张**：zoxide 0.10.0 的 `zoxide init bash` 在 Git Bash / MSYS 下生成的 `__zoxide_pwd` 有引号 bug——`\command cygpath -w "\builtin pwd -L"` 把 `\builtin pwd -L` 当字面量传给 cygpath，实测返回垃圾路径 `D:\builtin pwd -L`（而非当前目录），导致 cd 历史记录失败。正确写法是 `\command cygpath -w "$(\builtin pwd -L)"`。**zoxide 0.11.0 已修复**（2026-12-11 实测 init 输出即为正确写法），升级后必须重新 dump init 再判断覆盖是否仍必要。
 - **适用**：MSYS / Cygwin 环境集成 zoxide 及其他会生成 shell 初始化代码的工具（starship、fzf 等同类）；升级 zoxide 后须复验 init 输出。
-- **Why**：生成代码里的命令替换被双引号错误吞掉，属上游在 MSYS 下缺少实测所致；本仓库 `Bash/lib/50-zoxide.sh:9-11` 用同名函数覆盖修复。
-- **How**：`eval "$(zoxide init bash)"` 后直接调一次 `__zoxide_pwd` 看是否返回真实路径；修复用同名函数在 eval 之后覆盖即可（hook 在每次提示符时才运行，覆盖必先生效）；修复同时要确认 PROMPT_COMMAND 链未被后加载的 init（如 oh-my-posh）覆盖——实测 `[__zoxide_hook, _omp_hook]` 数组追加成立。
-- **反例**：信任 init 输出不做实测，cd 记录静默失效且无报错；或修复后升级 zoxide，未复验覆盖函数是否仍必要——覆盖函数是等价实现，上游已修时保留亦无害，但应实测确认。
+- **Why**：生成代码里的命令替换被双引号错误吞掉，属上游在 MSYS 下缺少实测所致；本仓库 `Bash/lib/50-zoxide.sh` 曾在 eval 之后用同名函数覆盖修复。0.11.0 起该覆盖仅为「PWD→Windows 路径缓存」服务，不再承担修 bug 职责。
+- **How**：`eval "$(zoxide init bash)"` 后直接调一次 `__zoxide_pwd` 看是否返回真实路径；覆盖必须放在 `eval`/`source` 之后（hook 在每次提示符时才运行）；同时确认 PROMPT_COMMAND 链未被后加载的 init 覆盖——2026-12-11 实测 omp 33.4.2 用数组追加，`[__zoxide_hook, _omp_hook]` 成立。
+- **反例**：信任 init 输出不做实测，cd 记录静默失效且无报错；或升级 zoxide 后仍照抄旧 bug 注释、不重新 dump init，误以为覆盖不可删。

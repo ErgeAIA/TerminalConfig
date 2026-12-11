@@ -23,7 +23,8 @@ _erge_fortune() {
 
     local idx=$((RANDOM % 5))
     local today
-    today=$(date '+%Y.%m.%d')
+    # 内置 printf 取日期，省掉一次 date 子进程
+    printf -v today '%(%Y.%m.%d)T' -1
 
     printf '%s  ⚛️ %s · 宜折腾 [%s]%s\n' "$fluorescentOrange" "$today" "${names[$idx]}" "$reset"
     printf '%s  ✅ 宜：%s%s\n' "${yi_colors[$idx]}" "${yi[$idx]}" "$reset"

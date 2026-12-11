@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-12-02
+updated: 2026-12-11
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -18,9 +18,20 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：配置分组化 Phase 2a–2e 已落地（DEC-018）。三模块 + 生成产物 + `erge profile` 命令面全部可用；启动 +129ms 已作为已知代价记录，优化另开任务
-- **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 八个模块（00-colors 与 05-groups 为生成物，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
+- **阶段**：终端优化计划 Phase 1（Bash 启动加速 / 回车卡顿 / 分组守卫）已落地待用户验证（DEC-019）；Phase 2–6 未开始
+- **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-11 终端优化 Phase 1：Git Bash 启动加速 + 回车卡顿治理（DEC-019）
+  - 基线同机复测：`bash --login -i -c exit` 10 轮 p50 **1515.2ms**（p95 1735.1ms）；模块分解 30-welcome 568–664ms、60-prompt 187–224ms、50-zoxide 117–169ms、entry 124–156ms，其余模块 <2ms
+  - 新增 `Bash/lib/01-cache.sh`：缓存根 `%LOCALAPPDATA%\TerminalConfig\cache`，懒解析 `cygpath` 每 shell 最多一次，失败回退 `$HOME/.cache/terminalconfig`，写入临时文件 + `mv` 原子落盘
+  - 30-welcome 硬件行按主机名缓存（`hardware-MELI55A.txt`，命中 0 子进程，新增 `_erge_refresh_hardware`）；20-fortune 改 `printf -v '%(%Y.%m.%d)T' -1`；10-logo 改 `$COLUMNS` 优先 + `checkwinsize`，`stty size` 仅降级且用 `read` 解析，去掉 `tput`/`awk`
+  - 50-zoxide / 60-prompt 补分组守卫；zoxide / omp 的 init 输出按 exe mtime + 路径 + 格式版本缓存，omp `POSH_SESSION_ID` 每 shell 重新生成；缓存缺失/损坏/过期逐级回退原 `eval` 写法
+  - 重写 `__zoxide_hook` 把 PWD→Windows 路径缓存留在当前 shell：PWD 未变 0 外部进程，真正 `cd` 才调一次 `cygpath`
+  - 实测：warm p50 **711.1ms**（-53.1%），冷缓存首轮 1732.5ms（一次性探测+写缓存）；回车 zoxide hook 64ms → 约 0.12ms；`z`/`zi`/TAB 补全/提示符/硬件行正常；损坏缓存可自愈；临时 disable 两组后 `z` 与 omp 消失，恢复后工作区干净
+  - 门禁：Pester 68/68、PSScriptAnalyzer clean、`New-ProfileArtifact -Check` 一致、`tools/Measure-Startup.ps1` 语法解析通过
+  - omp 每次回车实测（只测不改）：TerminalConfig 224ms（Git 144ms）、AIVault 287ms（Git 181ms / Node 21ms）、python 目录 143ms（Python 117ms）
+  - 未验证：真实交互窗口的提示符观感、回车体感、omp segment 渲染（非交互环境限制），待用户验证
+  - 发现待拍板：zoxide 0.11.0 已修上游 `__zoxide_pwd` bug，仓库同名覆盖现仅为缓存层；启动期 `clear` 仍是外部进程（本次未改）
 - **最后更新**：2026-12-02 配置分组化 Phase 2a–2e：落地为三模块与生成产物（DEC-018）
   - 新增 `PowerShell/Modules/TerminalConfig.Palette/`（语义色名唯一色源，旧变量名为别名）、`TerminalConfig.Groups/`（清单校验 `Test-GroupManifest` + 纯函数计划器 `Get-ProfilePlan`）、`TerminalConfig.Profile/`（加载器 `Invoke-ProfilePlan` + 实现 `Invoke-ErgeFunction`/`Show-ErgeHelp`/`Show-ErgeProfile`）
   - `Microsoft.PowerShell_profile.ps1` 由 224 行瘦身为约 75 行薄转发层；`PowerShell/erge-tools.ps1` 删除（实现迁入模块）
@@ -175,5 +186,5 @@ description: >
   - 评估后删除 `archive/` 归档目录（旧资料含会误导 AI 的旧 AGENTS.md/CLAUDE.md）；原始 PSScript 目录仍保留作备份
   - 配置 git remote origin = https://github.com/ErgeAIA/TerminalConfig.git（更新流程：本地 commit 经 review 后直接 push）
   - 部署改为目录 junction 软连接：把 live 系统 profile 目录链接到项目 Profile/，项目成唯一权威源；收编 live 独有 Modules/、Scripts/、powershell.config.json 入项目；live 现运行项目 unicorn 主题（回滚备份存项目根 `.live_backup_*`）
-- **下一步**：① 用户开真实窗口验证按键手感与预测渲染（快照测不到）；② 单开「启动优化」任务，用 profiler 定位加载器路径里未归属的约 100ms，目标回到 +10ms；③ 有空机器时装 WezTerm 后补采其键位基线
+- **下一步**：① 用户开真实 Git Bash 窗口验证 Phase 1 的提示符观感与回车体感（非交互环境测不到）；② Phase 1 验收通过后再按计划进入 Phase 2（PowerShell 侧编译期静态产物），不得跳过；③ 用户拍板 `__zoxide_pwd` 覆盖是否保留、启动期 `clear` 是否改为内建转义序列
 - **本阶段禁止**：直接改动 `$PROFILE` 指向的副本、`~/.bashrc` 副本或 `~/.config/wezterm/{config,events}` 而不经 PowerShell/、Bash/、Wezterm/ 真源（它们现为指向本仓库的链接，改之即改项目）；不动 WezTerm 基座（clone 内 `wezterm.lua`、`utils/`、`colors/`、`backdrops/`、`.git/`），改基座须先与用户确认

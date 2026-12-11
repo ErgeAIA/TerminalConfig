@@ -3,10 +3,33 @@
 # 模块：30-welcome.sh
 # ==========================================
 
-# 本机硬件标签（启动时探测，换机/换用户零改文件）
+# 硬件标签缓存：%LOCALAPPDATA%\TerminalConfig\cache\hardware-<主机名>.txt
+# 命中时 0 子进程；未命中才探测并原子写入。清除缓存后下次启动重探：
+#   _erge_refresh_hardware
+_erge_refresh_hardware() {
+    local cache
+    _erge_cache_dir
+    cache="$_ERGE_CACHE_DIR/hardware-${COMPUTERNAME:-local}.txt"
+    \command rm -f "$cache"
+    printf '硬件缓存已清除：%s（下次启动重新探测）\n' "$cache"
+}
+
+# 本机硬件标签（首次启动探测后缓存，换机/换用户零改文件）
 # CPU 取 /proc/cpuinfo；GPU 优先 nvidia-smi，缺失时回退注册表
 _erge_hardware() {
-    local cpu gpu vram smi name mem line
+    local cpu gpu vram smi name mem line cache
+    _erge_cache_dir
+    cache="$_ERGE_CACHE_DIR/hardware-${COMPUTERNAME:-local}.txt"
+
+    # 缓存命中：read 内建读一行，0 外部进程
+    if [ -r "$cache" ]; then
+        IFS= read -r line < "$cache" || line=""
+        if [ -n "$line" ]; then
+            printf '%s  🖥️ 硬件：%s  |  🌡️ 状态：冷静就绪%s\n' "$cyberBlue" "$line" "$reset"
+            return 0
+        fi
+    fi
+
     cpu=$(awk -F: '/^model name/{gsub(/^[ \t]+|[ \t]+$/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null)
     cpu=$(printf '%s' "$cpu" | sed -e 's/(R)//g' -e 's/(TM)//g' \
         -e 's/^[0-9][0-9]*\(st\|nd\|rd\|th\) Gen //' -e 's/^Intel Core //' \
@@ -37,6 +60,7 @@ _erge_hardware() {
         line="$line$gpu$vram"
     fi
     [ -z "$line" ] && line="本机"
+    _erge_cache_write "$cache" "$line"
     printf '%s  🖥️ 硬件：%s  |  🌡️ 状态：冷静就绪%s\n' "$cyberBlue" "$line" "$reset"
 }
 

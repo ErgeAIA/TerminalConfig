@@ -2,6 +2,9 @@
 # ErgeAIA 像素 Logo（自动水平居中；窗口过窄时降级为单行，避免折行）
 # 模块：10-logo.sh
 # ==========================================
+# 让 bash 在每次外部命令后刷新 COLUMNS/LINES（0 子进程）
+shopt -s checkwinsize
+
 _erge_logo() {
     # 分组开关：brand.logo 被关掉时不渲染（05-groups.sh 由 Deploy 生成）
     [ "${_ERGE_GROUP_brand_logo:-1}" = "1" ] || return 0
@@ -16,13 +19,14 @@ _erge_logo() {
     )
     local width=36   # 方块 Logo 固定宽度（字符数）
 
-    # 终端列数：stty size 最贴近真实终端，其次 tput，再 $COLUMNS，最后兜底 80
-    local cols=0
-    if [ -t 1 ]; then
-        cols=$(stty size 2>/dev/null | awk '{print $2}')
+    # 终端列数：$COLUMNS 优先（checkwinsize 维护，0 子进程）；
+    # 为空/0 时才降级 stty size，输出用 read 内建解析（1 个子进程，不再挂 awk）
+    local cols=${COLUMNS:-0}
+    if (( cols <= 0 )) && [ -t 1 ]; then
+        local size
+        size=$(stty size 2>/dev/null)
+        [ -n "$size" ] && read -r _ cols <<< "$size"
     fi
-    (( cols > 0 )) 2>/dev/null || cols=$(tput cols 2>/dev/null)
-    (( cols > 0 )) 2>/dev/null || cols=${COLUMNS:-0}
     (( cols > 0 )) 2>/dev/null || cols=80
 
     printf '\n'

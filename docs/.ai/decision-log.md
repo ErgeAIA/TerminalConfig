@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-12-02
+updated: 2026-12-11
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,21 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-019: Bash 启动加速：共享缓存层 + hook 级 PWD 缓存 + init 输出缓存
+
+- **日期**：2026-12-11
+- **背景**：Phase 1（用户批准的 6 阶段优化计划）只做 Git Bash 侧。同机同法复测基线：`bash --login -i` p50 = 1515.2ms；模块分解 30-welcome 568–664ms（`nvidia-smi`/`awk`/`sed`/`reg` 十余个子进程）、60-prompt 187–224ms（每次启动跑 `oh-my-posh init`）、50-zoxide 117–169ms；每次回车 `__zoxide_hook` 调一次 `cygpath`，实测约 64ms。另确认 zoxide 0.11.0 的 init 已自行修复 0.10.0 的 MSYS 引号 bug；oh-my-posh 33.4.2 的 init 用数组追加 `_omp_hook`，**不会覆盖** `__zoxide_hook`。
+- **决策**：
+  - 新增 `Bash/lib/01-cache.sh`：缓存根 `%LOCALAPPDATA%\TerminalConfig\cache`（与 Phase 2 PowerShell 侧共用约定），懒解析、整个 shell 最多一次 `cygpath`，失败回退 `$HOME/.cache/terminalconfig`；写入用临时文件 + `mv` 原子落盘。
+  - 30-welcome 硬件行按主机名缓存 `hardware-<COMPUTERNAME>.txt`，命中时 0 子进程，新增 `_erge_refresh_hardware` 清缓存；20-fortune 用 `printf -v '%(%Y.%m.%d)T' -1`；10-logo 改为 `$COLUMNS` 优先 + `shopt -s checkwinsize`，仅空/0 时降级 `stty size`，并用 `read` 内建解析。
+  - 50-zoxide / 60-prompt 补上分组守卫，变量名与生成器一致（`_ERGE_GROUP_integration_zoxide` / `_ERGE_GROUP_brand_prompt`）。
+  - zoxide / oh-my-posh 的 init 输出按「exe 路径 + exe mtime + 缓存格式版本」缓存；omp 的 `POSH_SESSION_ID` 在缓存里存占位符，每个 shell 用 `$RANDOM` 生成新 ID；缓存缺失、损坏、过期逐级回退到原 `eval "$(...)"` 写法，并有「hook 未定义则重跑 init」兜底。
+  - 重写 `__zoxide_hook`：上游用 `pwd_tmp="$(__zoxide_pwd)"`，命令替换在子 shell 里执行，函数内写的缓存无法跨调用保留；改为在当前 shell 直接比较 `$PWD`，未变时 0 外部进程，真正 `cd` 后才调一次 `cygpath`。
+- **取舍依据**：缓存放 `%LOCALAPPDATA%` 而不是仓库——不入库、不污染 git，且能与 PowerShell 侧共用同一根；omp 会话 ID 每 shell 重新生成而不是全局复用——复用会让多个 shell 写同一个 session cache，`prompt_count` 与缓存状态互相污染；只改 `__zoxide_pwd` 不足以消除回车 fork——必须把缓存变量留在父 shell（故重写 hook），这是本次唯一与上游实现分叉的点，逻辑逐行对齐上游。
+- **验证**：warm p50 1515.2 → 711.1ms（-53.1%）；缓存为空时首轮 1732.5ms（一次性探测 + 写缓存）；30-welcome ~120ms、60-prompt ~80ms、20-fortune 去掉 `date`；回车 zoxide hook 64ms → 约 0.12ms（首次 `cd` 后）；`z` 跳转 / `zi` 函数 / TAB 补全 / hook 记录 / omp 提示符 / 硬件行均实测正常；故意写坏两个 init 缓存可自动回退并自愈；临时 disable `integration.zoxide` + `brand.prompt` 后 `z` 与 omp 均消失，恢复 `profile.local.json` 后 `git status` 干净；Pester 68/68、PSScriptAnalyzer clean。
+- **已知代价**：首次启动需生成缓存（约 +200ms，一次性）；硬件标签缓存无 TTL，换 CPU/GPU 后需执行 `_erge_refresh_hardware`；zoxide / oh-my-posh 升级后首次启动会重写缓存；启动期 `clear` 仍是外部进程（本次未改）；仓库原有的 `__zoxide_pwd` 覆盖已不再是修上游 bug 所必需，保留仅为缓存层，是否删除待用户拍板。
+- **未验证**：真实交互窗口的提示符观感、回车体感与 omp segment 渲染（非交互环境无法复现），待用户验证。
 
 ## DEC-018: 分组化落地为三模块 + 生成产物，接受启动 +129ms 的已知代价
 
