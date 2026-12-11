@@ -12,6 +12,111 @@
 #   要改某组实现      → PowerShell/Modules/TerminalConfig.Profile/
 # ==========================================
 
+# ==========================================
+# 快速路径：配置变更时生成的静态产物
+#
+# tools/profile/New-ProfileArtifact.ps1 在配置变更时把「键位 / 别名 / 提示符 init /
+# zoxide / 预测器 / PSFzf / 函数 stub / 欢迎屏」编译成
+# %LOCALAPPDATA%\TerminalConfig\cache\profile.generated.ps1。
+#
+# 开窗热路径只做三件事（不读 JSON、不导模块、不探测工具版本）：
+#   1. 比产物头部记录的输入文件 mtime/size；
+#   2. 命中 → dot-source 产物；
+#   3. 缺失 / 过期 / 加载失败 → 重建后再加载，仍失败则落到下面的旧路径。
+#
+# 旧路径原样保留（本阶段不删），作为产物不可用时的回退。
+# ==========================================
+$script:ErgeProfileArtifactLoaded = & {
+    param([string]$ProfileRoot)
+
+    function Resolve-ErgeRealPathQuick {
+        param([string]$Path)
+        $resolved = $Path
+        for ($i = 0; $i -lt 8; $i++) {
+            $item = Get-Item -LiteralPath $resolved -Force -ErrorAction Ignore
+            if (-not $item -or -not $item.LinkTarget) { break }
+            $target = $item.LinkTarget
+            if (-not [System.IO.Path]::IsPathRooted($target)) {
+                $target = Join-Path (Split-Path $resolved -Parent) $target
+            }
+            $resolved = [System.IO.Path]::GetFullPath($target)
+        }
+        return $resolved
+    }
+
+    function Find-ErgeRepoRootQuick {
+        param([string]$StartPath)
+        $dir = Resolve-ErgeRealPathQuick -Path $StartPath
+        for ($i = 0; $i -lt 10; $i++) {
+            if (Test-Path -LiteralPath (Join-Path $dir 'tools\profile\groups.json')) { return $dir }
+            $parent = Split-Path $dir -Parent
+            if (-not $parent -or $parent -eq $dir) { break }
+            $dir = $parent
+        }
+        return $null
+    }
+
+    $repoRoot = Find-ErgeRepoRootQuick -StartPath $ProfileRoot
+    if (-not $repoRoot) { return $false }
+
+    $freshnessScript = Join-Path $repoRoot 'tools\profile\Test-ProfileArtifactFresh.ps1'
+    if (-not (Test-Path -LiteralPath $freshnessScript)) { return $false }
+    . $freshnessScript
+
+    $cacheRoot = if ($env:LOCALAPPDATA) {
+        Join-Path $env:LOCALAPPDATA 'TerminalConfig\cache'
+    }
+    else {
+        Join-Path $HOME '.cache/terminalconfig'
+    }
+    $artifact = Join-Path $cacheRoot 'profile.generated.ps1'
+    $notice = Join-Path $cacheRoot 'profile.fallback-notice'
+    $generator = Join-Path $repoRoot 'tools\profile\New-ProfileArtifact.ps1'
+
+    function Write-ErgeFallbackNotice {
+        param([string]$Message)
+        # 只提示一次：标记文件存在时不再刷屏
+        if (Test-Path -LiteralPath $notice) { return }
+        try {
+            Write-Host ('  [配置] ' + $Message + '；本次走旧加载路径') -ForegroundColor Yellow
+            [System.IO.File]::WriteAllText($notice, (Get-Date -Format 'o'), [System.Text.UTF8Encoding]::new($false))
+        }
+        catch { }
+    }
+
+    $fresh = Test-ProfileArtifactFresh -Path $artifact -RepoRoot $repoRoot
+    if (-not $fresh -and (Test-Path -LiteralPath $generator)) {
+        try {
+            $pwshExe = (Get-Process -Id $PID).Path
+            $null = & $pwshExe -NoProfile -NonInteractive -File $generator -Target PowerShell 2>&1
+            $fresh = Test-ProfileArtifactFresh -Path $artifact -RepoRoot $repoRoot
+        }
+        catch {
+            $fresh = $false
+        }
+    }
+
+    if (-not $fresh) {
+        Write-ErgeFallbackNotice '启动产物缺失或已过期，重建失败'
+        return $false
+    }
+
+    try {
+        . $artifact
+        try { if (Test-Path -LiteralPath $notice) { Remove-Item -LiteralPath $notice -Force -ErrorAction Ignore } } catch { }
+        return $true
+    }
+    catch {
+        # 产物头部可能仍然匹配而内容损坏：删掉它，下一次开窗强制重建，
+        # 避免每次都落到旧路径。仓库文件不受影响。
+        try { Remove-Item -LiteralPath $artifact -Force -ErrorAction Ignore } catch { }
+        Write-ErgeFallbackNotice ('启动产物加载失败：' + $_.Exception.Message)
+        return $false
+    }
+} $PSScriptRoot
+
+if ($script:ErgeProfileArtifactLoaded) { return }
+
 $script:IsInteractiveHost = $Host.Name -eq 'ConsoleHost'
 
 # ------------------------------------------

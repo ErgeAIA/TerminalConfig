@@ -595,6 +595,30 @@ function Invoke-ErgeVramWatch {
     }
 }
 
+function Invoke-ProfileArtifactRegenerate {
+    <#
+    .SYNOPSIS
+        重生成 PowerShell 启动产物（erge profile enable/disable 后调用）。
+    .DESCRIPTION
+        只写 %LOCALAPPDATA% 下的产物，不改仓库文件；受版本控制的 Bash 生成物
+        仍只由 Deploy.ps1 产出（DEC-020）。
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+
+    $generator = Join-Path $script:RepoRoot 'tools\profile\New-ProfileArtifact.ps1'
+    if (-not (Test-Path -LiteralPath $generator)) { return $false }
+    try {
+        $pwshExe = (Get-Process -Id $PID).Path
+        $null = & $pwshExe -NoProfile -NonInteractive -File $generator -Target PowerShell 2>&1
+        return ($LASTEXITCODE -eq 0)
+    }
+    catch {
+        return $false
+    }
+}
+
 function Show-ErgeProfile {
     <#
     .SYNOPSIS
@@ -665,6 +689,13 @@ function Show-ErgeProfile {
                 Write-Host ($palette.ok + "  已关闭 $id" + $palette.reset)
             }
             Write-Host ($palette.muted + '  新开终端生效；本次会话仍按启动时的计划运行' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate) {
+                Write-Host ($palette.muted + '  已重生成 PowerShell 启动产物' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  PowerShell 启动产物重生成失败，新开终端会走旧加载路径' + $palette.reset)
+            }
+            Write-Host ($palette.muted + '  Bash 侧已变更，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
         }
         'enable' {
             if ($selector.Count -eq 0) {
@@ -695,6 +726,13 @@ function Show-ErgeProfile {
                 }
             }
             Write-Host ($palette.muted + '  新开终端生效' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate) {
+                Write-Host ($palette.muted + '  已重生成 PowerShell 启动产物' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  PowerShell 启动产物重生成失败，新开终端会走旧加载路径' + $palette.reset)
+            }
+            Write-Host ($palette.muted + '  Bash 侧已变更，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
         }
         'doctor' {
             $envState = Get-ErgeEnvStateMap

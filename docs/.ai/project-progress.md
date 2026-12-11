@@ -18,9 +18,20 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：终端优化计划 Phase 1（Bash 启动加速 / 回车卡顿 / 分组守卫）已落地待用户验证（DEC-019）；Phase 2–6 未开始
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3–6 未开始
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-11 终端优化 Phase 2：PowerShell 编译期静态产物（DEC-020）
+  - 新增 `tools/profile/Test-ProfileArtifactFresh.ps1`（开窗热路径只比 mtime/size）与 `New-ProfileArtifact.ps1 -Target PowerShell`：产物写 `%LOCALAPPDATA%\TerminalConfig\cache\profile.generated.ps1`（不入库），硬件标签写同目录 `hardware.txt`
+  - 产物按 groups.json + profile.local.json 只生成已启用组：键位 / 别名 / 函数 stub（首次调用才 Import-Module）/ oh-my-posh init（生成期内嵌，会话 ID 运行时生成）/ zoxide init + TAB 补全 / CompletionPredictor + ZoxidePredictor / PSFzf OnIdle / 欢迎屏；oh-my-posh 与 zoxide 的 init 输出改为生成期捕获，开窗不再起这两个子进程
+  - `Microsoft.PowerShell_profile.ps1` 热路径：指纹命中即 dot-source 产物；缺失 / 过期 / 加载失败 → 调生成器重建后重试，仍失败落回旧路径（旧实现原样保留）
+  - `erge profile enable|disable` 写 profile.local.json 后重生成 `%LOCALAPPDATA%` 产物，并给「Bash 侧运行 `pwsh -NoProfile -File tools\Deploy.ps1` 同步」提示；不改仓库文件
+  - 实测（同机、15 轮、`pwsh -NoProfile -NonInteractive -Command ". <profile>; [Environment]::Exit(0)"` 新旧交替）：旧 p50 **1010.8ms**、新 **755.0ms**（-25.3%）；profile 贡献 782.6 → 526.8ms（-32.7%）；冷缓存（清空 cache）首轮 2149.9ms（一次性重建），15 轮 p50 860.5ms
+  - **未达本阶段 320–420ms 目标**：剩余成本均与行为绑定——PSReadLine 导入约 168ms、oh-my-posh init 执行约 160ms、ZoxidePredictor 构造（`zoxide query -l`）约 132ms、zoxide init 约 20ms、CompletionPredictor 约 15ms、欢迎屏约 35ms；按停止条件停下报告，未用「推迟预测器 / 推迟提示符」等方式硬凑
+  - 行为验证：`Snapshot-Env` 改动前后比对仅 4 条差异 = `TerminalConfig.Groups` / `TerminalConfig.Profile` 两个模块（name+version）；键位 73、别名 142、全局函数 46、预测子系统 3、OnIdle 订阅与 UI 全部一致。`Get-Module` 不再出现 `TerminalConfig.*`（敲 `erge` 后才按需加载）。删产物 / 写坏产物均能自愈；加载抛异常时回退旧路径并只提示一次（标记 `profile.fallback-notice`，下次成功加载后删除）
+  - 门禁：Pester 77/77（新增 9 项：产物生成 4 + 指纹判断 5）、PSScriptAnalyzer clean、`New-ProfileArtifact -Check` 一致；Bash 侧未改，`Measure-Startup` 10 轮 p50 729–735ms（Phase 1 实测 711ms，+2.5%~3.4%）
+  - 附带独立提交 `d361e86`：omp 33.4.2 已移除 `fetch_upstream_icon` / `fetch_stash_count` 选项，改为裁剪主题模板两处引用；git 命令只剩 status，Run duration 166.9 → 68.5ms
+  - 未验证：真实交互窗口的首次开窗观感、Ctrl+t / Ctrl+r 首次按键、预测渲染（非交互环境测不到），待用户开窗确认
 - **最后更新**：2026-12-11 终端优化 Phase 1：Git Bash 启动加速 + 回车卡顿治理（DEC-019）
   - 基线同机复测：`bash --login -i -c exit` 10 轮 p50 **1515.2ms**（p95 1735.1ms）；模块分解 30-welcome 568–664ms、60-prompt 187–224ms、50-zoxide 117–169ms、entry 124–156ms，其余模块 <2ms
   - 新增 `Bash/lib/01-cache.sh`：缓存根 `%LOCALAPPDATA%\TerminalConfig\cache`，懒解析 `cygpath` 每 shell 最多一次，失败回退 `$HOME/.cache/terminalconfig`，写入临时文件 + `mv` 原子落盘

@@ -16,6 +16,23 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-020: PowerShell 启动改为编译期静态产物（指纹判断 + 旧路径回退）
+
+- **日期**：2026-12-11
+- **背景**：Phase 1 后每次开窗仍要 `Import-Module TerminalConfig.Profile`（约 57ms）、解析 23KB `groups.json` 并跑计划器（约 100ms）、执行 pending 代码与欢迎屏探测。同机 15 轮新旧交替实测：旧 profile p50 **1010.8ms**（bare 228.2ms），profile 贡献约 782ms。
+- **决策**：
+  - `tools/profile/New-ProfileArtifact.ps1` 增加 `-Target All|Bash|PowerShell` 与 `-CacheDir` / `-ManifestPath` / `-LocalPath`。PowerShell 产物写 `%LOCALAPPDATA%\TerminalConfig\cache\profile.generated.ps1`（不入库），临时文件 + `Move-Item -Force` 原子落盘。
+  - 产物只含已启用组，顺序与加载器 stage 一致：键位 → 别名 → oh-my-posh 提示符 → zoxide / 预测器 / PSFzf → 函数 stub → 欢迎屏。函数组生成轻量 stub，首次调用才 `Import-Module -Global`。
+  - oh-my-posh 与 zoxide 的 init 输出在**生成期**捕获并内嵌（omp 的 `POSH_SESSION_ID` 改为运行时 `[guid]::NewGuid()`）；开窗不再 spawn 这两个进程。工具升级通过指纹中的 exe / init 脚本 mtime+size 自动失效，不在开窗时执行 `--version`。
+  - 指纹头 = 仓库路径 + 每个输入文件的 mtime(Ticks)+size（生成时缺失写 `missing`）+ 工具版本（仅诊断）。profile 只读到 `# code` 终止行为止，逐条 `Get-Item` 比对；判断逻辑独立成 `tools/profile/Test-ProfileArtifactFresh.ps1`，profile 与单测共用同一份。
+  - 硬件标签生成期探测一次，写同目录 `hardware.txt`（与 Bash 侧同机制），产物运行时只读缓存。
+  - 失败降级：缺失 / 过期 → 子进程重建后重试；加载抛异常 → 删除产物（下次强制重建）+ 写 `profile.fallback-notice` 只提示一次 + 落回旧路径。**旧实现原样保留**，本阶段不删。
+  - `erge profile enable|disable` 只写 `profile.local.json` 并重建 `%LOCALAPPDATA%` 产物，另给一行「Bash 侧运行 `pwsh -NoProfile -File tools\Deploy.ps1` 同步」提示；不改仓库文件。
+- **取舍依据**：内嵌 init 输出而非每次 spawn——omp spawn 约 113ms、zoxide 约 27ms，属纯重复成本，生成期捕获即可；失效判断用文件 mtime（`Get-Item`，零子进程）而不是版本探测，满足「开窗路径禁止探测工具版本」。保留旧路径——本阶段要求零回归且可回退，删除与否留待验收后决定。欢迎屏渲染代码在生成器里复制了一份——静态路径不能 Import-Module，模块仍作为回退实现，两处输出由 `Snapshot-Env` 的 `ui.logoLines` / `welcomeRendered` 与真机观察对齐。
+- **验证**：同机 15 轮新旧交替：旧 p50 1010.8ms → 新 p50 **755.0ms**（-25.3%），profile 贡献 782.6 → 526.8ms（-32.7%）；冷缓存首轮 2149.9ms（一次性重建），15 轮 p50 860.5ms。`Snapshot-Env` 比对仅 4 条差异（`TerminalConfig.Groups` / `TerminalConfig.Profile` 两个模块的 name+version），键位 / 别名 / 全局函数 / 预测子系统 / OnIdle 订阅 / UI 全一致。`Get-Module` 不再出现 `TerminalConfig.*`。删产物、写坏产物、加载抛异常三种情况均可自愈或回退。Pester 77/77（新增 9 项）、PSScriptAnalyzer clean、`New-ProfileArtifact -Check` 一致，Bash 侧 `Measure-Startup` p50 729–735ms 无回归。
+- **未达目标与已知代价**：本阶段 320–420ms 未达成。剩余成本均与行为绑定：PSReadLine 导入约 168ms（键位与预测的前提）、oh-my-posh init 脚本执行约 160ms（提示符前提）、ZoxidePredictor 构造 `zoxide query -l` 约 132ms（预测器前提）、zoxide init 约 20ms、CompletionPredictor 约 15ms、欢迎屏约 35ms。按停止条件停下报告，未用「推迟预测器 / 推迟提示符」等方式硬凑。冷启动首轮多付约 1.4s 重建；新机首次开窗同样一次性生成。
+- **未验证**：真实交互窗口的首次开窗观感、Ctrl+t / Ctrl+r 首次按键、预测候选渲染（非交互环境无法复现），待用户开窗确认。
+
 ## DEC-019: Bash 启动加速：共享缓存层 + hook 级 PWD 缓存 + init 输出缓存
 
 - **日期**：2026-12-11
