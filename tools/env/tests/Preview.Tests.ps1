@@ -569,12 +569,15 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.hero-controls\{flex-wrap:wrap\}'
     }
 
-    It '首屏标注生成者机器快照，并提供可复制的重新生成命令' {
+    It '导航前通栏标注生成者机器快照，并提供可复制的重新生成命令' {
         $script:Html | Should -Match '生成者机器快照 · 非你的机器'
         $script:Html | Should -Match '数据来自生成者的机器，不检测你的终端'
         $script:Html | Should -Match '在你的机器上运行，生成属于你的这页'
-        # 位于 hero 右栏信息组的第一块，紧跟 stamp（生成/HEAD/数据）
-        $script:Html | Should -Match '(?s)<div class="hero-side">\s*<div class="snapshot-note">.*?</div>\s*<dl class="stamp">'
+        # 位于 hero 与导航之间，单条通栏；hero 右栏不再重复
+        $script:Html | Should -Match '(?s)</header>\s*<aside class="snapshot-bar" aria-label="生成者机器快照">.*?</aside>\s*<nav class="jump"'
+        $heroSide = [regex]::Match($script:Html, '(?s)<div class="hero-side">(.*?)</div>\s*</header>').Groups[1].Value
+        $heroSide | Should -Not -Match 'snapshot'
+        ([regex]::Matches($script:Html, 'class="snapshot-flag"')).Count | Should -Be 1
         # 命令与复制按钮复用全局 [data-copy]；是原生 button，带 aria-label，键盘可达
         $script:Html | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
         $script:Html | Should -Match '<button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1" aria-label="[^"]+">复制</button>'
@@ -583,13 +586,20 @@ Describe '页面结构与离线性' {
         $script:Html | Should -Not -Match '<p class="snapshot-flag"[^>]*aria-hidden="true"'
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
-        $template | Should -Match '\.snapshot-note\{[^}]*border-left:2px solid var\(--warn\)'
+        # 通栏：全宽浅底 + 1px 上边框，内容区仍与 1180 对齐
+        $template | Should -Match '\.snapshot-bar\{[^}]*border-top:1px solid var\(--line\)[^}]*background:var\(--bg-surface\)'
+        $template | Should -Match '\.snapshot-inner\{[^}]*max-width:1180px'
+        $template | Should -Match '\.snapshot-inner\{[^}]*display:flex[^}]*justify-content:space-between'
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
-        $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12px'
-        # 两套主题下标识所用的小字令牌都达到 4.5:1
+        $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
+        $template | Should -Match '\.snapshot-cmd code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
+        # ≤720px 允许换行：内容区转单列，命令块占满下一行
+        $template | Should -Match '\.snapshot-inner\{padding:9px 16px;flex-direction:column;align-items:stretch\}'
+        $template | Should -Match '\.snapshot-cmd\{width:100%\}'
+        # 两套主题下通栏所用的小字令牌都达到 4.5:1（浅底 bg-surface + 命令盒 card）
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
         foreach ($id in @('dark', 'light')) {
-            foreach ($name in @('brand-text / bg · 小字品牌档', 'text-muted / bg · 小字')) {
+            foreach ($name in @('brand-text / bg-surface · 小字品牌档', 'text-muted / bg-surface · 小字', 'text / card · 正文')) {
                 $row = @($report | Where-Object { $_.ThemeId -eq $id -and $_.Name -eq $name })[0]
                 $row | Should -Not -BeNullOrEmpty -Because "$id 缺少对比度组合 $name"
                 $row.Ratio | Should -BeGreaterOrEqual 4.5

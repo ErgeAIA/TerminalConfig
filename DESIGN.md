@@ -154,8 +154,9 @@ components:
   version-label:
     textColor: "{colors.night-text-dim}"
     size: "12px"
-  snapshot-note:
-    borderColor: "{colors.night-warn}"
+  snapshot-bar:
+    backgroundColor: "{colors.night-surface}"
+    borderColor: "{colors.night-border}"
     textColor: "{colors.night-brand-text}"
     size: "13px"
 ---
@@ -264,7 +265,7 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 
 ## Layout
 
-A single 1180px column centered on the floor, with 20–24px side padding and section rhythm at 34px top spacing. The hero is a two-column flex (identity left, generation stamp right) that collapses to one column under 1000px; the right rail opens with the snapshot attribution block and its copyable regeneration command, then the generation stamp, both sharing the same left border. The identity column's last row puts the theme switch first with the repo badge and its version label immediately after it (left flow, 20–24px gap, vertically centered). Content uses two-column grids (`config-grid`, `health-grid`, `changes-grid`) that fold to one column at 720px; navigation chips scroll horizontally at narrow widths; tables and the contrast report keep their own horizontal scroll containers rather than breaking the page. Breakpoints: 1000px (hero collapse), 720px (two-column to one), 430px (compact pills, spacing and hero-controls wrap). Spacing rhythm is 8 / 10 / 18 / 34px; cards use 18–20px inner padding, compact rows use 8–12px.
+A single 1180px column centered on the floor, with 20–24px side padding and section rhythm at 34px top spacing. The hero is a two-column flex (identity left, generation stamp right) that collapses to one column under 1000px; the right rail carries the generation stamp. Between the hero and the sticky navigation sits the snapshot status band: full-bleed shallow surface with a 1px top hairline, inner content aligned to the same 1180px column. The identity column's last row puts the theme switch first with the repo badge and its version label immediately after it (left flow, 20–24px gap, vertically centered). Content uses two-column grids (`config-grid`, `health-grid`, `changes-grid`) that fold to one column at 720px; navigation chips scroll horizontally at narrow widths; tables and the contrast report keep their own horizontal scroll containers rather than breaking the page. Breakpoints: 1000px (hero collapse), 720px (two-column to one), 430px (compact pills, spacing and hero-controls wrap). Spacing rhythm is 8 / 10 / 18 / 34px; cards use 18–20px inner padding, compact rows use 8–12px.
 
 **Prose measure.** The hero lede is one sentence and must stay on one line from 1024px up: its `max-width` is `min(100%, 66em)` (≈66 CJK characters, the comfortable reading measure) and it carries `text-wrap: pretty` so a short last line is never left behind. Section intros, notes and footer lines carry `text-wrap: pretty` as well; a last line of one or two characters is a defect, not a style.
 
@@ -298,7 +299,7 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 **Theme panel** states three facts up front — engine, current theme, and its real file path (`PowerShell/themes/<id>.omp.json`) — then renders one pill per file in that directory. Clicking a pill is preview-only: it swaps the prompt preview, rewrites the file-path label and the copyable `erge profile theme <id>` command, and reveals a `预览：<id>` state with a `返回当前` button. The `当前主题` label is data-derived and never changes on click; `返回当前` restores the file path, command, and current prompt. Theme commands reuse the page's copy interaction. The pill list is the filesystem truth, never a hardcoded array.
 
-**Snapshot attribution** is the first block in the hero's right rail and the page's ownership disclaimer: a 2px `--warn` left border aligned with the stamp below, a 13px bold `--brand-text` line reading `生成者机器快照 · 非你的机器`, a 12px `--text-muted` explanation (`数据来自生成者的机器，不检测你的终端`), and a copyable `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` command introduced by `在你的机器上运行，生成属于你的这页`. It reuses the standard command row and copy button (32px min height, `aria-label`), keeps the command in normal flow so it wraps without overflow, and collapses with the hero below 1000px. The flag is visible text, never color or icon alone.
+**Snapshot attribution** is the full-width status band between the hero and the sticky navigation, and the page's ownership disclaimer: a `--bg-surface` strip with a 1px `--line` top border, whose inner content aligns to the 1180px column. On desktop it is one compact row (~56px) with the 13px bold `--brand-text` flag `生成者机器快照 · 非你的机器` and 12.5px `--text-muted` explanation (`数据来自生成者的机器，不检测你的终端`) on the left, and the hint `在你的机器上运行，生成属于你的这页` plus a copyable `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` command on the right. It reuses the standard copy behavior (32px min height, `aria-label`), keeps the command in normal flow so it wraps without overflow; below 720px the strip stacks and the command block takes its own full-width line. The flag is visible text, never color or icon alone.
 
 **GitHub badge + version** is the hero's only outbound link, styled as a low-key text link — no border, no background, no pill radius: a 16px inline SVG GitHub mark and a 12.5px muted `GitHub` label, 32px tall (40px below 720px). It sits immediately after the theme switch in the same row (`.hero-controls`) with a 22px gap and is vertically centered with the switch; the plain-text version label (`vX.Y.Z`, 12px `--text-dim`, not linked) follows the badge in the same group. The row is left flow only — no longer right-aligned or `space-between`. Below 430px the row may wrap, but the badge stays immediately after the switch and the badge + version label stay one group. It never enters the stamp column. Hover turns the mark and label to `--brand-text` with a `--brand` underline; focus reuses the global focus ring. No shields, no external images.
 
@@ -325,5 +326,5 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 - **Don't** follow `prefers-color-scheme`; first visit is always 夜灯, and the stored choice is the only override.
 - **Don't** introduce a second typeface, icon font, or icon package.
 - **Don't** soften radii beyond 14px for panels or square off pills.
-- **Don't** hide the snapshot attribution in small print or below the fold; it is the first block of the hero's right rail and must state whose machine the data came from.
+- **Don't** hide the snapshot attribution in small print or below the fold; it is the status band directly above the navigation and must state whose machine the data came from.
 - **Don't** add external fonts, CDNs, or runtime network requests to the single file.

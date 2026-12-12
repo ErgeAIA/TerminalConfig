@@ -16,6 +16,23 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-040: 快照标识改为 hero 与导航之间的通栏状态带
+
+- **日期**：2026-12-13
+- **背景**：Owner 反馈（item 49）DEC-039 的快照标识块放在 hero 右栏太丑，要求移到导航 Tab 上方、通栏显示。
+- **决策**：
+  - 位置：从 `.hero-side` 移除 `.snapshot-note`（含说明与命令）；在 `</header>` 与 `<nav class="jump">` 之间新增 `<aside class="snapshot-bar" aria-label="生成者机器快照">`，页面只保留一处标识。
+  - 通栏：`.snapshot-bar` 用 `--bg-surface` 浅底 + 1px `--line` 上边框，占满视口宽度；`.snapshot-inner` 以 `max-width:1180px` 与页面内容列对齐，左右 24px；下方分隔线复用导航自身的上边框，避免双线。
+  - 桌面单行：左侧 13px/700 `--brand-text`「生成者机器快照 · 非你的机器」+ 12.5px `--text-muted`「数据来自生成者的机器，不检测你的终端」；右侧「在你的机器上运行，生成属于你的这页」+ 命令盒（`--code` 底、1px 边框），内含 `<code>` 与原生 `.copy` 按钮（32px 高、`aria-label`、复用 `[data-copy]`）。条高实测 55px。
+  - 响应式：≤720px `.snapshot-inner` 转单列，提示语一行、命令盒 `width:100%` 落到下一行；`code` 保持 `pre-wrap` + `overflow-wrap:anywhere`，390px 无横向溢出。
+  - 视觉与可访问性：不使用大色块或新颜色令牌，只用既有浅底/边框；文字组合取自已审计的 `brand-text / bg-surface`、`text-muted / bg-surface`、`text / card`，两套主题均 ≥4.5:1；标识为可见文本，焦点环沿用全局 `:focus-visible`。
+  - 测试：改写既有 1 条快照用例，断言通栏位于 header 与 jump 之间、hero 右栏不再含 `snapshot`、全页仅 1 个 `.snapshot-flag`、命令/复制按钮/可见文本，以及样式与三组对比度；用例总数仍为 207。
+  - 文档：`DESIGN.md` 的 frontmatter 组件、Layout、Components 与 Don't 同步为「导航前状态带」。
+- **取舍依据**：通栏放在导航之前，把「这页是谁生成的」提升为页面级状态带，不再占用 hero 右栏与 stamp 的视觉层级；浅底 + 细边框保证不抢 verdict 注意力，也不改变首屏阅读顺序。移除右栏块后 hero 变矮，新增通栏后 verdict 反而上移（1440 526.1→455.9，390 779.7→776.7），未触发停止条件。
+- **验证**：`New-ConfigPreview -Check` 一致（262.5 KB，stable `641fa65044c6`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **207/207**、PSScriptAnalyzer clean；Playwright（Chrome channel）1440 两主题实测通栏 1440×55、内容列 x=130/w=1180、位于 nav 上方、命令盒与 code 无横向溢出、复制按钮 45×32 / BUTTON / tabIndex=0 / aria-label 完整、复制写入 copy-live；390 通栏内命令盒 358px、code 285/285 无溢出、页面 390/390、控制台 0 错误。
+- **截图**：`docs/assets/preview/snapshot-bar-night-1440.jpg`、`snapshot-bar-dawn-1440.jpg`、`snapshot-bar-night-390.jpg`。
+- **未验证**：Owner 对通栏观感与位置的验收；本地提交、不推送，GitHub Actions 未运行。
+
 ## DEC-039: 首屏标注「生成者机器快照」，并提供可复制的重生成命令
 
 - **日期**：2026-12-13
