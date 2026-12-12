@@ -6,6 +6,12 @@
 # 两个提示符组互斥；starship 组开启但 starship 不可用时回退 oh-my-posh。
 _erge_prompt_group="${_ERGE_GROUP_brand_prompt:-1}"
 _erge_starship_group="${_ERGE_GROUP_brand_prompt_starship:-0}"
+
+# 两组都关：不接管提示符，保留 shell 默认（与 PowerShell 产物「组未启用」一致）
+if [ "$_erge_prompt_group" != "1" ] && [ "$_erge_starship_group" != "1" ]; then
+    return 0
+fi
+
 _erge_use_starship=0
 
 # 主题文件位置（兼容 PowerShell/ 与旧 Profile/ 两种目录名）
@@ -84,7 +90,7 @@ if [ "$_erge_starship_group" = "1" ]; then
     _erge_starship_prompt && _erge_use_starship=1
 fi
 
-if [ "$_erge_use_starship" = "0" ] && command -v oh-my-posh >/dev/null 2>&1; then
+if [ "$_erge_use_starship" = "0" ] && [ "$_erge_prompt_group" = "1" ] && command -v oh-my-posh >/dev/null 2>&1; then
     # init 输出按「oh-my-posh.exe mtime + 主题 mtime + 路径」缓存，
     # 命中时只 source 缓存（省掉一次 oh-my-posh 进程启动）；
     # 缺失/过期/损坏一律回退到原 eval 写法。
@@ -138,6 +144,6 @@ if [ "$_erge_use_starship" = "0" ] && command -v oh-my-posh >/dev/null 2>&1; the
     if ! declare -F _omp_hook >/dev/null 2>&1; then
         PROMPT_COMMAND="_erge_prompt"
     fi
-elif [ "$_erge_use_starship" = "0" ]; then
+elif [ "$_erge_use_starship" = "0" ] && [ "$_erge_prompt_group" = "1" ]; then
     PROMPT_COMMAND="_erge_prompt"
 fi

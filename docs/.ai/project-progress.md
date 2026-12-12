@@ -21,6 +21,12 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C 未开始；Phase 7/8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 Phase 6A 回归修复：Bash 关闭提示符组后仍加载 oh-my-posh（BUG-002）
+  - 根因：`Bash/lib/60-prompt.sh` 删除旧早退后，`_erge_prompt_group` 未参与 omp/自绘分支判断，两组都关时仍会接管提示符
+  - 修复：两组都关立即 `return 0`；omp 与自绘分支增加 `_erge_prompt_group = 1` 条件；语义矩阵与 PowerShell 产物一致（starship 可用优先；brand+omp 走 omp；brand+omp 缺失自绘；starship 缺失且 brand 关时保持默认）
+  - 新增 `tools/env/tests/PromptRuntime.Tests.ps1`：Git Bash 运行时 harness（函数桩 + 隔离 PATH/HOME）覆盖 6 条语义，无 Git Bash 时 Skip；已加入 `Invoke-Tests.ps1`
+  - 门禁：Pester **109/109**（103 + 6）、PSScriptAnalyzer clean；`Test-GroupManifest` 0 issue（19 + 13 = 32）；`New-ProfileArtifact -Check` 一致；`Invoke-EnvCheck` 退出码仍为 **1**
+  - 用户复现命令实测由 `OMP_LOADED` 变为 `NO_HOOK` / `PROMPT_COMMAND=[]`
 - **最后更新**：2026-12-12 终端优化 Phase 6A：双提示符引擎（Starship 与 oh-my-posh 并存，DEC-023）
   - `tools/env/deps.json` 新增可选 `starship`（`Starship.Starship`）；`groups.json` 的 `brand.prompt` 增加 `exclusiveGroup:"prompt"`，新增 `brand.prompt.starship`（default false、requires starship、item `starshipTheme` → `Shared/starship.toml`）；`help.json` 新增 `help.prompt`，计数变为 groups=19 / helpGroups=13 / total=32
   - 新增 `Shared/starship.toml`：两行紧凑提示符，`command_timeout=500`，目录截断 + Git 分支/状态 + 命令耗时 + python/node（未检测到不显示）；字形仅 ASCII + `…` `❯` `❮` `»`，实测码点 PUA=0
