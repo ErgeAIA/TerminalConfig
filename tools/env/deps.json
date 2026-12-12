@@ -248,6 +248,107 @@
       }
     },
     {
+      "id": "eza",
+      "name": "eza",
+      "purpose": "现代 ls 替代（ll / la / lt）；安装：winget install --id eza-community.eza --exact",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "eza-community.eza",
+      "detect": {
+        "type": "command",
+        "target": "eza",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "v?(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "ripgrep",
+      "name": "ripgrep",
+      "purpose": "快速全文搜索（rg）；安装：winget install --id BurntSushi.ripgrep.MSVC --exact",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "BurntSushi.ripgrep.MSVC",
+      "detect": {
+        "type": "command",
+        "target": "rg",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "fd",
+      "name": "fd",
+      "purpose": "快速文件查找，作为 fzf 默认来源；安装：winget install --id sharkdp.fd --exact",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "sharkdp.fd",
+      "detect": {
+        "type": "command",
+        "target": "fd",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "delta",
+      "name": "delta",
+      "purpose": "git diff 语法高亮（仅文档参考，仓库不改 ~/.gitconfig）；安装：winget install --id dandavison.delta --exact",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "dandavison.delta",
+      "detect": {
+        "type": "command",
+        "target": "delta",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "bottom",
+      "name": "bottom",
+      "purpose": "sysmon 的优先监控后端（btm）；安装：winget install --id Clement.bottom --exact",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "Clement.bottom",
+      "detect": {
+        "type": "command",
+        "target": "btm",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
+      "id": "nvitop",
+      "name": "nvitop",
+      "purpose": "vram-watch 的优先监控后端；安装：uv tool install nvitop",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "detect": {
+        "type": "command",
+        "target": "nvitop",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
       "id": "jq",
       "name": "jq",
       "purpose": "开发/CI 工具：校验分组清单、比对生成物（不在 bash 启动路径上）",

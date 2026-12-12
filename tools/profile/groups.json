@@ -247,6 +247,39 @@
       ]
     },
     {
+      "id": "tools.modern-cli",
+      "title": "现代 CLI：eza 列表（ll / la / lt）",
+      "kind": "function",
+      "shells": [
+        "pwsh",
+        "bash"
+      ],
+      "load": "lazy",
+      "default": true,
+      "requires": [],
+      "items": [
+        {
+          "type": "function",
+          "name": "ll",
+          "module": "TerminalConfig.Profile",
+          "export": "ll"
+        },
+        {
+          "type": "function",
+          "name": "la",
+          "module": "TerminalConfig.Profile",
+          "export": "la"
+        },
+        {
+          "type": "function",
+          "name": "lt",
+          "module": "TerminalConfig.Profile",
+          "export": "lt"
+        }
+      ],
+      "help": []
+    },
+    {
       "id": "brand.logo",
       "title": "ERGEAIA 像素 Logo",
       "kind": "brand",

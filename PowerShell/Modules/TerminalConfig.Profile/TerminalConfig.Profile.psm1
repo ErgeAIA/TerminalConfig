@@ -366,7 +366,7 @@ param()
 function Invoke-ErgeFunction {
     <#
     .SYNOPSIS
-        函数组的实际实现分派（go / erge / sysmon / vram-watch）。
+        函数组的实际实现分派（go / erge / sysmon / vram-watch / ll / la / lt）。
     #>
     [CmdletBinding()]
     param(
@@ -397,6 +397,9 @@ function Invoke-ErgeFunction {
         }
         'sysmon' { Invoke-ErgeSysmon @rest }
         'vram-watch' { Invoke-ErgeVramWatch @rest }
+        'll' { Invoke-ErgeLl @rest }
+        'la' { Invoke-ErgeLa @rest }
+        'lt' { Invoke-ErgeLt @rest }
         default { throw "未知的函数组：$Name" }
     }
 }
@@ -655,6 +658,58 @@ function Get-GpuMemoryInfo {
     catch { return $null }
 }
 
+function Resolve-ErgeMonitorBackend {
+    <#
+    .SYNOPSIS
+        纯函数：按可用命令选择监控后端（btm / nvitop / legacy）。
+    .DESCRIPTION
+        不探测 PATH，只消费调用方传入的可用命令列表，便于单测且不在测试里启动 TUI。
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)][ValidateSet('sysmon', 'vram-watch')][string]$Kind,
+        [string[]]$Available = @()
+    )
+
+    if ($Kind -eq 'sysmon' -and @($Available) -contains 'btm') { return 'btm' }
+    if ($Kind -eq 'vram-watch' -and @($Available) -contains 'nvitop') { return 'nvitop' }
+    return 'legacy'
+}
+
+function Get-ErgeMonitorAvailable {
+    <#
+    .SYNOPSIS
+        返回候选监控命令中实际可用的那些（只查命令，不启动进程）。
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param([string[]]$Names = @())
+
+    $available = @()
+    foreach ($name in $Names) {
+        if (Get-Command $name -CommandType Application -ErrorAction Ignore) { $available += $name }
+    }
+    return $available
+}
+
+function Test-ErgeInteractiveConsole {
+    <#
+    .SYNOPSIS
+        当前宿主是否能安全启动交互式 TUI（非交互 / 重定向时返回 $false）。
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param()
+
+    try {
+        if ($Host.Name -ne 'ConsoleHost') { return $false }
+        if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { return $false }
+        return $true
+    }
+    catch { return $false }
+}
+
 function Invoke-ErgeSysmon {
     <#
     .SYNOPSIS
@@ -664,7 +719,25 @@ function Invoke-ErgeSysmon {
     param()
 
     $palette = Get-ErgeColors
+    $available = Get-ErgeMonitorAvailable -Names @('btm')
+    if ((Resolve-ErgeMonitorBackend -Kind 'sysmon' -Available $available) -eq 'btm') {
+        Write-Host ($palette.link + '🔍 启动 Erge 系统监控（btm）... (Ctrl+C 退出)' + $palette.reset)
+        if (-not (Test-ErgeInteractiveConsole)) {
+            Write-Host ($palette.muted + '当前不是交互式终端，未启动 btm；请在 Windows Terminal 中运行 sysmon。' + $palette.reset)
+            return
+        }
+        try { & btm --basic }
+        catch [System.Management.Automation.PipelineStoppedException] { }
+        catch { Write-Host ($palette.danger + '❌ btm 启动失败: ' + $_.Exception.Message + $palette.reset) }
+        return
+    }
+
     Write-Host ($palette.link + '🔍 启动 Erge 系统监控... (Ctrl+C 退出)' + $palette.reset)
+    Write-Host ($palette.warn + '💡 可选：安装 bottom 获得更好体验：winget install --id Clement.bottom --exact' + $palette.reset)
+    if (-not (Test-ErgeInteractiveConsole)) {
+        Write-Host ($palette.muted + '当前不是交互式终端，未启动监控循环。' + $palette.reset)
+        return
+    }
     try {
         while ($true) {
             Clear-ErgeHost
@@ -705,7 +778,25 @@ function Invoke-ErgeVramWatch {
     param()
 
     $palette = Get-ErgeColors
+    $available = Get-ErgeMonitorAvailable -Names @('nvitop')
+    if ((Resolve-ErgeMonitorBackend -Kind 'vram-watch' -Available $available) -eq 'nvitop') {
+        Write-Host ($palette.link + '🎮 启动显存监控（nvitop）... (Ctrl+C 退出)' + $palette.reset)
+        if (-not (Test-ErgeInteractiveConsole)) {
+            Write-Host ($palette.muted + '当前不是交互式终端，未启动 nvitop；请在 Windows Terminal 中运行 vram-watch。' + $palette.reset)
+            return
+        }
+        try { & nvitop }
+        catch [System.Management.Automation.PipelineStoppedException] { }
+        catch { Write-Host ($palette.danger + '❌ nvitop 启动失败: ' + $_.Exception.Message + $palette.reset) }
+        return
+    }
+
     Write-Host ($palette.link + '🎮 启动显存监控... (Ctrl+C 退出)' + $palette.reset)
+    Write-Host ($palette.warn + '💡 可选：安装 nvitop 获得更好体验：uv tool install nvitop' + $palette.reset)
+    if (-not (Test-ErgeInteractiveConsole)) {
+        Write-Host ($palette.muted + '当前不是交互式终端，未启动监控循环。' + $palette.reset)
+        return
+    }
     try {
         while ($true) {
             Clear-ErgeHost
@@ -728,6 +819,61 @@ function Invoke-ErgeVramWatch {
     catch {
         Write-Host ($palette.danger + '❌ 监控过程中发生错误: ' + $($_.Exception.Message) + $palette.reset)
     }
+}
+
+function Invoke-ErgeLl {
+    <#
+    .SYNOPSIS
+        ll：长格式 + 隐藏文件 + git 状态（eza 缺失时回退 Get-ChildItem -Force）。
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
+
+    # 不能用 if 表达式赋值：单元素数组会被展开成标量，@targets splat 时逐字符传给 eza
+    $targets = @($Path)
+    if ($targets.Count -eq 0) { $targets = @('.') }
+    $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
+    if ($eza) {
+        & $eza.Source --long --all --git --group-directories-first --color=auto @targets
+        return
+    }
+    Get-ChildItem -Path $targets -Force
+}
+
+function Invoke-ErgeLa {
+    <#
+    .SYNOPSIS
+        la：全部文件（含隐藏项），eza 缺失时回退 Get-ChildItem -Force。
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
+
+    $targets = @($Path)
+    if ($targets.Count -eq 0) { $targets = @('.') }
+    $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
+    if ($eza) {
+        & $eza.Source --all --group-directories-first --color=auto @targets
+        return
+    }
+    Get-ChildItem -Path $targets -Force
+}
+
+function Invoke-ErgeLt {
+    <#
+    .SYNOPSIS
+        lt：两层目录树（eza 缺失时回退 Get-ChildItem -Recurse -Depth 1）。
+    #>
+    [CmdletBinding()]
+    param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
+
+    $targets = @($Path)
+    if ($targets.Count -eq 0) { $targets = @('.') }
+    $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
+    if ($eza) {
+        & $eza.Source --tree --level=2 --group-directories-first --color=auto @targets
+        return
+    }
+    Get-ChildItem -Path $targets -Force -Recurse -Depth 1
 }
 
 function Invoke-ProfileArtifactRegenerate {
@@ -1139,4 +1285,5 @@ Export-ModuleMember -Function Invoke-ProfilePlan, Invoke-ProfileGroup, Invoke-Pr
     Register-ZoxidePredictor, Register-ErgeFunctionStub, Invoke-ErgeFunction, Invoke-InGlobalScope, Clear-ErgeHost,
     Resolve-ErgeRealPath, Find-ErgeRepoRoot,
     Get-ProfilePendingCode, Get-ZoxideCompleterCode, Get-ZoxidePredictorCode,
-    Show-ErgeHelp, Show-ErgeProfile, Get-ErgeManifest, Get-ErgeEnvStateMap, Get-GpuMemoryInfo, Select-ErgeHelpEntries
+    Show-ErgeHelp, Show-ErgeProfile, Get-ErgeManifest, Get-ErgeEnvStateMap, Get-GpuMemoryInfo, Select-ErgeHelpEntries,
+    Invoke-ErgeLl, Invoke-ErgeLa, Invoke-ErgeLt, Resolve-ErgeMonitorBackend

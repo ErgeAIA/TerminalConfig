@@ -16,6 +16,24 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-024: 可选现代 CLI 工具链（eza / ripgrep / fd / delta）与监控升级（bottom / nvitop）
+
+- **日期**：2026-12-12
+- **背景**：Phase 6B+6C。Owner 要求以「可选依赖 + 平滑降级」接入现代 CLI 与监控工具：未装零报错、不改变默认行为，且授权在本机用 winget 用户级 / uv 工具级安装实测。
+- **决策**：
+  - `tools/env/deps.json` 新增 6 项：eza（`eza-community.eza`）、ripgrep（`BurntSushi.ripgrep.MSVC`）、fd（`sharkdp.fd`）、delta（`dandavison.delta`）、bottom（`Clement.bottom`）、nvitop（无 wingetId，purpose 写 `uv tool install nvitop`）。全部 `required:false`、`scope:user`、`admin:false`，`detect` 统一为 `command --version`；既有项不动。
+  - `tools/profile/groups.json` 新增 `tools.modern-cli`：kind `function`、shells pwsh+bash、load `lazy`、default `true`、requires `[]`，items 为 `ll`/`la`/`lt`（module/export 均为 `TerminalConfig.Profile`）。PowerShell 走函数 stub，Bash 走生成的 `_ERGE_GROUP_tools_modern_cli` 开关。
+  - `TerminalConfig.Profile`：新增 `Invoke-ErgeLl/La/Lt` 与分派。有 eza 时分别执行 `--long --all --git --group-directories-first --color=auto`、`--all ...`、`--tree --level=2 ...`；无 eza 时 ll/la 回退 `Get-ChildItem -Force`，lt 回退 `-Recurse -Depth 1`，均不报错。
+  - 新增 `Bash/lib/45-tools.sh`：组开启且有 eza 时覆盖 40-aliases.sh 的 ll/la 并定义 lt；无 eza 时保持原静态别名、lt 不定义。fd 可用时用 `${FZF_DEFAULT_COMMAND:-fd --type f --hidden --follow --exclude .git}` 形式导出两个变量，保留用户自定义值；启动路径只用内建 `command -v`。
+  - `New-ProfileArtifact.ps1`：PowerShell 产物新增 fd → fzf 段，带运行时 `Get-Command fd` 守卫（生成后卸载 fd 也不残留指向空命令的值）；fd exe 存在时进入指纹。
+  - `help.json` 新增 `help.cli`（rg 高频用法、fd、ll/la/lt、delta 参考配置，注明不自动写 `~/.gitconfig`）；`help.monitor` 补 `sysmon`、`vram-watch`、bottom/nvitop 安装命令。组计数 19+13=32 → 20+14=34。
+  - 监控：新增纯函数 `Resolve-ErgeMonitorBackend -Kind sysmon|vram-watch -Available`，有 btm/nvitop 时选之，否则 `legacy`。`Invoke-ErgeSysmon` / `Invoke-ErgeVramWatch` 按选择执行 `btm --basic` / `nvitop`，回退分支在顶部打印安装命令；非交互或输入/输出重定向时只提示并返回，不启动 TUI。
+  - 测试：新增 `Tools.Tests.ps1`（deps、分组、eza 函数 PATH 桩、监控纯函数）与 `ToolsRuntime.Tests.ps1`（Git Bash 临时 PATH 桩：有/无 eza、组开关、fd 变量、用户自定义值保留），并加入 `Invoke-Tests.ps1`。
+- **取舍依据**：全部能力挂在「可选依赖 + 组开关」上，默认行为只在工具存在时改变；Bash 侧用 `command -v` 内建判断避免启动常驻 fork；fd 采用运行时守卫而非纯生成期判断，使安装/卸载都不需要重建产物；监控偏好抽纯函数，测试不启动 TUI；delta 只给文档参考，仓库不写用户 gitconfig；`func.sysmon` / `func.vram-watch` 的 `requires:["nvidia-smi"]` 保持不变，避免改变既有可用性语义。
+- **验证**：`Test-GroupManifest` 0 issue（20 + 14 = 34）；`New-ProfileArtifact -Check` 一致；Pester **128/128**、PSScriptAnalyzer clean；Bash 启动 p50 **669.6ms**（基线 670.9ms）。安装后 `Invoke-EnvCheck` 21 项、健康 19、可选未装 1（jq）、退出码仍 1；`Invoke-EnvSetup -WhatIf` 列出新项且退出 0。实测版本 eza 0.23.5 / ripgrep 16.0.0（原有）/ fd 10.5.2 / delta 0.23.0 / bottom 0.15.0 / nvitop 1.7.2；PowerShell 产物与 Git Bash 两侧 ll/la/lt 均走 eza，FZF 两变量均为 fd 命令；`Get-Command btm/nvitop` 命中且纯函数分别选 btm/nvitop；非交互 sysmon/vram-watch 打印提示后返回。实测中发现 `if` 表达式把单元素数组展开成标量、导致路径逐字符传给 eza，已改为显式数组赋值并补回归断言。
+- **已知代价**：bottom 安装到 `%LOCALAPPDATA%\Apps\bottom\bin`，已安装的旧终端会话需新开窗口才看得到 btm；nvitop 由 uv 管理，升级走 `uv tool upgrade nvitop`；fd 的 FZF 变量只在未自定义时写入。
+- **未验证**：btm / nvitop 的真实 TUI 观感、按键与刷新率由 Owner 手验；delta 的实际 diff 配色需用户自行配置后观察。
+
 ## DEC-023: 双提示符引擎：oh-my-posh（默认）与 starship（可选）互斥并存
 
 - **日期**：2026-12-12

@@ -18,9 +18,20 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C 未开始；Phase 7/8 已由 Owner 决定不做
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7/8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 终端优化 Phase 6B+6C：可选现代 CLI 工具链与监控升级（DEC-024）
+  - `tools/env/deps.json` 新增 6 项可选依赖：eza（`eza-community.eza`）、ripgrep（`BurntSushi.ripgrep.MSVC`）、fd（`sharkdp.fd`）、delta（`dandavison.delta`）、bottom（`Clement.bottom`）、nvitop（无 wingetId，`uv tool install nvitop`）；全部 `required:false`、`scope:user`、`admin:false`，purpose 写明用途与安装命令；既有项未改
+  - `tools/profile/groups.json` 新增 `tools.modern-cli`（kind function、shells pwsh+bash、load lazy、default true、requires []，items 为 `ll`/`la`/`lt`，module/export 均为 TerminalConfig.Profile）；`help.json` 新增 `help.cli`（rg / fd / eza / delta 参考），`help.monitor` 补 sysmon、vram-watch、bottom 与 nvitop 安装命令；组计数 19+13=32 → **20+14=34**
+  - `TerminalConfig.Profile`：`Invoke-ErgeLl/La/Lt`（有 eza 用 `--long --all --git` / `--all` / `--tree --level=2` + `--group-directories-first --color=auto`；无 eza 时回退 `Get-ChildItem -Force` / `-Recurse -Depth 1`）；`Invoke-ErgeFunction` 增加 ll/la/lt 分派；新增纯函数 `Resolve-ErgeMonitorBackend`，sysmon 有 btm 优先、vram-watch 有 nvitop 优先，否则走原循环并在顶部提示安装命令；非交互/重定向环境直接提示并返回，不启动 TUI
+  - `New-ProfileArtifact.ps1`：PowerShell 产物新增 fd → fzf 段，运行时 `Get-Command fd` 守卫，设置 `FZF_DEFAULT_COMMAND` / `FZF_CTRL_T_COMMAND`，卸载 fd 后不残留旧值；fd exe 在存在时进入指纹
+  - 新增 `Bash/lib/45-tools.sh`：`_ERGE_GROUP_tools_modern_cli` 守卫下用 eza 覆盖 ll/la/lt；无 eza 时保持 40-aliases.sh 行为且不定义 lt；fd 可用时以 `${VAR:-default}` 设置两个 FZF 变量（保留用户自定义值）；启动路径只用内建 `command -v`
+  - 实测安装：eza 0.23.5、fd 10.5.2、delta 0.23.0、bottom 0.15.0、nvitop 1.7.2；ripgrep 本机原已 16.0.0，winget 返回 43「找不到可用的升级」（业务性非零，非失败）。`Invoke-EnvCheck` 由 15 项/健康 13/可选未装 1 → **21 项/健康 19/可选未装 1（jq）**，退出码仍 **1**；`Invoke-EnvSetup -WhatIf` 列出新项且退出 0
+  - 实测证据：PowerShell 产物 dot-source 后 `ll/la/lt` 走 eza 输出、`FZF_*` 两变量为 fd 命令；Git Bash source 后三个 alias 指向 eza、`ll/lt` 正常输出、FZF 变量同值；`Get-Command btm/nvitop` 均命中，纯函数分别选 btm/nvitop；非交互调用 `sysmon`/`vram-watch` 打印「当前不是交互式终端」后返回
+  - 实测中发现并修复：`$targets = if (...) { @($Path) }` 会把单元素数组展开成标量，`@targets` splat 将路径逐字符传给 eza；改为显式 `$targets = @($Path)` 并补回归断言（路径必须作为整体出现）
+  - 门禁：`Test-GroupManifest` 0 issue（20 + 14 = 34）；`New-ProfileArtifact -Check` 一致；Pester **128/128**（109 + 19）且 PSScriptAnalyzer clean；Bash 启动 p50 **669.6ms**（基线 670.9ms，无回退）；`config-preview.html` 重生成退出 0
+  - 未验证：btm / nvitop 的真实 TUI 观感与按键，由 Owner 手验（自动化只证明后端选择与非 TTY 保护）
 - **最后更新**：2026-12-12 Phase 6A 回归修复：Bash 关闭提示符组后仍加载 oh-my-posh（BUG-002）
   - 根因：`Bash/lib/60-prompt.sh` 删除旧早退后，`_erge_prompt_group` 未参与 omp/自绘分支判断，两组都关时仍会接管提示符
   - 修复：两组都关立即 `return 0`；omp 与自绘分支增加 `_erge_prompt_group = 1` 条件；语义矩阵与 PowerShell 产物一致（starship 可用优先；brand+omp 走 omp；brand+omp 缺失自绘；starship 缺失且 brand 关时保持默认）

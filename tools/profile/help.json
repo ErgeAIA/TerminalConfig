@@ -605,6 +605,68 @@
       ]
     },
     {
+      "id": "help.cli",
+      "title": "现代 CLI（可选工具）",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "rg <词>",
+          "desc": "递归搜索文本（ripgrep）",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "rg -i <词>",
+          "desc": "搜索时忽略大小写",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "rg -t py <词>",
+          "desc": "只搜 Python 文件",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "rg --files",
+          "desc": "列出文件（可接管道过滤）",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "fd <词>",
+          "desc": "按文件名查找（fd）",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "fd -e md",
+          "desc": "按扩展名查找 Markdown 文件",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "ll / la / lt",
+          "desc": "eza 列表 / 含隐藏项 / 两层目录树",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "git config --global core.pager \"delta\"",
+          "desc": "参考：启用 delta 分页器（仓库不自动修改 ~/.gitconfig）",
+          "color": "warn"
+        }
+      ]
+    },
+    {
       "id": "help.monitor",
       "title": "监控工具",
       "kind": "help",
@@ -616,6 +678,30 @@
       "requires": [],
       "items": [],
       "help": [
+        {
+          "type": "help",
+          "command": "sysmon",
+          "desc": "系统监控（已装 bottom 时优先用 btm）",
+          "color": "link"
+        },
+        {
+          "type": "help",
+          "command": "vram-watch",
+          "desc": "显存监控（已装 nvitop 时优先用 nvitop）",
+          "color": "link"
+        },
+        {
+          "type": "help",
+          "command": "winget install --id Clement.bottom --exact",
+          "desc": "安装 bottom（btm）",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "uv tool install nvitop",
+          "desc": "安装 nvitop（显存监控）",
+          "color": "ok"
+        },
         {
           "type": "help",
           "command": "Ctrl+C",

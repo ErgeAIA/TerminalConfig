@@ -149,7 +149,7 @@ pwsh -NoProfile -File tools\Invoke-EnvSetup.ps1 -Only fzf,bat -Yes
 
 - 交互模式下：回车执行；输入编号或区间（如 `1,3-5`）切换勾选；`a` 全选、`n` 全不选、`q` 取消、`l` 重新列清单。
 - `-Only` 接收的是 **`deps.json` 里的 id**，不是中文名。当前可用 id：
-  `pwsh`、`oh-my-posh`、`zoxide`、`fzf`、`bat`、`nerd-font`、`git-bash`、`psfzf`、`profile-link`、`bashrc-link`、`bash-profile-link`、`wt-settings`、`nvidia-smi`、`jq`。
+  `pwsh`、`oh-my-posh`、`zoxide`、`fzf`、`bat`、`nerd-font`、`git-bash`、`psfzf`、`profile-link`、`bashrc-link`、`bash-profile-link`、`wt-settings`、`nvidia-smi`、`jq`、`eza`、`ripgrep`、`fd`、`delta`、`bottom`、`nvitop`。
   未知 id 会被忽略并提示。
 - `-WhatIf` 只打印动作，不调用 winget、不写设置、不写执行日志，退出码 `0`。
 
@@ -248,6 +248,29 @@ erge profile list    # 分组开关状态表
   ```
 
 - `erge` 能开但分类很少：可能有关闭的 help 组，用 `erge profile list` 查看并用 `enable` 打开。
+
+### 3.5 可选增强：现代 CLI 工具（eza / ripgrep / fd / delta）
+
+这四项都**不是必装**，未安装时配置零报错、行为保持原样。装上后自动接管对应命令：
+
+| 工具 | 用途 | 安装命令 | 装与不装的差异 |
+| ---- | ---- | -------- | -------------- |
+| eza | 现代 `ls` | `winget install --id eza-community.eza --exact` | 装了：`ll` / `la` / `lt` 走 eza（彩色、git 状态、目录树）；没装：`ll` / `la` 仍是 `ls` 别名，`lt` 不存在 |
+| ripgrep | 快速全文搜索 | `winget install --id BurntSushi.ripgrep.MSVC --exact` | 装了：`rg <词>` 递归搜索；没装：命令不存在（不影响配置加载） |
+| fd | 快速文件查找 | `winget install --id sharkdp.fd --exact` | 装了：作为 fzf 默认来源，`fd <词>` 直接查；没装：fzf 仍可用，但用默认遍历 |
+| delta | git diff 语法高亮 | `winget install --id dandavison.delta --exact` | 装了且自行配置后才生效；没装：`git diff` 保持原样 |
+
+- `ll` / `la` / `lt` 由分组 `tools.modern-cli` 控制（`erge profile list` 可查看），默认开启；关闭后 PowerShell 与 Git Bash 两侧都不再接管。
+- fd 只在你没有自定义 `FZF_DEFAULT_COMMAND` / `FZF_CTRL_T_COMMAND` 时写入默认值，已有自定义值会保留。
+- delta 只提供参考配置，**仓库不会自动修改你的 `~/.gitconfig`**。需要时自行执行：
+
+  ```powershell
+  git config --global core.pager "delta"
+  git config --global interactive.diffFilter "delta --color-only"
+  git config --global delta.navigate true
+  ```
+
+- 体检里这四项显示为 `可选未装` 时不影响退出码；装上后变为 `OK`。
 
 ---
 

@@ -404,6 +404,17 @@ function New-PwshArtifact {
         $code.Add('')
     }
 
+    # ---- fd → fzf 默认命令 ----
+    # 运行时守卫：生成期装过 fd 但之后卸载时，新窗口不会残留指向不存在命令的值。
+    $fdCmd = Get-Command fd -CommandType Application -ErrorAction Ignore
+    if ($fdCmd) { $inputPaths.Add($fdCmd.Source) }
+    $code.Add('# --- fzf default command (fd) ---')
+    $code.Add('if (Get-Command fd -CommandType Application -ErrorAction Ignore) {')
+    $code.Add('    $env:FZF_DEFAULT_COMMAND = ''fd --type f --hidden --follow --exclude .git''')
+    $code.Add('    $env:FZF_CTRL_T_COMMAND = ''fd --type f --hidden --follow --exclude .git''')
+    $code.Add('}')
+    $code.Add('')
+
     # ---- 函数 stub：首次调用才导入模块 ----
     $stubNames = @()
     foreach ($entry in $loaded) {

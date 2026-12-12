@@ -23,9 +23,9 @@ Describe '依赖清单' {
         }
     }
 
-    It '用途都是一句话（不超过 40 字）' {
+    It '用途都是一句话（不超过 90 字，含可选工具的安装命令）' {
         foreach ($dep in (Get-TerminalEnvCatalog).dependencies) {
-            $dep.purpose.Length | Should -BeLessOrEqual 40
+            $dep.purpose.Length | Should -BeLessOrEqual 90
         }
     }
 }

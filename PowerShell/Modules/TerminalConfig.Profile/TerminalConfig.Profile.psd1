@@ -11,7 +11,8 @@
         'Register-ZoxidePredictor', 'Register-ErgeFunctionStub', 'Invoke-ErgeFunction', 'Invoke-InGlobalScope',
         'Get-ProfilePendingCode', 'Get-ZoxideCompleterCode', 'Get-ZoxidePredictorCode', 'Invoke-ProfileItem',
         'Resolve-ErgeRealPath', 'Find-ErgeRepoRoot', 'Clear-ErgeHost',
-        'Show-ErgeHelp', 'Show-ErgeProfile', 'Get-ErgeManifest', 'Get-ErgeEnvStateMap', 'Get-GpuMemoryInfo', 'Select-ErgeHelpEntries'
+        'Show-ErgeHelp', 'Show-ErgeProfile', 'Get-ErgeManifest', 'Get-ErgeEnvStateMap', 'Get-GpuMemoryInfo', 'Select-ErgeHelpEntries',
+        'Invoke-ErgeLl', 'Invoke-ErgeLa', 'Invoke-ErgeLt', 'Resolve-ErgeMonitorBackend'
     )
     CmdletsToExport   = @()
     VariablesToExport = @()

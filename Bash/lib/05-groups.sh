@@ -8,10 +8,11 @@
 
 _ERGE_GROUP_brand_prompt=1
 _ERGE_GROUP_integration_zoxide=1
+_ERGE_GROUP_tools_modern_cli=1
 _ERGE_GROUP_brand_logo=1
 _ERGE_GROUP_welcome_fortune=1
 _ERGE_GROUP_welcome_hardware=1
 
 _ERGE_GROUP_brand_prompt_starship=0
 
-# 生成时启用的 Bash 分组数：5
+# 生成时启用的 Bash 分组数：6

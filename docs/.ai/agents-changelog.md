@@ -36,3 +36,4 @@ Commands 引导行「检查并安装缺失依赖（pwsh 7 / oh-my-posh / zoxide 
 Commands 无交互式安装行 → update → 新增「交互式安装 / 修复 pwsh -NoProfile -File tools\Invoke-EnvSetup.ps1 [-Yes] [-Only id1,id2] [-WhatIf]」（2026-11-30 阶段 2，见 DEC-009）
 PowerShell/Modules/ 第三方模块清单（AGENTS.md 未逐项列举）→ drop → 删除 6 个零引用模块 Terminal-Icons / Microsoft.PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin；AGENTS.md 正文无需改（模块目录仍属「生效配置位于 PowerShell/」契约面，见 DEC-022）
 <(无)> → keep → AGENTS.md 未改：Phase 6A 新增的是可选依赖 starship（tools/env/deps.json）与 brand.prompt.starship 组，Toolchain 表只列固定工具链；starship 未锁定版本、默认关闭，暂不进入该表（DEC-023）
+<(无)> → keep → AGENTS.md 未改：Phase 6B+6C 新增 eza / ripgrep / fd / delta / bottom / nvitop 均为可选依赖（deps.json）与 tools.modern-cli 组，Toolchain 表只列必装固定工具链；这些工具未锁定版本、默认行为不依赖它们（DEC-024）
