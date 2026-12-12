@@ -678,3 +678,17 @@ local key_tables = {
         @($rows | Where-Object { $_.Chord -eq 'c' })[0].Action | Should -Be '未识别'
     }
 }
+
+Describe '页面排版（行长与孤行）' {
+    It '导语按内容放宽行长，并给说明类文本启用 text-wrap: pretty' {
+        $template = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+        # 导语：上限 66em（≈66 个中文字符），不再用会把句子切成两行的 58ch
+        $template | Should -Match '\.lede\{[^}]*max-width:min\(100%,66em\)'
+        $template | Should -Match '\.lede\{[^}]*text-wrap:pretty'
+        # 同类说明文字：区块导语、说明文字、页脚段落
+        foreach ($selector in @('\.section-head p\{', '\.note\{', 'footer p\{')) {
+            $template | Should -Match ($selector + '[^}]*text-wrap:pretty')
+        }
+        $template | Should -Not -Match '\.lede\{[^}]*max-width:58ch'
+    }
+}

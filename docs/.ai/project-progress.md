@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 首屏导语孤行修复（DEC-030）
+  - `.lede` 的 `max-width` 由 `58ch`（≈505px）放宽为 `min(100%, 66em)`（≈957px ≈ 66 个中文字符的舒适行长上限）；导语自然宽 534px，无需 `nowrap` 或硬编码宽度，字号与布局未动
+  - 导语、区块导语 `.section-head p`、说明文字 `.note`、页脚段落统一加 `text-wrap: pretty`（不支持时自然回退）
+  - 实测：1440/1280/1162/1024 导语整句一行，390 两行且末行 13 字；顺带修掉速查导语、状态区说明（1162）与生成时间说明（390）的短末行，现最短末行 3 字
+  - 门禁：Pester **185/185**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致、`-Contrast` 夜灯/晨光各 36/36；Playwright 五档 `scrollWidth == clientWidth`
+  - 截图：`docs/assets/preview/hero-{1440,1280,1162,1024,390}.jpg`（首屏），并刷新 `dashboard-*` 与 `brand-*`
+  - 未验证：Owner 对导语换行位置的验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 配置总览页品牌色分两档：大字用主色、小字用达标品牌文字色（DEC-029）
   - `tools/preview/erge-theme.json` 每套主题新增 `brandLarge` / `brandText`：夜灯大字档 `#F2570F`（主色）、晨光大字档 `#B84A14`（`accent-deep`，Owner 拍板；晨光主色 `#FF6A2B` 对 bg 仅 2.56:1，达不到 3:1）；小字档两套主题均为 `accent-secondary`（夜灯 `#FFB380`、晨光 `#8C3A12`）
   - 模板新增 `--brand` / `--brand-text` 两个语义令牌并按字号分档：`--brand` 用于 44px 标题强调词、eyebrow 圆点、顶栏渐变、激活导航下划线；`--brand-text` 用于 eyebrow 文本、导航激活文字、subhead、主题名、details 箭头、分组标题、速查标签、变更日期、列表符号、移动端序号

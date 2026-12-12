@@ -235,6 +235,8 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 
 A single 1180px column centered on the floor, with 20–24px side padding and section rhythm at 34px top spacing. The hero is a two-column flex (identity left, generation stamp right) that collapses to one column under 1000px. Content uses two-column grids (`config-grid`, `health-grid`, `changes-grid`) that fold to one column at 720px; navigation chips scroll horizontally at narrow widths; tables and the contrast report keep their own horizontal scroll containers rather than breaking the page. Breakpoints: 1000px (hero collapse), 720px (two-column to one), 430px (compact pills and spacing). Spacing rhythm is 8 / 10 / 18 / 34px; cards use 18–20px inner padding, compact rows use 8–12px.
 
+**Prose measure.** The hero lede is one sentence and must stay on one line from 1024px up: its `max-width` is `min(100%, 66em)` (≈66 CJK characters, the comfortable reading measure) and it carries `text-wrap: pretty` so a short last line is never left behind. Section intros, notes and footer lines carry `text-wrap: pretty` as well; a last line of one or two characters is a defect, not a style.
+
 ## Elevation & Depth
 
 Flat by philosophy. There are no ambient shadows; depth is expressed as three tonal planes (BG → surface → surface 2) separated by a 1px hairline, plus the card/code well as a distinct fourth plane. The only box-shadows in the system are functional: a 3px focus ring at 18% opacity around focused inputs, and an accent glow on the eyebrow dot and active accent underline.
