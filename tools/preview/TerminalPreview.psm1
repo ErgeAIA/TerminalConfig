@@ -2005,7 +2005,7 @@ function Test-PreviewPage {
     }
     $item = Get-Item -LiteralPath $Path
     $size = $item.Length
-    if ($size -gt 250KB) { $issues.Add("页面 $([math]::Round($size/1KB,1)) KB，超过 250 KB 上限") }
+    if ($size -gt 300KB) { $issues.Add("页面 $([math]::Round($size/1KB,1)) KB，超过 300 KB 上限") }
     $html = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
 
     $external = [regex]::Matches($html, '(?i)(?:src|href)\s*=\s*["'']https?://')

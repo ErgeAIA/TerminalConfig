@@ -17,6 +17,7 @@
 - 配置总览页 chrome 配色从 `TerminalConfig.Palette` 改为 ThemeVault `erge` 夜灯/晨光（DEC-027）；终端侧配色仍由 `TerminalConfig.Palette` 提供，DEC-015 不变
 - `tools/env/deps.json` 新增 `summary` / `why` / `usage` / `install` 字段；`-Check` 稳定投影以 `guideHash` 覆盖工具文案，改文案会使校验失败
 - 配置总览页「调色板与对比度」附录改为两套主题各一行摘要，逐组明细仍由 `-Contrast` 输出（为新增工具章节保留 250 KB 页面上限）
+- 配置总览页体积上限由 250 KB 提高到 300 KB（DEC-031）：工具章节为必需内容、页面保持单文件与零外部请求，保留 300 KB 作为防膨胀预算；50 KB 下限、页面内容与生成逻辑不变
 - `tools/New-ConfigPreview.ps1` 拆为入口 + `tools/preview/`（数据/渲染模块 + HTML 模板）；新增 `-Check`（页面内嵌清单与仓库真源比对）与 `-Contrast`（WCAG AA 报告），CI 增加对应步骤
 - 启动提速（同机多轮）：Git Bash 登录 p50 1515 → 711 ms；PowerShell 加载 p50 1011 → 755 ms
 - PowerShell 改为预生成启动产物（输入变化时自动重建），Bash 分组开关与配色改为生成物

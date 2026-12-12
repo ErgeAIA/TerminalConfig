@@ -16,6 +16,18 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-031: 配置总览页体积上限从 250 KB 提高到 300 KB
+
+- **日期**：2026-12-12
+- **背景**：Owner 2026-12-12 拍板：配置总览页体积上限从 250 KB 提高到 300 KB。工具章节是 Owner 要求的必需内容，而页面当前约 249.3 KB，距旧上限只剩约 0.7 KB，后续任何内容改动都会触发 `-Check` 失败。页面仍是单文件、零外部请求，需要保留一个明确的体积预算作为防膨胀守卫，故不取消上限，只把预算从 250 KB 抬到 300 KB。
+- **决策**：
+  - `tools/preview/TerminalPreview.psm1` 的 `Test-PreviewPage` 体积校验由 `$size -gt 250KB` 改为 `$size -gt 300KB`，失败文案同步为「超过 300 KB 上限」。
+  - `tools/env/tests/Preview.Tests.ps1` 的「页面大小不超过 250 KB」用例与 `Should -BeLessOrEqual 250KB` 断言改为 300 KB / `300KB`。
+  - `docs/design/config-preview-dashboard.md` 性能行「页面 ≤250KB」改为「页面 ≤300KB」。
+  - 50 KB 下限不变；不压缩或删减页面内容；不改生成逻辑。
+- **取舍依据**：工具章节是 Owner 要求的必需内容而非可裁剪项；页面仍是单文件、零外部请求，300 KB 仍足以把它控制在单文件可接受范围内，因此保留 300 KB 作为防膨胀守卫，能在后续改动时及早报警，胜过取消上限。
+- **验证**：`pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check` 通过（249.3 KB，stable `55d07aeb9beb`）；Pester **186/186** 通过（页面大小用例已按 300 KB）；PSScriptAnalyzer clean；`grep -rn "250KB\|250 KB"` 在强制与现行文档位置已无残留，剩余命中均为历史追加记录与带日期快照（DEC-028、旧进度条目、旧 CHANGELOG 条目、phase7 handoff），按「只追加不删历史」与「快照不改写」保留。
+
 ## DEC-030: 首屏导语按内容放宽行长，文本块启用 text-wrap: pretty
 
 - **日期**：2026-12-12

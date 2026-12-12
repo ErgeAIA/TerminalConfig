@@ -146,5 +146,5 @@ description: >
 | 工具覆盖 | `Preview.Tests.ps1` 的「工具章节与 deps.json 契约」：字段契约、21 项全覆盖、默认折叠、搜索命中、命令可复制 |
 | 视觉/响应式 | Playwright 390/820/1440 截图；无横向滚动断言 |
 | 独立答题 | 无上下文评审 bot 仅看页面回答 8 题，记录正确率与耗时 |
-| 性能 | 页面 ≤250KB、零外部请求、交互 <100ms |
+| 性能 | 页面 ≤300KB、零外部请求、交互 <100ms |
 | 门禁 | Pester / PSScriptAnalyzer / Test-GroupManifest / New-ProfileArtifact -Check |

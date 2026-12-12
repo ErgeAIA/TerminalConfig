@@ -406,8 +406,8 @@ Describe '页面结构与离线性' {
         $script:Html | Should -Not -Match '<script[^>]+src='
     }
 
-    It '页面大小不超过 250 KB' {
-        (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (250KB)
+    It '页面大小不超过 300 KB' {
+        (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (300KB)
     }
 
     It '内嵌 stable / snapshot 都是合法 JSON，且不包含 </ 字符串' {
