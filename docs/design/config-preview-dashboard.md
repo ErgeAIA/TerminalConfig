@@ -118,6 +118,15 @@ description: >
 - `muted` 原值只用于大字/装饰（≥3:1），不用于小号正文。
 - 生成器 `-Contrast` 输出所有实际使用的组合与比值；任一项不达标即失败。
 
+## 5.5 稳定投影与 `-Check` 的边界
+
+`-Check` 比对的是**稳定投影**（页面内嵌 `tc-stable` 的规范化 JSON 哈希），不是整页字节：
+
+- 纳入：`tools/env/deps.json`、`groups.json`、`help.json`（含每组 `items[]` 的实际键位/别名/函数/主题声明）、调色板、主题文件内容哈希、`tools/preview/preview.template.html` 内容哈希。
+- 不纳入：机器实况（EnvCheck 结果、live 链接、启动耗时、缓存状态）与 `profile.local.json` 用户选择层。前者是生成时快照；后者被 gitignore，CI 干净 runner 没有该文件，纳入会让门禁必然失败。
+- 因此 `-Check` 保证「提交页面的仓库真源投影没漂移」，不保证「别人的机器与作者机器状态一致」。页面在 stamp、分组区和页脚均标注「本机生成时快照」；环境变化后需重新生成。
+- 若改动了 `groups.json` 的 items、任何主题文件内容或模板，`-Check` 必须失败；`Preview.Tests.ps1` 对这三类改动各有回归用例。
+
 ## 6. 验收映射
 
 | 验收项 | 证据 |

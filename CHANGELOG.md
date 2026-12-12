@@ -22,6 +22,7 @@
 - 清理 6 个零引用第三方模块（Terminal-Icons、PowerToys.Configure、NerdFonts、Fonts、Admin、DynamicParams），仓库约减 1.3 MB
 
 ### 修复
+- 配置总览页复审修复：缺依赖 runner 上 `WingetId` 属性缺失导致 CI 红；git 不可用误报干净；`-Check` 漏检 items/主题/模板漂移；主题测试依赖本机 oh-my-posh；JSON 注入、锚点校验、HTML 转义、WezTerm 解析与速查状态等边界问题
 - 关闭提示符分组后 Bash 仍加载 oh-my-posh
 - 无参数 `ll` / `la` / `lt` 输出为空
 - `groups.json` 尾逗号导致非 PowerShell 解析失败；新增严格 JSON 门禁

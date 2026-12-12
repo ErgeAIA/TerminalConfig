@@ -16,6 +16,29 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-026: 配置总览页复审修复：CI 阻断、-Check 覆盖与边界收紧
+
+- **日期**：2026-12-12
+- **背景**：096a66c 的独立复审为 Needs changes（1 Critical / 4 Important / 10 Minor），CI run 48964726509 因 `PropertyNotFoundException WingetId` 变红（125 passed / 24 failed）。要求只本地提交，不推送。
+- **决策**：
+  - **C1**：把 action 构造抽成纯函数 `ConvertTo-PreviewActionList`；不再访问 `$action.WingetId`，而是按 `Id` 从 `$envItems` 回查 `WingetId`，失败时从 `Detail` 的 `winget ... --id X` 兜底。新增三个回归用例（无属性、有 items、无命令）与一个快照级 CI 模拟用例。
+  - **I1**：`Get-PreviewGit` 逐条检查 `$LASTEXITCODE` 与 HEAD/Short 非空；失败统一 `Available=false / Short=未检测`；页脚与 stamp 不再显示「干净」。
+  - **I2**：稳定投影升级为 schemaVersion 3，纳入每组 `items` 的规范化 JSON、每个主题文件内容哈希、模板文件哈希；`-Check` 能发现 items/主题/模板漂移。`profile.local.json` 仍不纳入（干净 CI 无此文件），页面在 stamp、分组区、页脚标注「本机生成时快照」，设计文档写明边界。
+  - **I3**：页面不再用「现在实际跑的是什么」口吻；分组区注明 `profile.local.json` 不入库、其他机器可能不同。
+  - **I4**：主题单测期望由 `Plan` 状态推导；新增不依赖本机 oh-my-posh 的 `Get-PreviewThemeSet` 纯逻辑用例（loaded / skipped 两分支）。
+  - **M1**：对比度只保留模板实际使用的 22 组（含 text/code、brand/bg、danger/panel2、pill bg/brand 等），删除未使用的 accent/highlight；`-Contrast` 输出选择器、前景、背景、比值、门槛、结果。
+  - **M2/M3**：内嵌 JSON 统一经 `ConvertTo-PreviewJsonForHtml` 把 `</` 转成 `<\/`；`Test-PreviewPage` 解析 `tc-snapshot` 并校验 env/plan/contrast，五个锚点逐一检查。
+  - **M4**：健康项、分组项、可选工具的 id/标题/详情统一 HTML 编码；新增 `<script>` 标题与特殊 id 的转义测试。
+  - **M5**：恢复 WezTerm 全量键位附录（折叠 details），复用已有 `.wez-table` 样式，消除死 CSS。
+  - **M6**：WezTerm 解析器跳过 `--` 注释行；支持 `-Path` 便于测试；新增注释、跨行字段、缺失 action 三个断言。
+  - **M7**：Bash 别名状态按 `eza` 检测与 `tools.modern-cli` 状态计算；WezTerm 键位状态按 live 链接计算，不再硬编码 loaded。
+  - **M8**：新增 EnvCheck 不可用、git 不可用、空分组、超长指纹（405 行）、产物 missing/stale/fresh、HTML 特殊字符、JSON 注入等边界测试。
+  - **M9**：Git Bash 路径优先读 `deps.json` 的 `git-bash.detect.target`，其次 `Get-Command bash`，不再写死 `C:\Program Files`。
+  - **M10**：启动产物指纹读取不再 `-TotalCount 400`，读到 `# code` 为止；405 行用例覆盖。
+- **验证**：Pester **171/171**、PSScriptAnalyzer clean；`Test-GroupManifest` 0 issue；`New-ProfileArtifact -Check` 一致；`New-ConfigPreview -Check` 一致（stable `842ef012da95`）；`-Contrast` 22/22 达标（最低 3.56:1）；页面 209.4 KB；390/820/1440 无横向滚动、无控制台错误、无字体方块。
+- **已知代价**：`-Check` 现在对模板/主题内容敏感，改这些文件后必须重生成页面；不覆盖机器实况与 `profile.local.json` 选择层。
+- **未验证**：GitHub Actions 复跑结果（本地等价分支已测）；Owner 对修复后页面的视觉验收。
+
 ## DEC-025: 配置总览页从文件清单重构为情境仪表盘
 
 - **日期**：2026-12-12

@@ -438,6 +438,6 @@ erge profile diff                 # 只看当前生效了哪些组
 | 11 套主题 | `PowerShell/themes/` |
 | 配置总览页用途与命令 | `config-preview.html`、`tools/New-ConfigPreview.ps1`、`docs/design/config-preview-dashboard.md` |
 | 页面数据出处 | 页面「出处与附录 → 数据出处」；生成器 `tools/preview/TerminalPreview.psm1` |
-| 页面 `-Check` 的比对范围 | 稳定投影 = `deps.json` + `groups.json` + `help.json` + 调色板 + 主题清单；不含机器实况 |
+| 页面 `-Check` 的比对范围 | 稳定投影 = `deps.json` + `groups.json` + `help.json`（含 items）+ 调色板 + 主题文件内容 + 模板；不含机器实况与 gitignore 的 `profile.local.json` |
 | 集成终端字体 | `.vscode/settings.json:1-5` |
 | 安装日志位置 | `tools/Invoke-EnvSetup.ps1:176`、`tools/env/TerminalEnv.Apply.psm1`（`setup-<ts>.jsonl`） |

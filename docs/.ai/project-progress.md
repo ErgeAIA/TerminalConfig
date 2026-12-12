@@ -18,9 +18,17 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025）；Phase 8 已由 Owner 决定不做
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交待推（DEC-026）；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 Phase 7 复审修复：CI 阻断与 `-Check` 覆盖缺口（DEC-026）
+  - C1：action 构造抽成 `ConvertTo-PreviewActionList`，不再访问不存在的 `$action.WingetId`，改从 `$envItems` 回查/`Detail` 兜底；新增无 WingetId 的 Install 回归与快照级 CI 模拟
+  - I1：`Get-PreviewGit` 检查 `$LASTEXITCODE` 与 HEAD，非仓库不再谎报 Available/干净
+  - I2：稳定投影 v3 纳入 group.items、主题文件内容、模板哈希；新增三类漂移测试；`profile.local.json` 不纳入但页面标注本机快照
+  - I3：页面改为「本机生成时快照」口吻
+  - I4：主题期望由 Plan 状态推导，新增不依赖 oh-my-posh 的纯逻辑用例
+  - M1–M10：对比度组合瘦身并输出前景/背景、JSON `</` 转义、锚点与 tc-snapshot 校验、HTML 转义、WezTerm 附录与解析测试、速查状态按真实启用计算、边界测试、Git Bash 定位、指纹读取去 400 行上限
+  - 门禁：Pester **171/171**、PSScriptAnalyzer clean、Test-GroupManifest 0 issue、New-ProfileArtifact -Check 一致、New-ConfigPreview -Check 一致、Contrast 22/22；页面 209.4 KB
 - **最后更新**：2026-12-12 Phase 7：配置总览页重构为情境仪表盘（DEC-025）
   - 先交付分析：`docs/design/config-preview-dashboard.md` 固定 8 个问题、逐卡审计、5 段信息架构、数据出处表
   - 生成器三层：`tools/New-ConfigPreview.ps1` 入口 + `tools/preview/TerminalPreview.psm1` + `tools/preview/preview.template.html`；新增 `-Check`（稳定投影比对）与 `-Contrast`（21 组 AA 报告）

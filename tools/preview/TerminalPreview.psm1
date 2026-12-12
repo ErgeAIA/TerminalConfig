@@ -42,6 +42,11 @@ function ConvertTo-SafeJson {
     return ($Value | ConvertTo-Json -Depth $Depth -Compress)
 }
 
+function ConvertTo-PreviewJsonForHtml {
+    param($Value, [int]$Depth = 12)
+    return (ConvertTo-SafeJson -Value $Value -Depth $Depth).Replace('</', '<\/')
+}
+
 # ---------------------------------------------------------------- 颜色与对比度
 
 function Get-PreviewPalette {
@@ -134,34 +139,38 @@ function Get-PreviewThemeTokenSet {
         high   = $palette['highlight'].Css
     }
 
+    # 只列模板实际使用的组合（选择器 → 前景/背景）。改模板配色时同步改这里。
     $pairs = @(
-        @{ Name = '正文 text / bg'; Fg = $palette['text'].Rgb; Bg = $bg; Min = 4.5; Scope = '正文' }
-        @{ Name = '正文 text / panel'; Fg = $palette['text'].Rgb; Bg = $panel; Min = 4.5; Scope = '正文' }
-        @{ Name = '正文 text / panel2'; Fg = $palette['text'].Rgb; Bg = $panel2; Min = 4.5; Scope = '正文' }
-        @{ Name = '小字 dim / bg'; Fg = $dim; Bg = $bg; Min = 4.5; Scope = '小字' }
-        @{ Name = '小字 dim / panel'; Fg = $dim; Bg = $panel; Min = 4.5; Scope = '小字' }
-        @{ Name = '小字 dim / panel2'; Fg = $dim; Bg = $panel2; Min = 4.5; Scope = '小字' }
-        @{ Name = '链接 link / panel'; Fg = $palette['link'].Rgb; Bg = $panel; Min = 4.5; Scope = '链接' }
-        @{ Name = '链接 link / bg'; Fg = $palette['link'].Rgb; Bg = $bg; Min = 4.5; Scope = '链接' }
-        @{ Name = '品牌 brand / panel'; Fg = $palette['brand'].Rgb; Bg = $panel; Min = 4.5; Scope = '大字/强调' }
-        @{ Name = 'accent / panel'; Fg = $palette['accent'].Rgb; Bg = $panel; Min = 4.5; Scope = '大字/强调' }
-        @{ Name = 'info / panel'; Fg = $palette['info'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'ok / panel'; Fg = $palette['ok'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'warn / panel'; Fg = $palette['warn'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'danger / panel'; Fg = $palette['danger'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'highlight / panel'; Fg = $palette['highlight'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = '状态胶囊 bg / ok'; Fg = $bg; Bg = $palette['ok'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = '状态胶囊 bg / warn'; Fg = $bg; Bg = $palette['warn'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = '状态胶囊 bg / danger'; Fg = $bg; Bg = $palette['danger'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = '状态胶囊 bg / info'; Fg = $bg; Bg = $palette['info'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = '状态胶囊 bg / brand'; Fg = $bg; Bg = $palette['brand'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'muted / bg（仅大字/装饰）'; Fg = $palette['muted'].Rgb; Bg = $bg; Min = 3.0; Scope = '大字/装饰' }
+        @{ Name = 'body / bg · 正文'; Fg = $palette['text'].Rgb; Bg = $bg; Min = 4.5; Scope = '正文' }
+        @{ Name = 'panel / panel · 正文'; Fg = $palette['text'].Rgb; Bg = $panel; Min = 4.5; Scope = '正文' }
+        @{ Name = 'panel2 / panel2 · 正文'; Fg = $palette['text'].Rgb; Bg = $panel2; Min = 4.5; Scope = '正文' }
+        @{ Name = 'code / code-bg · 正文'; Fg = $palette['text'].Rgb; Bg = $code; Min = 4.5; Scope = '正文' }
+        @{ Name = 'dim / bg · 小字'; Fg = $dim; Bg = $bg; Min = 4.5; Scope = '小字' }
+        @{ Name = 'dim / panel · 小字'; Fg = $dim; Bg = $panel; Min = 4.5; Scope = '小字' }
+        @{ Name = 'dim / panel2 · 小字'; Fg = $dim; Bg = $panel2; Min = 4.5; Scope = '小字' }
+        @{ Name = 'dim / code-bg · 小字'; Fg = $dim; Bg = $code; Min = 4.5; Scope = '小字' }
+        @{ Name = 'a / bg · 链接'; Fg = $palette['link'].Rgb; Bg = $bg; Min = 4.5; Scope = '链接' }
+        @{ Name = 'a / panel · 链接'; Fg = $palette['link'].Rgb; Bg = $panel; Min = 4.5; Scope = '链接' }
+        @{ Name = 'brand / bg · 标题'; Fg = $palette['brand'].Rgb; Bg = $bg; Min = 4.5; Scope = '大字/强调' }
+        @{ Name = 'brand / panel · 标题'; Fg = $palette['brand'].Rgb; Bg = $panel; Min = 4.5; Scope = '大字/强调' }
+        @{ Name = 'info / panel2 · hover'; Fg = $palette['info'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
+        @{ Name = 'ok / panel2 · 大数字'; Fg = $palette['ok'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
+        @{ Name = 'danger / panel · 状态文字'; Fg = $palette['danger'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
+        @{ Name = 'danger / panel2 · 漂移详情'; Fg = $palette['danger'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
+        @{ Name = 'pill bg / ok · 状态胶囊'; Fg = $bg; Bg = $palette['ok'].Rgb; Min = 4.5; Scope = '胶囊' }
+        @{ Name = 'pill bg / warn · 状态胶囊'; Fg = $bg; Bg = $palette['warn'].Rgb; Min = 4.5; Scope = '胶囊' }
+        @{ Name = 'pill bg / danger · 状态胶囊'; Fg = $bg; Bg = $palette['danger'].Rgb; Min = 4.5; Scope = '胶囊' }
+        @{ Name = 'pill bg / info · 状态胶囊'; Fg = $bg; Bg = $palette['info'].Rgb; Min = 4.5; Scope = '胶囊' }
+        @{ Name = 'pill bg / brand · 主题胶囊'; Fg = $bg; Bg = $palette['brand'].Rgb; Min = 4.5; Scope = '胶囊' }
+        @{ Name = 'muted / bg · 仅大字/装饰'; Fg = $palette['muted'].Rgb; Bg = $bg; Min = 3.0; Scope = '大字/装饰' }
     )
 
     $report = foreach ($pair in $pairs) {
         $ratio = Get-ContrastRatio -Foreground $pair.Fg -Background $pair.Bg
         [pscustomobject]@{
             Name  = $pair.Name
+            FgCss = ConvertTo-RgbCss $pair.Fg
+            BgCss = ConvertTo-RgbCss $pair.Bg
             Ratio = $ratio
             Min   = $pair.Min
             Scope = $pair.Scope
@@ -415,9 +424,9 @@ function Get-PreviewLinkState {
 # ---------------------------------------------------------------- 启动产物
 
 function Get-PreviewArtifact {
-    param([string]$RepoRoot)
+    param([string]$RepoRoot, [string]$ArtifactPath)
     $cacheRoot = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'TerminalConfig\cache' } else { Join-Path $HOME '.cache/terminalconfig' }
-    $path = Join-Path $cacheRoot 'profile.generated.ps1'
+    $path = if ($ArtifactPath) { $ArtifactPath } else { Join-Path $cacheRoot 'profile.generated.ps1' }
     if (-not (Test-Path -LiteralPath $path)) {
         return [pscustomobject]@{
             State       = 'missing'
@@ -437,7 +446,7 @@ function Get-PreviewArtifact {
         $fresh = Test-ProfileArtifactFresh -Path $path -RepoRoot $RepoRoot
     }
 
-    $lines = @(Get-Content -LiteralPath $path -TotalCount 400)
+    $lines = @(Get-Content -LiteralPath $path -Encoding UTF8)
     $inputs = @()
     foreach ($line in $lines) {
         if ($line -like "# file`t*") {
@@ -484,8 +493,25 @@ function Get-PreviewArtifact {
 
 function Get-PreviewStartup {
     param([string]$RepoRoot, [int]$Rounds = 5)
-    $bash = 'C:\Program Files\Git\bin\bash.exe'
-    if (-not (Test-Path -LiteralPath $bash)) {
+    # 优先用依赖清单里 git-bash 的检测目标；其次 PATH 里的 bash。不再写死 Program Files。
+    $bash = ''
+    $depsPath = Join-Path $RepoRoot 'tools\env\deps.json'
+    if (Test-Path -LiteralPath $depsPath) {
+        try {
+            $deps = Get-Content -LiteralPath $depsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $dep = @($deps.dependencies | Where-Object { "$($_.id)" -eq 'git-bash' })[0]
+            if ($dep -and $dep.PSObject.Properties['detect'] -and $dep.detect.PSObject.Properties['target']) {
+                $candidate = "$($dep.detect.target)"
+                if (Test-Path -LiteralPath $candidate) { $bash = $candidate }
+            }
+        }
+        catch { Write-Verbose "读取 git-bash 依赖失败，回退 PATH：$($_.Exception.Message)" }
+    }
+    if (-not $bash) {
+        $command = Get-Command bash -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($command) { $bash = $command.Source }
+    }
+    if (-not $bash -or -not (Test-Path -LiteralPath $bash)) {
         return [pscustomobject]@{ Available = $false; Rounds = $Rounds; P50 = $null; P95 = $null; Min = $null; Max = $null; Error = '未找到 Git Bash' }
     }
     try {
@@ -638,8 +664,8 @@ function Get-PreviewChangelog {
 # ---------------------------------------------------------------- WezTerm 键位
 
 function Get-PreviewWeztermKeyList {
-    param([string]$RepoRoot)
-    $path = Join-Path $RepoRoot 'Wezterm\config\bindings.lua'
+    param([string]$RepoRoot, [string]$Path)
+    $path = if ($Path) { $Path } else { Join-Path $RepoRoot 'Wezterm\config\bindings.lua' }
     if (-not (Test-Path -LiteralPath $path)) { return @() }
     $lines = Get-Content -LiteralPath $path -Encoding UTF8
     $end = $lines.Count
@@ -648,6 +674,8 @@ function Get-PreviewWeztermKeyList {
     }
     $rows = [System.Collections.Generic.List[object]]::new()
     for ($i = 0; $i -lt $end; $i++) {
+        $trimmed = $lines[$i].TrimStart()
+        if ($trimmed.StartsWith('--')) { continue }
         $keyMatch = [regex]::Match($lines[$i], "key\s*=\s*(?:'([^']*)'|\[\[([^\]]*)\]\])")
         if (-not $keyMatch.Success) { continue }
         $key = if ($keyMatch.Groups[1].Success) { $keyMatch.Groups[1].Value } else { $keyMatch.Groups[2].Value }
@@ -764,13 +792,36 @@ function Get-PreviewWeztermKeyList {
 
 # ---------------------------------------------------------------- 稳定投影与快照
 
+function Get-PreviewStringHash {
+    param([AllowNull()][string]$Text)
+    if ($null -eq $Text) { $Text = '' }
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    return [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text))).Replace('-', '').ToLowerInvariant()
+}
+
+function Get-PreviewFileHash {
+    param([string]$Path)
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return '' }
+    return Get-PreviewStringHash -Text (Get-Content -LiteralPath $Path -Raw -Encoding UTF8)
+}
+
 function Get-PreviewStableProjection {
-    param([string]$RepoRoot)
+    param(
+        [string]$RepoRoot,
+        [string]$GroupsPath,
+        [string]$HelpPath,
+        [string]$ThemesDir,
+        [string]$TemplatePath
+    )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
+    $groupsPath = if ($GroupsPath) { $GroupsPath } else { Join-Path $root 'tools\profile\groups.json' }
+    $helpPath = if ($HelpPath) { $HelpPath } else { Join-Path $root 'tools\profile\help.json' }
+    $themesDir = if ($ThemesDir) { $ThemesDir } else { Join-Path $root 'PowerShell\themes' }
+    $templatePath = if ($TemplatePath) { $TemplatePath } else { Join-Path $root 'tools\preview\preview.template.html' }
     $palette = Get-PreviewPalette -RepoRoot $root
     $deps = Get-Content -LiteralPath (Join-Path $root 'tools\env\deps.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $groupsDoc = Get-Content -LiteralPath (Join-Path $root 'tools\profile\groups.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $helpDoc = Get-Content -LiteralPath (Join-Path $root 'tools\profile\help.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $groupsDoc = Get-Content -LiteralPath $groupsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $helpDoc = Get-Content -LiteralPath $helpPath -Raw -Encoding UTF8 | ConvertFrom-Json
 
     $depRows = foreach ($dep in @($deps.dependencies)) {
         [ordered]@{
@@ -792,6 +843,8 @@ function Get-PreviewStableProjection {
                 default  = [bool]$group.default
                 requires = @($group.requires | ForEach-Object { "$_" })
                 load     = if ($group.PSObject.Properties['load']) { "$($group.load)" } else { 'eager' }
+                # 键位/别名/函数/主题/欢迎屏等实际渲染内容；JSON 字符串保证任何字段变化都会改变哈希
+                items    = ConvertTo-SafeJson @($group.items)
             })
         }
     }
@@ -808,59 +861,74 @@ function Get-PreviewStableProjection {
             }
         }
     }
-    $themes = @()
-    $themesDir = Join-Path $root 'PowerShell\themes'
+    $themeFiles = [System.Collections.Generic.List[object]]::new()
     if (Test-Path -LiteralPath $themesDir) {
-        $themes += @(Get-ChildItem -LiteralPath $themesDir -Filter '*.omp.json' | Sort-Object Name | ForEach-Object { $_.BaseName -replace '\.omp$', '' })
+        foreach ($file in @(Get-ChildItem -LiteralPath $themesDir -Filter '*.omp.json' | Sort-Object Name)) {
+            $themeFiles.Add([ordered]@{
+                    name = ($file.BaseName -replace '\.omp$', '')
+                    hash = Get-PreviewFileHash -Path $file.FullName
+                })
+        }
     }
-    if (Test-Path -LiteralPath (Join-Path $root 'PowerShell\erge-cyberpunk.omp.json')) { $themes += 'erge-cyberpunk' }
+    $rootTheme = Join-Path $root 'PowerShell\erge-cyberpunk.omp.json'
+    if (Test-Path -LiteralPath $rootTheme) {
+        $themeFiles.Add([ordered]@{ name = 'erge-cyberpunk'; hash = Get-PreviewFileHash -Path $rootTheme })
+    }
 
     $paletteRows = foreach ($name in $palette.Keys) {
         [ordered]@{ name = $name; rgb = ($palette[$name].Rgb -join ';'); legacy = $palette[$name].Legacy }
     }
 
     $projection = [ordered]@{
-        schemaVersion = 2
+        schemaVersion = 3
         palette       = @($paletteRows)
         deps          = @($depRows)
         groups        = @($groupRows)
         help          = @($helpRows)
-        themes        = @($themes)
+        themeFiles    = @($themeFiles)
+        templateHash  = Get-PreviewFileHash -Path $templatePath
     }
     $canonical = ConvertTo-SafeJson $projection
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $hash = [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($canonical))).Replace('-', '').ToLowerInvariant()
     return [pscustomobject]@{
         Data = $projection
-        Hash = $hash
+        Hash = Get-PreviewStringHash -Text $canonical
     }
 }
 
 function Get-PreviewGit {
     param([string]$RepoRoot)
+    $unavailable = [pscustomobject]@{ Available = $false; Head = ''; Short = '未检测'; Subject = ''; Date = ''; Dirty = 0 }
     try {
-        $head = (& git -C $RepoRoot rev-parse HEAD 2>$null)
-        $short = (& git -C $RepoRoot rev-parse --short HEAD 2>$null)
-        $subject = (& git -C $RepoRoot log -1 --format=%s 2>$null)
-        $date = (& git -C $RepoRoot log -1 --format=%cI 2>$null)
-        $dirty = @(& git -C $RepoRoot status --porcelain 2>$null).Count
+        if (-not (Get-Command git -CommandType Application -ErrorAction SilentlyContinue)) { return $unavailable }
+        $head = @(& git -C $RepoRoot rev-parse HEAD 2>$null)
+        if ($LASTEXITCODE -ne 0 -or -not $head) { return $unavailable }
+        $short = @(& git -C $RepoRoot rev-parse --short HEAD 2>$null)
+        if ($LASTEXITCODE -ne 0 -or -not $short) { return $unavailable }
+        $subject = @(& git -C $RepoRoot log -1 --format=%s 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $unavailable }
+        $date = @(& git -C $RepoRoot log -1 --format=%cI 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $unavailable }
+        $dirtyLines = @(& git -C $RepoRoot status --porcelain 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $unavailable }
         return [pscustomobject]@{
             Available = $true
-            Head      = "$head".Trim()
-            Short     = "$short".Trim()
-            Subject   = "$subject".Trim()
-            Date      = "$date".Trim()
-            Dirty     = $dirty
+            Head      = ("$($head[0])").Trim()
+            Short     = ("$($short[0])").Trim()
+            Subject   = ("$($subject[0])").Trim()
+            Date      = ("$($date[0])").Trim()
+            Dirty     = @($dirtyLines).Count
         }
     }
     catch {
-        return [pscustomobject]@{ Available = $false; Head = ''; Short = '未检测'; Subject = ''; Date = ''; Dirty = 0 }
+        return $unavailable
     }
 }
 
 function Get-PreviewQuickItemList {
-    param([string]$RepoRoot, $Plan, $EnvItems)
+    param([string]$RepoRoot, $Plan, $EnvItems, $Links)
     $items = [System.Collections.Generic.List[object]]::new()
+    $groupStatus = @{}
+    foreach ($entry in @($Plan.Groups)) { $groupStatus["$($entry.Id)"] = "$($entry.Status)" }
 
     foreach ($entry in @($Plan.Groups)) {
         $group = $entry.Group
@@ -928,13 +996,16 @@ function Get-PreviewQuickItemList {
     # Bash 别名：40-aliases.sh 是基础，45-tools.sh 在 eza 可用时覆盖 ll / la 并新增 lt。
     # 同名只保留最终生效的一条，避免速查里出现两个互相矛盾的 ll。
     $ezaAvailable = $true
-    if (@($EnvItems).Count -gt 0) {
-        $eza = @($EnvItems | Where-Object { "$($_.Id)" -eq 'eza' })
+    $envItemList = @($EnvItems | Where-Object { $null -ne $_ })
+    if ($envItemList.Count -gt 0) {
+        $eza = @($envItemList | Where-Object { "$($_.Id)" -eq 'eza' })
         if ($eza.Count -gt 0) { $ezaAvailable = ("$($eza[0].State)" -eq 'Ok') }
     }
+    $modernStatus = if ($groupStatus.ContainsKey('tools.modern-cli')) { $groupStatus['tools.modern-cli'] } else { 'loaded' }
     $bashAliases = [ordered]@{}
     foreach ($file in @('Bash\lib\40-aliases.sh', 'Bash\lib\45-tools.sh')) {
-        if ($file -like '*45-tools*' -and -not $ezaAvailable) { continue }
+        $isModern = $file -like '*45-tools*'
+        if ($isModern -and (-not $ezaAvailable -or $modernStatus -ne 'loaded')) { continue }
         $path = Join-Path $RepoRoot $file
         if (-not (Test-Path -LiteralPath $path)) { continue }
         foreach ($line in (Get-Content -LiteralPath $path -Encoding UTF8)) {
@@ -944,6 +1015,7 @@ function Get-PreviewQuickItemList {
                     Name       = $match.Groups[1].Value
                     Definition = $match.Groups[2].Value
                     File       = $file
+                    State      = if ($isModern) { 'loaded' } else { 'loaded' }
                 }
             }
         }
@@ -956,10 +1028,12 @@ function Get-PreviewQuickItemList {
             Meta   = $alias.File
             Copy   = "$($alias.Definition)"
             Search = "$($alias.Name) $($alias.Definition) bash alias $($alias.File)"
-            State  = 'loaded'
+            State  = $alias.State
         })
     }
 
+    $wezLinks = @($Links | Where-Object { "$($_.Id)" -like 'wezterm-*' })
+    $wezState = if ($wezLinks.Count -eq 0) { 'loaded' } elseif (@($wezLinks | Where-Object { "$($_.State)" -ne 'ok' }).Count -gt 0) { 'disabled' } else { 'loaded' }
     $wez = Get-PreviewWeztermKeyList -RepoRoot $RepoRoot
     foreach ($row in $wez) {
         $items.Add([pscustomobject]@{
@@ -969,11 +1043,68 @@ function Get-PreviewQuickItemList {
             Meta   = "bindings.lua:$($row.Line)"
             Copy   = "$($row.Chord)"
             Search = "$($row.Chord) $($row.Mods) $($row.Key) $($row.Action) wezterm bindings $($row.Line)"
-            State  = 'loaded'
+            State  = $wezState
         })
     }
 
     return @($items)
+}
+
+function ConvertTo-PreviewActionList {
+    <#
+    .SYNOPSIS
+        纯函数：把 EnvCheck 的 plan.Actions 转成页面动作；不依赖 action 上不存在的属性。
+    .DESCRIPTION
+        plan.Actions 只有 Id/Name/Required/Action/Detail（TerminalEnv.psm1），
+        WingetId 在 items 里。StrictMode 下直接访问 $action.WingetId 会抛
+        PropertyNotFoundException；这里先按 id 回查 items，再从 Detail 兜底。
+    #>
+    param([object[]]$EnvActions, [object[]]$EnvItems)
+    $itemById = @{}
+    foreach ($item in @($EnvItems)) {
+        if ($item -and $item.PSObject.Properties['Id']) { $itemById["$($item.Id)"] = $item }
+    }
+    $list = [System.Collections.Generic.List[object]]::new()
+    foreach ($action in @($EnvActions)) {
+        if (-not $action) { continue }
+        $act = if ($action.PSObject.Properties['Action']) { "$($action.Action)" } else { 'None' }
+        if ($act -in @('None', 'Skip')) { continue }
+        $id = if ($action.PSObject.Properties['Id']) { "$($action.Id)" } else { '' }
+        $name = if ($action.PSObject.Properties['Name']) { "$($action.Name)" } else { $id }
+        $detail = if ($action.PSObject.Properties['Detail']) { "$($action.Detail)" } else { '' }
+
+        $wingetId = ''
+        if ($id -and $itemById.ContainsKey($id)) {
+            $item = $itemById[$id]
+            if ($item.PSObject.Properties['WingetId'] -and $item.WingetId) { $wingetId = "$($item.WingetId)" }
+        }
+        if (-not $wingetId -and $detail -match 'winget\s+(?:install|upgrade)\s+--id\s+([^\s]+)') {
+            $wingetId = $Matches[1]
+        }
+
+        $command = ''
+        switch ($act) {
+            'Install' {
+                if ($wingetId) { $command = "winget install --id $wingetId --exact --source winget" }
+                elseif ($detail -match '^\s*(winget|pwsh|uv)\b') { $command = $detail.Trim() }
+            }
+            'Upgrade' {
+                if ($wingetId) { $command = "winget upgrade --id $wingetId --exact --source winget" }
+                elseif ($detail -match '^\s*(winget|pwsh|uv)\b') { $command = $detail.Trim() }
+            }
+            'Repair' { $command = 'pwsh -NoProfile -File tools\Deploy.ps1' }
+            'Configure' { $command = 'pwsh -NoProfile -File tools\Bootstrap.ps1' }
+        }
+        $list.Add([pscustomobject]@{
+            Id      = $id
+            Name    = $name
+            Action  = $act
+            Detail  = $detail
+            Command = $command
+            Source  = 'Invoke-EnvCheck.ps1 -Json → plan.Actions'
+        })
+    }
+    return @($list)
 }
 
 function Get-PreviewSnapshot {
@@ -981,10 +1112,11 @@ function Get-PreviewSnapshot {
         [string]$RepoRoot,
         [int]$Rounds = 5,
         [switch]$SkipStartup,
-        [switch]$SkipPrompt
+        [switch]$SkipPrompt,
+        $EnvCheckOverride
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
-    $envCheck = Get-PreviewEnvCheck -RepoRoot $root
+    $envCheck = if ($EnvCheckOverride) { $EnvCheckOverride } else { Get-PreviewEnvCheck -RepoRoot $root }
     $envState = Get-PreviewEnvStateMap -EnvData $envCheck.Data
     $plan = Get-PreviewPlan -RepoRoot $root -EnvState $envState
     $links = Get-PreviewLinkState -RepoRoot $root
@@ -1000,7 +1132,7 @@ function Get-PreviewSnapshot {
     $weztermVersion = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) { ("$( & wezterm --version 2>$null )").Trim() } else { '未检测' }
 
     $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
-    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems
+    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links
     $healthy = @($envItems | Where-Object { "$($_.State)" -eq 'Ok' }).Count
     $requiredIssues = @($envItems | Where-Object { [bool]$_.Required -and "$($_.State)" -ne 'Ok' })
     $optionalMissing = @($envItems | Where-Object { -not [bool]$_.Required -and "$($_.State)" -in @('OptionalMissing', 'Missing', 'Unknown') })
@@ -1010,24 +1142,8 @@ function Get-PreviewSnapshot {
     $linkIssues = @($links | Where-Object { "$($_.State)" -ne 'ok' })
     $envActions = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['plan'] -and $envCheck.Data.plan.PSObject.Properties['Actions']) { @($envCheck.Data.plan.Actions) } else { @() }
     $actions = [System.Collections.Generic.List[object]]::new()
-    foreach ($action in $envActions) {
-        if ("$($action.Action)" -in @('None', 'Skip')) { continue }
-        $command = ''
-        switch ("$($action.Action)") {
-            'Install' { if ($action.WingetId) { $command = "winget install --id $($action.WingetId) --exact --source winget" } }
-            'Upgrade' { if ($action.WingetId) { $command = "winget upgrade --id $($action.WingetId) --exact --source winget" } }
-            'Repair' { $command = 'pwsh -NoProfile -File tools\Deploy.ps1' }
-            'Configure' { $command = 'pwsh -NoProfile -File tools\Bootstrap.ps1' }
-        }
-        $detail = "$($action.Detail)"
-        $actions.Add([pscustomobject]@{
-            Id      = "$($action.Id)"
-            Name    = "$($action.Name)"
-            Action  = "$($action.Action)"
-            Detail  = $detail
-            Command = $command
-            Source  = 'Invoke-EnvCheck.ps1 -Json → plan.Actions'
-        })
+    foreach ($action in @(ConvertTo-PreviewActionList -EnvActions $envActions -EnvItems $envItems)) {
+        $actions.Add($action)
     }
     $wezLinkIssues = @($linkIssues | Where-Object { $_.Id -like 'wezterm-*' })
     if ($wezLinkIssues.Count -gt 0) {
@@ -1164,7 +1280,7 @@ function Format-PreviewHealthHtml {
         foreach ($item in $requiredIssues) {
             $null = $html.Append('<div class="health-item">')
             $null = $html.Append('<div class="health-row">')
-            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($item.Id)</code></div>")
+            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($(ConvertTo-HtmlText $item.Id))</code></div>")
             $null = $html.Append("<div class=""health-state"">$(Get-PreviewEnvStateLabel -State "$($item.State)" -Required $true)</div>")
             $null = $html.Append("<div class=""health-detected"">$(ConvertTo-HtmlText $(if ($item.Detected) { "$($item.Detected)" } else { '—' }))</div>")
             $null = $html.Append('</div>')
@@ -1179,7 +1295,7 @@ function Format-PreviewHealthHtml {
         $null = $html.Append("<details class=""health-ok""><summary>健康必装项 $($requiredHealthy.Count) 项（已折叠）</summary><div class=""health-grid"">")
         foreach ($item in $requiredHealthy) {
             $null = $html.Append('<div class="health-item"><div class="health-row">')
-            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($item.Id)</code></div>")
+            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($(ConvertTo-HtmlText $item.Id))</code></div>")
             $null = $html.Append("<div class=""health-state"">$(Get-PreviewEnvStateLabel -State "$($item.State)" -Required $true)</div>")
             $null = $html.Append("<div class=""health-detected"">$(ConvertTo-HtmlText $(if ($item.Detected) { "$($item.Detected)" } else { '—' }))</div>")
             $null = $html.Append('</div></div>')
@@ -1191,10 +1307,11 @@ function Format-PreviewHealthHtml {
     if ($optional.Count -gt 0) {
         $null = $html.Append('<h3 class="subhead">可选未装（不影响核心）</h3><div class="health-grid">')
         foreach ($item in $optional) {
-            $command = if ($item.WingetId) { "winget install --id $($item.WingetId) --exact --source winget" } elseif ("$($item.Purpose)" -match '安装：(.+)$') { $Matches[1].Trim() } else { '' }
+            $wingetId = if ($item.PSObject.Properties['WingetId']) { "$($item.WingetId)" } else { '' }
+            $command = if ($wingetId) { "winget install --id $wingetId --exact --source winget" } elseif ("$($item.Purpose)" -match '安装：(.+)$') { $Matches[1].Trim() } else { '' }
             $null = $html.Append('<div class="health-item">')
             $null = $html.Append('<div class="health-row optional-row">')
-            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($item.Id)</code></div>")
+            $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($(ConvertTo-HtmlText $item.Id))</code></div>")
             $null = $html.Append("<div class=""health-state"">$(Get-PreviewEnvStateLabel -State "$($item.State)" -Required $false)</div>")
             $null = $html.Append("<div class=""health-detected"">$(Format-PreviewInline "$($item.Purpose)")</div>")
             $null = $html.Append('</div>')
@@ -1275,12 +1392,12 @@ function Format-PreviewGroupsPanelHtml {
     $null = $html.Append("<div class=""stat""><b>$($counts.failed)</b><span>ERR</span></div>")
     $null = $html.Append('</div>')
     $source = if ($Snapshot.Plan.SelectionSource -eq 'local') { 'profile.local.json（个人选择层）' } else { '默认（无 profile.local.json）' }
-    $null = $html.Append("<p class=""note"">选择层：$(ConvertTo-HtmlText $source)。依赖缺失的组显示「跳过」，不会报错。</p>")
+    $null = $html.Append("<p class=""note"">选择层：$(ConvertTo-HtmlText $source)。依赖缺失的组显示「跳过」，不会报错。本机生成时快照；profile.local.json 不入库，其他机器可能不同。</p>")
     if ($Snapshot.Plan.Warning) { $null = $html.Append('<p class="note danger-text">' + (ConvertTo-HtmlText $Snapshot.Plan.Warning) + '</p>') }
     $null = $html.Append('<div class="group-list">')
     foreach ($entry in @($Snapshot.Plan.Groups)) {
         $reason = if ($entry.Reason) { " · $(ConvertTo-HtmlText $entry.Reason)" } else { '' }
-        $null = $html.Append("<div class=""group-row""><div><strong>$(ConvertTo-HtmlText $entry.Title)</strong><code>$($entry.Id)</code></div><div>$(Get-PreviewStatusPill -Status "$($entry.Status)")<span class=""reason"">$reason</span></div></div>")
+        $null = $html.Append("<div class=""group-row""><div><strong>$(ConvertTo-HtmlText $entry.Title)</strong><code>$($(ConvertTo-HtmlText $entry.Id))</code></div><div>$(Get-PreviewStatusPill -Status "$($entry.Status)")<span class=""reason"">$reason</span></div></div>")
     }
     $null = $html.Append('</div>')
     return $html.ToString()
@@ -1466,6 +1583,21 @@ function Format-PreviewPaletteHtml {
     return $html.ToString()
 }
 
+function Format-PreviewWeztermHtml {
+    param($Snapshot)
+    $rows = @($Snapshot.Quick | Where-Object { $_.Type -eq 'wez' })
+    if ($rows.Count -eq 0) { return '<p class="note">未解析到 WezTerm 键位。</p>' }
+    $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append('<p class="note">Windows：SUPER = Alt，SUPER_REV = Alt+Ctrl；LEADER = Ctrl+Alt+Space。真源 <code>Wezterm/config/bindings.lua</code>，行号为源码位置。</p><div class="wez-table">')
+    foreach ($row in $rows) {
+        $parts = $row.Title.Split(' · ', 2)
+        $action = if ($parts.Count -gt 1) { $parts[1] } else { '' }
+        $null = $html.Append('<div class="wezrow"><kbd>' + (ConvertTo-HtmlText $parts[0]) + '</kbd><span>' + (ConvertTo-HtmlText $action) + '</span><code>' + (ConvertTo-HtmlText $row.Meta) + '</code></div>')
+    }
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
 function Format-PreviewRegenHtml {
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<div class="cmd-list">')
@@ -1484,8 +1616,8 @@ function Format-PreviewRegenHtml {
 function Format-PreviewFooterHtml {
     param($Snapshot)
     $head = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
-    $dirty = if ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
-    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为生成时快照。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。</p>"
+    $dirty = if (-not $Snapshot.Git.Available) { ' · git 状态未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
+    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。</p>"
 }
 
 function ConvertTo-PreviewSnapshotJson {
@@ -1517,7 +1649,7 @@ function ConvertTo-PreviewSnapshotJson {
         stableHash    = $Snapshot.StableHash
         quickCount    = @($Snapshot.Quick).Count
     }
-    return ConvertTo-SafeJson $data
+    return $data
 }
 
 function Format-PreviewHtml {
@@ -1535,7 +1667,7 @@ function Format-PreviewHtml {
         $rawTime = "$($Snapshot.Env.Data.environment.GeneratedAt)"
         try { $envTime = ([datetime]$rawTime).ToString('yyyy-MM-dd HH:mm:ss') } catch { $envTime = $rawTime }
     }
-    $dataStatus = if ($Snapshot.Env.Available) { "EnvCheck 已检测" } else { "EnvCheck 未检测" }
+    $dataStatus = if ($Snapshot.Env.Available) { "本机生成时 · EnvCheck 已检测" } else { "本机生成时 · EnvCheck 未检测" }
     $exitMeaning = switch ($Snapshot.Env.ExitCode) {
         0 { '全部健康' }
         1 { '有必装项待处理，可自动安装/修复' }
@@ -1543,7 +1675,7 @@ function Format-PreviewHtml {
         3 { '当前环境不支持' }
         default { '未检测' }
     }
-    $dirty = if ($Snapshot.Git.Dirty -gt 0) { "生成时 $($Snapshot.Git.Dirty) 处未提交" } else { '生成时干净' }
+    $dirty = if (-not $Snapshot.Git.Available) { '生成时 git 未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { "生成时 $($Snapshot.Git.Dirty) 处未提交" } else { '生成时干净' }
 
     $replacements = [ordered]@{
         '{{CSS_VARS}}'          = $cssVars
@@ -1577,10 +1709,11 @@ function Format-PreviewHtml {
         '{{APPENDIX_FILEMAP}}'  = Format-PreviewFileMapHtml
         '{{APPENDIX_PROVENANCE}}' = Format-PreviewProvenanceHtml -Snapshot $Snapshot
         '{{APPENDIX_PALETTE}}'  = Format-PreviewPaletteHtml -Snapshot $Snapshot
+        '{{APPENDIX_WEZTERM}}'  = Format-PreviewWeztermHtml -Snapshot $Snapshot
         '{{APPENDIX_REGEN}}'    = Format-PreviewRegenHtml
         '{{FOOTER}}'            = Format-PreviewFooterHtml -Snapshot $Snapshot
-        '{{STABLE_JSON}}'       = ConvertTo-SafeJson (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot).Data
-        '{{SNAPSHOT_JSON}}'     = ConvertTo-PreviewSnapshotJson -Snapshot $Snapshot
+        '{{STABLE_JSON}}'       = ConvertTo-PreviewJsonForHtml -Value (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot).Data
+        '{{SNAPSHOT_JSON}}'     = ConvertTo-PreviewJsonForHtml -Value (ConvertTo-PreviewSnapshotJson -Snapshot $Snapshot)
         '{{MIN_CONTRAST}}'      = ($Snapshot.Theme.Report | Measure-Object -Property Ratio -Minimum).Minimum
         '{{CONTRAST_SUMMARY}}'  = "$(@($Snapshot.Theme.Report | Where-Object { $_.Pass }).Count)/$(@($Snapshot.Theme.Report).Count) 达标"
     }
@@ -1620,16 +1753,31 @@ function Test-PreviewPage {
     try { $embedded = $stableMatch.Groups[1].Value | ConvertFrom-Json } catch { $issues.Add('tc-stable 不是合法 JSON') }
     $current = Get-PreviewStableProjection -RepoRoot $root
     if ($embedded) {
-        $canonical = ConvertTo-SafeJson $embedded
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        $embeddedHash = [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($canonical))).Replace('-', '').ToLowerInvariant()
+        $embeddedHash = Get-PreviewStringHash -Text (ConvertTo-SafeJson $embedded)
         if ($embeddedHash -ne $current.Hash) {
             $issues.Add('页面内嵌清单与当前仓库真源不一致：请重跑 tools/New-ConfigPreview.ps1')
         }
     }
-    if ($html -notmatch 'id="tc-snapshot"') { $issues.Add('缺少 tc-snapshot 数据块') }
-    if ($html -notmatch 'id="status"' -or $html -notmatch 'id="quick"' -or $html -notmatch 'id="appendix"') {
-        $issues.Add('页面缺少 status / quick / appendix 锚点')
+    $snapshotMatch = [regex]::Match($html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
+    if (-not $snapshotMatch.Success) {
+        $issues.Add('缺少 tc-snapshot 数据块')
+    }
+    else {
+        try {
+            $snapshotData = $snapshotMatch.Groups[1].Value | ConvertFrom-Json
+            if (-not $snapshotData.PSObject.Properties['env'] -or -not $snapshotData.PSObject.Properties['plan'] -or -not $snapshotData.PSObject.Properties['contrast']) {
+                $issues.Add('tc-snapshot 缺少 env / plan / contrast 字段')
+            }
+            elseif (-not $snapshotData.contrast.allPass) {
+                $issues.Add('tc-snapshot 标记对比度未全部通过')
+            }
+        }
+        catch { $issues.Add('tc-snapshot 不是合法 JSON') }
+    }
+    foreach ($anchor in @('status', 'config', 'quick', 'changes', 'appendix')) {
+        if ($html -notmatch ('id="' + [regex]::Escape($anchor) + '"')) {
+            $issues.Add("页面缺少 #$anchor 锚点")
+        }
     }
     return [pscustomobject]@{
         Ok         = ($issues.Count -eq 0)
@@ -1643,8 +1791,11 @@ Export-ModuleMember -Function @(
     'Get-PreviewSnapshot', 'Format-PreviewHtml', 'Test-PreviewPage', 'Get-PreviewContrastReport',
     'Get-PreviewStableProjection', 'Get-PreviewPalette', 'Get-PreviewThemeTokenSet',
     'Get-PreviewChangelog', 'Get-PreviewWeztermKeyList', 'Get-PreviewLinkState', 'Get-PreviewArtifact',
-    'Get-PreviewPlan'
+    'Get-PreviewPlan', 'Get-PreviewGit', 'Get-PreviewQuickItemList', 'ConvertTo-PreviewActionList',
+    'Get-PreviewStringHash', 'Get-PreviewFileHash', 'ConvertTo-PreviewJsonForHtml',
+    'Get-PreviewThemeSet'
 )
+
 
 
 

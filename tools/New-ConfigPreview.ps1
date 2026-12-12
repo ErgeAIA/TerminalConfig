@@ -31,7 +31,7 @@ Import-Module $modulePath -Force
 
 if ($Contrast) {
     $report = Get-PreviewContrastReport -RepoRoot $repoRoot
-    $report | Format-Table -AutoSize Name, Scope, Ratio, Min, Pass | Out-String -Width 200 | Write-Host
+    $report | Format-Table -AutoSize Name, FgCss, BgCss, Ratio, Min, Pass | Out-String -Width 240 | Write-Host
     $failed = @($report | Where-Object { -not $_.Pass })
     if ($failed.Count -gt 0) {
         Write-Host "FAIL: $($failed.Count) 组对比度未达 AA" -ForegroundColor Red

@@ -2,7 +2,8 @@
 <#
 .SYNOPSIS
   配置情境仪表盘的单测：页面数据必须与 deps.json / groups.json / help.json / EnvCheck 一致。
-  设计见 docs/design/config-preview-dashboard.md。
+  覆盖复审阻断项：无 WingetId 的 action、git 不可用、稳定投影覆盖 items/主题/模板、
+  主题期望不依赖本机工具、JSON 注入、HTML 转义、WezTerm 解析与边界分支。
 #>
 BeforeAll {
     $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -20,10 +21,29 @@ BeforeAll {
     $script:Deps = Get-Content -LiteralPath $script:DepsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:Groups = Get-Content -LiteralPath $script:GroupsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:Help = Get-Content -LiteralPath $script:HelpPath -Raw -Encoding UTF8 | ConvertFrom-Json
+
+    function New-FakeSnapshot {
+        param([object[]]$PlanGroups, [string]$SelectionSource = 'local')
+        $counts = [pscustomobject]@{ loaded = 0; disabled = 0; skipped = 0; failed = 0 }
+        foreach ($group in @($PlanGroups)) {
+            if ($counts.PSObject.Properties["$($group.Status)"]) { $counts."$($group.Status)"++ }
+        }
+        $plan = [pscustomobject]@{
+            Counts          = $counts
+            SelectionSource = $SelectionSource
+            Warning         = ''
+            Groups          = @($PlanGroups)
+        }
+        $snapshot = $script:Snapshot | Select-Object *
+        $snapshot.Plan = $plan
+        $snapshot.Actions = @()
+        return $snapshot
+    }
 }
 
 Describe '页面数据与真源一致' {
     It '依赖项 id、数量与 deps.json 一致' {
+        if (-not $script:Snapshot.Env.Available) { Set-ItResult -Skipped -Because 'EnvCheck 不可用'; return }
         $expected = @($script:Deps.dependencies | ForEach-Object { "$($_.id)" } | Sort-Object)
         $actual = @($script:Snapshot.EnvItems | ForEach-Object { "$($_.Id)" } | Sort-Object)
         $actual.Count | Should -Be $expected.Count
@@ -31,6 +51,7 @@ Describe '页面数据与真源一致' {
     }
 
     It '必装/可选标记与 deps.json 一致' {
+        if (-not $script:Snapshot.Env.Available) { Set-ItResult -Skipped -Because 'EnvCheck 不可用'; return }
         foreach ($item in @($script:Snapshot.EnvItems)) {
             $dep = @($script:Deps.dependencies | Where-Object { "$($_.id)" -eq "$($item.Id)" })[0]
             [bool]$item.Required | Should -Be ([bool]$dep.required)
@@ -53,12 +74,42 @@ Describe '页面数据与真源一致' {
         $sum | Should -Be @($script:Snapshot.Plan.Groups).Count
     }
 
-    It '当前主题来自 groups.json 的 brand.prompt 声明' {
-        $brand = @($script:Groups.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })[0]
-        $themeItem = @($brand.items | Where-Object { "$($_.type)" -eq 'poshTheme' })[0]
-        $expected = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension("$($themeItem.theme)"))
-        "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be $expected
-        "$($script:Snapshot.Prompt.Engine)" | Should -Be 'oh-my-posh'
+    It '当前主题期望由 Plan 状态推导，不依赖本机 oh-my-posh' {
+        $brand = @($script:Snapshot.Plan.Groups | Where-Object { "$($_.Id)" -eq 'brand.prompt' })[0]
+        $starship = @($script:Snapshot.Plan.Groups | Where-Object { "$($_.Id)" -eq 'brand.prompt.starship' })[0]
+        if ($brand -and "$($brand.Status)" -eq 'loaded') {
+            $brandDoc = @($script:Groups.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })[0]
+            $themeItem = @($brandDoc.items | Where-Object { "$($_.type)" -eq 'poshTheme' })[0]
+            $expected = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension("$($themeItem.theme)"))
+            "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be $expected
+            "$($script:Snapshot.Prompt.Engine)" | Should -Be 'oh-my-posh'
+        }
+        elseif ($starship -and "$($starship.Status)" -eq 'loaded') {
+            "$($script:Snapshot.Prompt.Engine)" | Should -Be 'starship'
+        }
+        else {
+            "$($script:Snapshot.Prompt.Engine)" | Should -Be 'none'
+            "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be 'unknown'
+        }
+    }
+
+    It '主题引擎选择是纯逻辑：loaded / skipped 两种分支' {
+        $themeItem = [pscustomobject]@{ type = 'poshTheme'; theme = 'themes/unicorn.omp.json' }
+        $loadedPlan = [pscustomobject]@{ Groups = @(
+                [pscustomobject]@{ Id = 'brand.prompt'; Status = 'loaded'; Reason = ''; Group = [pscustomobject]@{ items = @($themeItem) } }
+                [pscustomobject]@{ Id = 'brand.prompt.starship'; Status = 'disabled'; Reason = ''; Group = [pscustomobject]@{ items = @() } }
+            ) }
+        $loaded = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $loadedPlan -RenderPrompt $false
+        $loaded.Engine | Should -Be 'oh-my-posh'
+        $loaded.CurrentTheme | Should -Be 'unicorn'
+
+        $skippedPlan = [pscustomobject]@{ Groups = @(
+                [pscustomobject]@{ Id = 'brand.prompt'; Status = 'skipped'; Reason = '缺少依赖：oh-my-posh'; Group = [pscustomobject]@{ items = @($themeItem) } }
+                [pscustomobject]@{ Id = 'brand.prompt.starship'; Status = 'disabled'; Reason = ''; Group = [pscustomobject]@{ items = @() } }
+            ) }
+        $skipped = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $skippedPlan -RenderPrompt $false
+        $skipped.Engine | Should -Be 'none'
+        $skipped.CurrentTheme | Should -Be 'unknown'
     }
 
     It '稳定投影的 deps / groups / help / palette 数量与真源一致' {
@@ -72,6 +123,8 @@ Describe '页面数据与真源一致' {
         @($stable.Data.help).Count | Should -Be $expectedHelp
         @($stable.Data.palette).Count | Should -Be 10
         $stable.Hash | Should -Match '^[0-9a-f]{64}$'
+        @($stable.Data.Keys) | Should -Contain 'templateHash'
+        @($stable.Data.themeFiles).Count | Should -Be (@(Get-ChildItem (Join-Path $script:RepoRoot 'PowerShell\themes') -Filter '*.omp.json').Count + $(if (Test-Path (Join-Path $script:RepoRoot 'PowerShell\erge-cyberpunk.omp.json')) { 1 } else { 0 }))
     }
 
     It '五处生效链接都有状态，且状态值合法' {
@@ -85,13 +138,107 @@ Describe '页面数据与真源一致' {
     }
 }
 
+Describe '复审阻断项：C1 无 WingetId 的 action' {
+    It 'Install 缺少 WingetId 属性时不抛，并从 Detail 还原命令' {
+        $actions = @([pscustomobject]@{ Id = 'fzf'; Name = 'fzf'; Required = $true; Action = 'Install'; Detail = 'winget install --id junegunn.fzf --exact' })
+        { ConvertTo-PreviewActionList -EnvActions $actions -EnvItems @() } | Should -Not -Throw
+        $result = @(ConvertTo-PreviewActionList -EnvActions $actions -EnvItems @())
+        $result[0].Command | Should -Match 'winget install --id junegunn.fzf'
+    }
+
+    It 'Install 从 EnvItems 按 id 回查 WingetId' {
+        $actions = @([pscustomobject]@{ Id = 'fzf'; Name = 'fzf'; Required = $true; Action = 'Install'; Detail = '安装 fzf' })
+        $items = @([pscustomobject]@{ Id = 'fzf'; WingetId = 'junegunn.fzf'; State = 'Missing' })
+        $result = @(ConvertTo-PreviewActionList -EnvActions $actions -EnvItems $items)
+        $result[0].Command | Should -Be 'winget install --id junegunn.fzf --exact --source winget'
+    }
+
+    It '既无 WingetId 也无命令 Detail 时返回空命令而不抛' {
+        $actions = @([pscustomobject]@{ Id = 'x'; Name = 'x'; Action = 'Install'; Detail = '' })
+        $result = @(ConvertTo-PreviewActionList -EnvActions $actions -EnvItems @())
+        $result[0].Command | Should -Be ''
+    }
+
+    It '快照在只有 Install 动作（无 WingetId 属性）时也不抛，模拟 CI 分支' {
+        $data = [pscustomobject]@{
+            environment = [pscustomobject]@{ GeneratedAt = (Get-Date).ToString('o') }
+            items       = @([pscustomobject]@{ Id = 'fzf'; Name = 'fzf'; Purpose = '模糊搜索'; Required = $true; State = 'Missing'; Detected = ''; Expected = 'fzf'; Detail = ''; WingetId = 'junegunn.fzf' })
+            plan        = [pscustomobject]@{ Actions = @([pscustomobject]@{ Id = 'fzf'; Name = 'fzf'; Required = $true; Action = 'Install'; Detail = '安装 fzf' }) }
+        }
+        $override = [pscustomobject]@{ Available = $true; ExitCode = 1; Data = $data; Error = '' }
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        @($snap.Actions).Count | Should -Be 1
+        "$($snap.Actions[0].Command)" | Should -Be 'winget install --id junegunn.fzf --exact --source winget'
+        { Format-PreviewHtml -Snapshot $snap } | Should -Not -Throw
+    }
+}
+
+Describe '复审阻断项：I1 git 不可用' {
+    It '非仓库目录返回 Available=False 且不谎报干净' {
+        $temp = Join-Path $TestDrive 'not-a-repo'
+        New-Item -ItemType Directory -Path $temp -Force | Out-Null
+        $git = Get-PreviewGit -RepoRoot $temp
+        $git.Available | Should -BeFalse
+        $git.Short | Should -Be '未检测'
+        $git.Head | Should -Be ''
+    }
+
+    It '真实仓库返回 Available=True 且 HEAD 非空' {
+        $git = Get-PreviewGit -RepoRoot $script:RepoRoot
+        $git.Available | Should -BeTrue
+        $git.Head | Should -Not -BeNullOrEmpty
+    }
+}
+
+Describe '复审阻断项：I2 稳定投影覆盖真实漂移' {
+    It '改变 groups.items 会改变稳定投影哈希' {
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $altGroups = Join-Path $TestDrive 'groups-alt.json'
+        $raw = Get-Content -LiteralPath $script:GroupsPath -Raw -Encoding UTF8
+        $raw = $raw -replace '"chord"\s*:\s*"Tab"', '"chord": "TabChanged"'
+        Set-Content -LiteralPath $altGroups -Value $raw -Encoding utf8NoBOM
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -GroupsPath $altGroups
+        $alt.Hash | Should -Not -Be $base.Hash
+    }
+
+    It '改变主题文件内容会改变稳定投影哈希' {
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $themeDir = Join-Path $TestDrive 'themes-alt'
+        New-Item -ItemType Directory -Path $themeDir -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $script:RepoRoot 'PowerShell\themes\unicorn.omp.json') -Destination (Join-Path $themeDir 'unicorn.omp.json')
+        Add-Content -LiteralPath (Join-Path $themeDir 'unicorn.omp.json') -Value ' '
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -ThemesDir $themeDir
+        $alt.Hash | Should -Not -Be $base.Hash
+    }
+
+    It '改变模板内容会改变稳定投影哈希' {
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $template = Join-Path $TestDrive 'preview-alt.html'
+        Copy-Item -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Destination $template
+        Add-Content -LiteralPath $template -Value '<!-- changed -->'
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -TemplatePath $template
+        $alt.Hash | Should -Not -Be $base.Hash
+    }
+}
+
+Describe '复审阻断项：I3 本机快照标注' {
+    It '页面与分组区明确标注本机生成时快照，不承诺其他机器一致' {
+        $script:Html | Should -Match '本机生成时快照'
+        $script:Html | Should -Match 'profile\.local\.json 不入库'
+        $script:Html | Should -Match '本机生成时 · EnvCheck'
+    }
+}
+
 Describe '页面结构与离线性' {
     It '包含状态、配置、速查、变更、出处五个锚点' {
-        $script:Html | Should -Match 'id="status"'
-        $script:Html | Should -Match 'id="config"'
-        $script:Html | Should -Match 'id="quick"'
-        $script:Html | Should -Match 'id="changes"'
-        $script:Html | Should -Match 'id="appendix"'
+        foreach ($anchor in @('status', 'config', 'quick', 'changes', 'appendix')) {
+            $script:Html | Should -Match ('id="' + [regex]::Escape($anchor) + '"')
+        }
+    }
+
+    It 'WezTerm 全量键位附录存在' {
+        $script:Html | Should -Match 'id="appendix-wezterm"'
+        $script:Html | Should -Match 'bindings\.lua:'
     }
 
     It '没有外部运行时引用，单文件离线可用' {
@@ -104,21 +251,58 @@ Describe '页面结构与离线性' {
         (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (250KB)
     }
 
-    It '内嵌 snapshot 覆盖全部依赖与分组，且对比度全部通过' {
-        $match = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
-        $match.Success | Should -BeTrue
-        $data = $match.Groups[1].Value | ConvertFrom-Json
+    It '内嵌 stable / snapshot 都是合法 JSON，且不包含 </ 字符串' {
+        $stable = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-stable">(.*?)</script>')
+        $snapshot = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
+        $stable.Success | Should -BeTrue
+        $snapshot.Success | Should -BeTrue
+        $stable.Groups[1].Value | Should -Not -Match '</'
+        $snapshot.Groups[1].Value | Should -Not -Match '</'
+        { $stable.Groups[1].Value | ConvertFrom-Json } | Should -Not -Throw
+        $data = $snapshot.Groups[1].Value | ConvertFrom-Json
         @($data.env.items).Count | Should -Be @($script:Snapshot.EnvItems).Count
         @($data.plan.groups).Count | Should -Be @($script:Snapshot.Plan.Groups).Count
         $data.contrast.allPass | Should -BeTrue
         $data.quickCount | Should -Be @($script:Snapshot.Quick).Count
     }
 
-    It '每条待处理动作都有可复制命令或明确的需人工说明' {
-        foreach ($action in @($script:Snapshot.Actions)) {
-            if ("$($action.Action)" -eq 'Manual') { "$($action.Detail)" | Should -Not -BeNullOrEmpty }
-            else { "$($action.Command)" | Should -Not -BeNullOrEmpty }
-        }
+    It 'JSON 注入防护把 </ 转义为 <\/ 且仍可解析' {
+        $json = ConvertTo-PreviewJsonForHtml -Value ([pscustomobject]@{ x = '</script><script>alert(1)</script>' })
+        $json | Should -Match '<\\/script>'
+        $json | Should -Not -Match '</script>'
+        { $json | ConvertFrom-Json } | Should -Not -Throw
+    }
+
+    It '组标题与 id 中的 HTML 特殊字符被转义' {
+        $fake = New-FakeSnapshot -PlanGroups @([pscustomobject]@{
+                Id     = 'x<y'
+                Title  = '<script>alert(1)</script>'
+                Status = 'loaded'
+                Reason = '<b>bad</b>'
+                Kind   = 'function'
+                Group  = [pscustomobject]@{ items = @() }
+            })
+        $html = Format-PreviewHtml -Snapshot $fake
+        $html | Should -Match '&lt;script&gt;alert\(1\)&lt;/script&gt;'
+        $html | Should -Not -Match '<script>alert\(1\)</script>'
+        $html | Should -Match '&lt;b&gt;bad&lt;/b&gt;'
+    }
+
+    It '空分组计划也能渲染，不抛异常' {
+        $fake = New-FakeSnapshot -PlanGroups @()
+        { Format-PreviewHtml -Snapshot $fake } | Should -Not -Throw
+        $html = Format-PreviewHtml -Snapshot $fake
+        $html | Should -Match '0</b><span>启用'
+    }
+
+    It 'EnvCheck 不可用时页面写未检测，不写成事实' {
+        $override = [pscustomobject]@{ Available = $false; ExitCode = $null; Data = $null; Error = 'simulated' }
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $snap.Verdict.Class | Should -Be 'unknown'
+        @($snap.Actions).Count | Should -Be 0
+        $html = Format-PreviewHtml -Snapshot $snap
+        $html | Should -Match 'EnvCheck 未检测'
+        $html | Should -Match '健康状态未检测'
     }
 
     It 'Test-PreviewPage 对刚生成的页面通过' {
@@ -137,28 +321,85 @@ Describe '页面结构与离线性' {
         $result.Ok | Should -BeFalse
         @($result.Issues | Where-Object { $_ -match '不一致' }).Count | Should -BeGreaterThan 0
     }
+
+    It 'Test-PreviewPage 能发现缺失锚点与非法 tc-snapshot' {
+        $text = Get-Content -LiteralPath $script:PagePath -Raw -Encoding UTF8
+        $noConfig = Join-Path $TestDrive 'no-config.html'
+        Set-Content -LiteralPath $noConfig -Value ($text -replace 'id="config"', 'id="config-x"') -Encoding utf8NoBOM
+        $r1 = Test-PreviewPage -Path $noConfig -RepoRoot $script:RepoRoot
+        $r1.Ok | Should -BeFalse
+        @($r1.Issues | Where-Object { $_ -match '#config' }).Count | Should -BeGreaterThan 0
+
+        $badJson = Join-Path $TestDrive 'bad-json.html'
+        Set-Content -LiteralPath $badJson -Value ($text -replace '(?s)(<script type="application/json" id="tc-snapshot">).*?(</script>)', '$1not-json$2') -Encoding utf8NoBOM
+        $r2 = Test-PreviewPage -Path $badJson -RepoRoot $script:RepoRoot
+        $r2.Ok | Should -BeFalse
+        @($r2.Issues | Where-Object { $_ -match 'tc-snapshot' }).Count | Should -BeGreaterThan 0
+    }
+}
+
+Describe '启动产物边界（M8 / M10）' {
+    It '缺失产物返回 missing' {
+        $result = Get-PreviewArtifact -RepoRoot $script:RepoRoot -ArtifactPath (Join-Path $TestDrive 'missing.generated.ps1')
+        $result.State | Should -Be 'missing'
+        $result.Fresh | Should -BeFalse
+    }
+
+    It '指纹不匹配返回 stale' {
+        $inputFile = Join-Path $TestDrive 'artifact-input.txt'
+        Set-Content -LiteralPath $inputFile -Value 'x' -Encoding utf8NoBOM
+        $artifact = Join-Path $TestDrive 'stale.generated.ps1'
+        $content = "# TerminalConfig profile artifact v1`n# repo`t$($script:RepoRoot)`n# file`t$inputFile`t0`t0`n# code`n"
+        Set-Content -LiteralPath $artifact -Value $content -Encoding utf8NoBOM
+        $result = Get-PreviewArtifact -RepoRoot $script:RepoRoot -ArtifactPath $artifact
+        $result.State | Should -Be 'stale'
+    }
+
+    It '指纹匹配返回 fresh' {
+        $inputFile = Join-Path $TestDrive 'artifact-input-fresh.txt'
+        Set-Content -LiteralPath $inputFile -Value 'x' -Encoding utf8NoBOM
+        $item = Get-Item -LiteralPath $inputFile
+        $artifact = Join-Path $TestDrive 'fresh.generated.ps1'
+        $content = "# TerminalConfig profile artifact v1`n# repo`t$($script:RepoRoot)`n# file`t$inputFile`t$($item.LastWriteTimeUtc.Ticks)`t$($item.Length)`n# code`n"
+        Set-Content -LiteralPath $artifact -Value $content -Encoding utf8NoBOM
+        $result = Get-PreviewArtifact -RepoRoot $script:RepoRoot -ArtifactPath $artifact
+        $result.State | Should -Be 'fresh'
+    }
+
+    It '指纹块超过 400 行也不截断' {
+        $artifact = Join-Path $TestDrive 'many.generated.ps1'
+        $lines = @("# TerminalConfig profile artifact v1", "# repo`t$($script:RepoRoot)")
+        for ($i = 0; $i -lt 405; $i++) {
+            $lines += "# file`t$(Join-Path $TestDrive "missing-$i.txt")`tmissing"
+        }
+        $lines += '# code'
+        Set-Content -LiteralPath $artifact -Value ($lines -join "`n") -Encoding utf8NoBOM
+        $result = Get-PreviewArtifact -RepoRoot $script:RepoRoot -ArtifactPath $artifact
+        $result.Inputs | Should -Be 405
+    }
 }
 
 Describe '颜色与对比度' {
-    It '所有前景/背景组合达到 WCAG AA 门槛' {
+    It '所有前景/背景组合达到 WCAG AA 门槛，并包含实际使用的组合' {
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
-        @($report).Count | Should -BeGreaterThan 10
+        @($report).Count | Should -BeGreaterThan 15
         foreach ($row in @($report)) {
             $row.Pass | Should -BeTrue -Because "$($row.Name) 比值 $($row.Ratio):1 应不低于 $($row.Min):1"
             $row.Ratio | Should -BeGreaterOrEqual $row.Min
+            $row.FgCss | Should -Match '^rgb\('
+            $row.BgCss | Should -Match '^rgb\('
         }
-    }
-
-    It '正文与面板、链接、状态色都有覆盖' {
-        $names = (@(Get-PreviewContrastReport -RepoRoot $script:RepoRoot) | ForEach-Object { $_.Name }) -join ' '
-        $names | Should -Match 'text / panel'
-        $names | Should -Match 'link / panel'
-        $names | Should -Match 'ok / panel'
-        $names | Should -Match 'danger / panel'
+        $names = (@($report) | ForEach-Object { $_.Name }) -join ' '
+        $names | Should -Match 'code / code-bg'
+        $names | Should -Match 'brand / bg'
+        $names | Should -Match 'danger / panel2'
+        $names | Should -Match 'pill bg / brand'
+        $names | Should -Not -Match 'accent'
+        $names | Should -Not -Match 'highlight'
     }
 }
 
-Describe '速查内容' {
+Describe '速查内容与运行态' {
     It '覆盖 groups.json 中的全部键位、别名、函数与分组' {
         $types = @($script:Snapshot.Quick | Group-Object Type | ForEach-Object { $_.Name })
         foreach ($expected in @('key', 'alias', 'cmd', 'help', 'group', 'wez')) { $types | Should -Contain $expected }
@@ -166,8 +407,54 @@ Describe '速查内容' {
         @($script:Snapshot.Quick | Where-Object { $_.Type -eq 'key' }).Count | Should -Be $keyCount
     }
 
-    It '每条速查项都有可复制文本' {
-        foreach ($item in @($script:Snapshot.Quick)) { "$($item.Copy)" | Should -Not -BeNullOrEmpty }
+    It '每条速查项都有可复制文本，状态值合法' {
+        foreach ($item in @($script:Snapshot.Quick)) {
+            "$($item.Copy)" | Should -Not -BeNullOrEmpty
+            "$($item.State)" | Should -BeIn @('loaded', 'disabled', 'skipped')
+        }
+    }
+
+    It 'Bash 别名状态跟随 eza 与 tools.modern-cli，不硬编码' {
+        $eza = @($script:Snapshot.EnvItems | Where-Object { "$($_.Id)" -eq 'eza' })[0]
+        $modern = @($script:Snapshot.Plan.Groups | Where-Object { "$($_.Id)" -eq 'tools.modern-cli' })[0]
+        $ezaOk = $eza -and "$($eza.State)" -eq 'Ok'
+        $modernOn = $modern -and "$($modern.Status)" -eq 'loaded'
+        $modernAliases = @($script:Snapshot.Quick | Where-Object { $_.Type -eq 'alias' -and "$($_.Meta)" -like '*45-tools*' })
+        if ($ezaOk -and $modernOn) { $modernAliases.Count | Should -BeGreaterThan 0 }
+        else { $modernAliases.Count | Should -Be 0 }
+    }
+
+    It 'WezTerm 键位状态跟随 live 链接' {
+        $wezLinks = @($script:Snapshot.Links | Where-Object { "$($_.Id)" -like 'wezterm-*' })
+        $allOk = @($wezLinks | Where-Object { "$($_.State)" -ne 'ok' }).Count -eq 0
+        $states = @($script:Snapshot.Quick | Where-Object { $_.Type -eq 'wez' } | ForEach-Object { $_.State } | Sort-Object -Unique)
+        if ($allOk) { $states | Should -Be @('loaded') } else { $states | Should -Be @('disabled') }
     }
 }
 
+Describe 'WezTerm 解析（M6）' {
+    It '跳过注释行，支持字段跨行与缺失 action' {
+        $path = Join-Path $TestDrive 'bindings.lua'
+        $content = @'
+local keys = {
+   -- { key = 'x', mods = 'NONE', action = act.Bad },
+   { key = 'a', mods = 'NONE', action = act.ActivateCopyMode },
+   {
+      key = 'b',
+      mods = 'CTRL',
+      action = act.CopyTo('Clipboard'),
+   },
+   { key = 'c', mods = 'NONE' },
+}
+local key_tables = {
+}
+'@
+        Set-Content -LiteralPath $path -Value $content -Encoding utf8NoBOM
+        $rows = @(Get-PreviewWeztermKeyList -Path $path)
+        $rows.Count | Should -Be 3
+        @($rows | Where-Object { $_.Chord -match 'x' }).Count | Should -Be 0
+        @($rows | Where-Object { $_.Chord -eq 'a' })[0].Action | Should -Be '复制模式'
+        @($rows | Where-Object { $_.Chord -eq 'Ctrl+b' })[0].Action | Should -Be '复制到剪贴板'
+        @($rows | Where-Object { $_.Chord -eq 'c' })[0].Action | Should -Be '未识别'
+    }
+}
