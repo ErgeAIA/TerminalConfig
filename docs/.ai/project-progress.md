@@ -21,6 +21,14 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-13 GitHub 徽章移入眉标行并新增「Star 一下」（DEC-041）
+  - `tools/preview/preview.template.html`：眉标改为 `● B站·宝藏二哥AIA · TERMINALCONFIG · <14px GitHub 图标> GitHub vX.Y.Z · Star 一下`；「GitHub vX.Y.Z · Star 一下」整体为一条 `<a class="gh-link">`（仓库 href、`target="_blank"`、`rel="noopener noreferrer"`、aria-label 说明可打开并 Star）；版本仍由 `{{VERSION}}` 注入
+  - `.eyebrow-gh` / `.gh-link` 均 `white-space:nowrap`，组前普通空格提供断行点；≤720px 可换行，390px 整组落到第二行、无横向溢出；图标 `vertical-align:middle`（实测中心差 1.1px）
+  - `.hero-controls` 只保留夜灯/晨光切换；删除 `.hero-meta` / `.gh-badge` / `.gh-version` 及其响应式规则；`.eyebrow a` 既有规则提供默认无下划线、hover/focus-visible 整段下划线，焦点环复用全局
+  - 测试：改写原徽章两条用例为眉标断言（repo href、安全属性、14px SVG、Star 文案、版本同组、组不拆散、hero-controls 仅 theme-switch、旧类名零残留），`VERSION` 用例改断言眉标文案；Pester 总数仍 207
+  - 门禁：`New-ConfigPreview -Check` 一致（262.2 KB，stable `58e4df19295f`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **207/207**、PSScriptAnalyzer clean；Playwright 1440/1162/1024/820/721/720 眉标单行且与 stamp 无挤压、390 整组换行且 `scrollWidth==clientWidth`、控制台 0 错误；hover/focus-visible 下划线、focus 环实测通过
+  - 截图：`docs/assets/preview/eyebrow-gh-{night,dawn}-1440.jpg`、`eyebrow-gh-night-390.jpg`、`eyebrow-gh-hover-night-1440.jpg`、`eyebrow-gh-focus-night-1440.jpg`
+  - 未验证：Owner 验收；本地提交、不推送，GitHub Actions 未运行
 - **最后更新**：2026-12-13 快照标识改为导航上方通栏状态带（DEC-040）
   - `tools/preview/preview.template.html`：从 hero 右栏删除 `.snapshot-note`；在 `</header>` 与 `.jump` 之间新增 `<aside class="snapshot-bar">`，`--bg-surface` 浅底 + 1px 上边框、内容列 1180/24px；桌面单行 55px，左侧标识与说明、右侧提示语 + 命令盒（`<code>` + 原生复制按钮）
   - ≤720px 转单列，命令盒 `width:100%` 落到下一行，`code` 保持 `pre-wrap`/`overflow-wrap:anywhere`；390px 页面与命令盒均无横向溢出

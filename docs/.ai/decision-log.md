@@ -16,6 +16,24 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-041: GitHub 徽章移入眉标行，与版本、Star 邀请合为一个链接
+
+- **日期**：2026-12-13
+- **背景**：Owner 反馈（item 51）：DEC-037 的徽章虽已去胶囊，但仍占 hero 最后一行、与主题切换同排，入口不够醒目；要求把 GitHub 徽章移到顶部眉标行，并在同一入口加「Star 一下」。
+- **决策**：
+  - 眉标改为单行：`● B站·宝藏二哥AIA · TERMINALCONFIG · [GitHub 图标] GitHub vX.Y.Z · Star 一下`。品牌圆点保留；「B站·宝藏二哥AIA」仍链 B 站空间并沿用眉标链接样式（默认无下划线，hover / focus-visible 下划线）。
+  - 「GitHub vX.Y.Z · Star 一下」整体是一个 `<a class="gh-link">`，指向 `https://github.com/ErgeAIA/TerminalConfig`，`target="_blank"`、`rel="noopener noreferrer"`，`aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig 并 Star"`；图标为 14px 内联 SVG（`width="14" height="14"`、`aria-hidden`、`fill="currentColor"`），`vertical-align:middle` 与文字垂直居中。
+  - 分隔符沿用 `·`，`Star 一下` 前的 `·` 保留；版本号仍由生成期注入的 `{{VERSION}}`（来自仓库根 `VERSION`）渲染，不硬编码。
+  - 默认无下划线；hover / focus-visible 由既有 `.eyebrow a:hover` 规则给整段加下划线；焦点环复用全局 `:focus-visible`。链接继承 `--brand-text`，不新增颜色令牌。
+  - `.hero-controls` 只保留夜灯/晨光切换（左流向）；删除 `.hero-meta`、`.gh-badge`、`.gh-version` 及其 ≤720px / ≤430px 规则，源码与产物中不再有旧类名。
+  - 换行：`.eyebrow-gh` 与 `.gh-link` 均 `white-space:nowrap`，`GitHub vX.Y.Z · Star 一下` 作为一组不拆散；组前保留一个普通空格作为断行点，≤720px 可自然换行，390px 整组落到第二行、无横向溢出。
+  - 测试：原「GitHub 徽章」与「徽章紧跟主题切换」两条用例改为断言眉标行——仓库 href、安全属性、14px SVG、`Star 一下`、版本与 Star 同组、组不拆散、hover 下划线规则、hero-controls 仅含 theme-switch、旧类名零残留；`VERSION` 单源用例改断言眉标内 `GitHub vX.Y.Z · Star 一下`。用例总数仍为 207，无删减或弱化。
+  - 文档：`DESIGN.md` 组件表由 `github-badge` / `version-label` 改为 `eyebrow-repo-link`，Layout 与 Components 段改写；`PRODUCT.md` 能力与品牌承诺同步。
+- **取舍依据**：把仓库入口提升到眉标，让首屏第一行就承担「身份 + 仓库 + Star」；不另外造按钮或胶囊，避免与 verdict 争夺注意力。版本和 Star 邀请放进同一个链接，点击任意位置都进入仓库，语义与键盘操作都更简单。`nowrap` 只包住这一组而不是整条眉标，既保证组内不拆散，也允许窄屏把组整体换行，避免 390px 溢出。
+- **验证**：`New-ConfigPreview -Check` 一致（262.2 KB，stable `58e4df19295f`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **207/207**、PSScriptAnalyzer clean；Playwright（Chrome channel）1440/1162/1024/820/721/720 眉标单行（高 20.6px），1162 眉标右缘 533.5 与 stamp 左缘 706 无重叠，390px 眉标高 41.3px、GitHub 组整体落到第二行且 link 仅 1 个行盒，各档 `scrollWidth==clientWidth`、控制台 0 错误；hover 与 focus-visible 实测 `text-decoration-line: underline`、focus 环 `solid 2px rgb(217,92,30)`；图标与文字中心差 1.1px。
+- **截图**：`docs/assets/preview/eyebrow-gh-night-1440.jpg`、`eyebrow-gh-dawn-1440.jpg`、`eyebrow-gh-night-390.jpg`、`eyebrow-gh-hover-night-1440.jpg`、`eyebrow-gh-focus-night-1440.jpg`。
+- **未验证**：Owner 对眉标观感与 Star 文案的验收；本地提交、不推送，GitHub Actions 未运行。
+
 ## DEC-040: 快照标识改为 hero 与导航之间的通栏状态带
 
 - **日期**：2026-12-13

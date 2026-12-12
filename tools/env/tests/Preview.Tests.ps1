@@ -538,35 +538,38 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.eyebrow a\{color:inherit;text-decoration:none;letter-spacing:normal\}'
     }
 
-    It 'GitHub 徽章：安全外链、内联 SVG、无外链图片或脚本' {
-        $script:Html | Should -Match '<a class="gh-badge" href="https://github\.com/ErgeAIA/TerminalConfig" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig">'
-        $script:Html | Should -Match '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor">'
-        $script:Html | Should -Match '<span>GitHub</span>'
+    It '眉标 GitHub 链接：14px 内联 SVG、版本与 Star 同组、安全外链、无外链图片或脚本' {
+        $script:Html | Should -Match '<span class="eyebrow-gh">· <a class="gh-link" href="https://github\.com/ErgeAIA/TerminalConfig" target="_blank" rel="noopener noreferrer" aria-label="[^"]*Star[^"]*">'
+        $script:Html | Should -Match '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="currentColor">'
+        $script:Html | Should -Match 'GitHub v\d+\.\d+\.\d+ · Star 一下</a>'
+        $script:Html | Should -Match 'TERMINALCONFIG <span class="eyebrow-gh">'
         $script:Html | Should -Not -Match '(?i)<img\b'
         $script:Html | Should -Not -Match '(?i)<script[^>]+src='
         $script:Html | Should -Not -Match '(?i)shields\.io'
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
-        $template | Should -Match '\.gh-badge\{[^}]*min-height:32px'
-        $template | Should -Match '\.gh-badge\{min-height:40px\}'
-        # 去胶囊：无边框、无底色、无圆角按钮外观
-        $badgeRule = [regex]::Match($template, '\.gh-badge\{[^}]*\}').Value
-        $badgeRule | Should -Not -Match 'border:'
-        $badgeRule | Should -Not -Match 'background:'
-        $badgeRule | Should -Not -Match 'border-radius:'
+        # 14px 图标与文字垂直居中；默认无下划线、hover/focus 整段下划线沿用眉标链接规则
+        $template | Should -Match '\.eyebrow \.gh-link svg\{width:14px;height:14px;vertical-align:middle'
+        $template | Should -Match '\.eyebrow a:hover,\.eyebrow a:focus-visible\{text-decoration:underline'
+        $template | Should -Match '\.eyebrow a\{color:inherit;text-decoration:none;letter-spacing:normal\}'
+        # 「· GitHub vX.Y.Z · Star 一下」作为一组不拆散
+        $template | Should -Match '\.eyebrow-gh\{white-space:nowrap\}'
+        $template | Should -Match '\.eyebrow \.gh-link\{white-space:nowrap\}'
     }
 
-    It 'GitHub 徽章紧跟在主题切换之后：左流向、垂直居中，间距 20–24px' {
-        $script:Html | Should -Match '(?s)<div class="hero-controls">\s*<div class="theme-switch"[^>]*>.*?</div>\s*<div class="hero-meta">\s*<a class="gh-badge"'
-        $script:Html | Should -Match '(?s)</a>\s*<span class="gh-version">v\d+\.\d+\.\d+</span>\s*</div>\s*</div>\s*<span id="theme-live"'
-        $script:Html | Should -Not -Match '(?s)<div class="hero-side">\s*<a class="gh-badge"'
+    It 'hero-controls 只保留主题切换，repo 链接位于眉标行末' {
+        $script:Html | Should -Match '(?s)<div class="hero-controls">\s*<div class="theme-switch"[^>]*>.*?</div>\s*</div>\s*<span id="theme-live"'
+        $heroControls = [regex]::Match($script:Html, '(?s)<div class="hero-controls">(.*?)</div>\s*</div>\s*<span id="theme-live"').Groups[1].Value
+        $heroControls | Should -Not -Match 'github\.com|gh-link|GitHub'
+        $script:Html | Should -Not -Match 'class="gh-badge"'
+        $script:Html | Should -Not -Match 'class="gh-version"'
+        $script:Html | Should -Not -Match '(?s)<div class="hero-side">\s*<a class="gh-'
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
-        $template | Should -Match '\.hero-controls\{display:flex;align-items:center;justify-content:flex-start;gap:2[0-4]px'
-        $template | Should -Not -Match '\.hero-controls\{display:flex;align-items:center;justify-content:space-between'
-        $template | Should -Match '\.hero-meta\{display:flex;align-items:center;gap:8px\}'
-        $template | Should -Match '\.gh-version\{color:var\(--text-dim\);font-size:12px'
-        $template | Should -Match '\.hero-controls\{flex-wrap:wrap\}'
+        $template | Should -Match '\.hero-controls\{display:flex;align-items:center;justify-content:flex-start;gap:22px'
+        $template | Should -Not -Match '\.gh-badge'
+        $template | Should -Not -Match '\.gh-version'
+        $template | Should -Not -Match '\.hero-meta'
     }
 
     It '导航前通栏标注生成者机器快照，并提供可复制的重新生成命令' {
@@ -613,7 +616,7 @@ Describe '页面结构与离线性' {
         $version = (Get-Content -LiteralPath $versionPath -Raw -Encoding UTF8).Trim()
         $version | Should -Match '^\d+\.\d+\.\d+$'
         "$($script:Snapshot.Version)" | Should -Be $version
-        $script:Html | Should -Match ('<span class="gh-version">v' + [regex]::Escape($version) + '</span>')
+        $script:Html | Should -Match ('GitHub v' + [regex]::Escape($version) + ' · Star 一下')
         $stableJson = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-stable">(.*?)</script>').Groups[1].Value | ConvertFrom-Json
         "$($stableJson.version)" | Should -Be $version
 

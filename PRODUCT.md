@@ -41,7 +41,7 @@ web
 - 工具区：覆盖 `deps.json` 全部依赖，每个工具给出定位、用途、常用命令、安装方式与当前状态；默认折叠，命令可复制。
 - 速查区：键位、别名、命令、工具、分组、WezTerm 键位一次搜索、可复制。
 - 变更与出处：CHANGELOG 要点、文件地图、数据出处表、对比度报告。
-- 版本标识：hero 左栏最后一行，夜灯/晨光切换在前，GitHub 徽章 + 版本号（`vX.Y.Z`，纯文本、不链接）紧随其后（左流向、间距 20–24px、垂直居中，不再靠右）；版本号在生成期读仓库根 `VERSION`，页面不硬编码。
+- 版本标识：眉标行末（`TERMINALCONFIG` 之后）一个 GitHub 链接，含 14px 内联图标、`GitHub vX.Y.Z` 与 `· Star 一下`；版本号在生成期读仓库根 `VERSION`，页面不硬编码。hero 最后一行只保留夜灯/晨光切换。
 
 约束（后续设计必须保留）：
 - **单文件离线**：单个 HTML/CSS/JS，无 CDN、无框架、无运行时网络请求。
@@ -54,7 +54,7 @@ web
 ## Brand Commitments
 
 - 名称：TerminalConfig；品牌字 ERGEAIA。
-- 眉标（eyebrow）：`B站·宝藏二哥AIA · TERMINALCONFIG`；其中「B站·宝藏二哥AIA」链到 B 站空间（`https://space.bilibili.com/67221461`，新标签打开），继承眉标色、默认无下划线、hover / focus-visible 出现下划线；中文名不跟随 2px 字距。
+- 眉标（eyebrow）：`B站·宝藏二哥AIA · TERMINALCONFIG · GitHub vX.Y.Z · Star 一下`；其中「B站·宝藏二哥AIA」链到 B 站空间（`https://space.bilibili.com/67221461`，新标签打开），「GitHub vX.Y.Z · Star 一下」整体链到仓库（`https://github.com/ErgeAIA/TerminalConfig`，新标签打开，`rel="noopener noreferrer"`）；两段均默认无下划线、hover / focus-visible 出现下划线，中文名不跟随 2px 字距。
 - 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；品牌色分两档：大字/装饰用 `--brand`（夜灯 `#F2570F`、晨光 `#B84A14`），小字用 `--brand-text`（两套主题均为 `accent-secondary`），激活导航文字另用 `--nav-active-text`（夜灯 `#FFC6A0`、晨光 `#B04610`）；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
 - 中文界面；等宽字体优先 JetBrainsMono NF，系统回退。
 - 视觉与终端保持同一套 ErgeAIA 品牌语言；页面不另造脱离品牌族的第二套设计，也不覆盖终端调色板。
