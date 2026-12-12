@@ -41,6 +41,7 @@ web
 - 工具区：覆盖 `deps.json` 全部依赖，每个工具给出定位、用途、常用命令、安装方式与当前状态；默认折叠，命令可复制。
 - 速查区：键位、别名、命令、工具、分组、WezTerm 键位一次搜索、可复制。
 - 变更与出处：CHANGELOG 要点、文件地图、数据出处表、对比度报告。
+- 版本标识：hero 左栏最后一行与主题切换同排，夜灯/晨光靠左、GitHub 徽章 + 版本号（`vX.Y.Z`，纯文本、不链接）靠右并垂直居中；版本号在生成期读仓库根 `VERSION`，页面不硬编码。
 
 约束（后续设计必须保留）：
 - **单文件离线**：单个 HTML/CSS/JS，无 CDN、无框架、无运行时网络请求。
@@ -48,7 +49,7 @@ web
 - **生成期真实数据**：所有数字/状态在生成期从真源计算并写下出处；拿不到时标「未检测」，不得编造。
 - **不依赖 Markdown**：用户不需要读任何 `.md`，页面自己回答状态与做法。
 - 页面是本机生成时快照：`profile.local.json` 等机器专属状态会随生成者不同；必须明确标注，不能让陌生用户误以为是自己机器的状态。
-- `-Check` 稳定投影覆盖清单/主题/模板/条目；选择层不纳入投影（页面已标注边界）。
+- `-Check` 稳定投影覆盖清单/主题/模板/条目/版本号；选择层不纳入投影（页面已标注边界）。
 
 ## Brand Commitments
 
@@ -62,7 +63,8 @@ web
 
 - 生成器与数据/渲染模块：`tools/New-ConfigPreview.ps1`、`tools/preview/TerminalPreview.psm1`、`tools/preview/preview.template.html`
 - 页面主题令牌：`tools/preview/erge-theme.json`（ThemeVault `erge` 夜灯/晨光快照）
-- 产物：`config-preview.html`（约 210 KB）
+- 产物：`config-preview.html`（约 261 KB）
+- 版本真源：仓库根 `VERSION`（SemVer，当前 `0.1.0`）
 - 设计与审计：`docs/design/config-preview-dashboard.md`（问题清单、旧卡片审计、IA、出处表）
 - 验收截图：`docs/assets/preview/dashboard-{390,820,1440}.jpg`、`*-fold.jpg`、`theme-{night,dawn}-1440.jpg`、`tools-{night,dawn}-{collapsed,expanded}-1440.jpg`
 - 工具说明真源：`tools/env/deps.json` 的 `summary` / `why[]` / `usage[]` / `install`

@@ -16,6 +16,22 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-035: GitHub 徽章与主题切换同排，版本号以仓库根 VERSION 为单源
+
+- **日期**：2026-12-12
+- **背景**：DEC-034 把 GitHub 徽章放在 hero 右栏顶部；Owner 要求改为左栏底部、与主题切换同一行：切换靠左，徽章 + 版本号靠右、垂直居中。仓库此前没有 tag / release / VERSION 文件，需要先确定版本起点与展示来源；`CHANGELOG.md` 按日期归档、没有版本字段，不作为版本源。
+- **决策**：
+  - 版本起点：仓库根新增 `VERSION`，内容 `0.1.0`（SemVer；0.x 表示开源前页面结构与接口仍可能调整，首次正式发布再打 `v1.0.0` tag）。`CHANGELOG.md` 保持按日期归档（`## 2026-12-12`），不新增版本字段，也不作为版本源。
+  - 单源注入：生成器新增 `Get-PreviewVersion`，只读 `VERSION` 并校验 `^\d+\.\d+\.\d+$`；缺失或格式非法时拒绝生成。快照与页面渲染使用同一值，页面显示 `v0.1.0`（`v` 前缀由渲染层添加，`VERSION` 本身不带前缀）。
+  - 稳定投影：`schemaVersion` 4 → 5，新增 `version` 字段；`-Check` 重算投影，改 `VERSION` 后未重新生成页面会因 stable 哈希不一致而失败。`Test-PreviewPage` 新增可选 `-VersionPath`，仅用于测试注入，不改变默认行为。
+  - 位置：删除右栏顶部徽章；`.hero-main` 内新增 `.hero-controls` 行，主题切换靠左、`.hero-meta`（徽章 + 版本号）靠右，`align-items:center` 垂直居中，行上边距 14px。桌面（>720px）两端分别贴左栏左右边缘，不退入右栏 provenance 面板。≤430px 允许换行（`flex-wrap:wrap`，间距 10px），徽章与版本号始终成组；32px 两档高度与 focus 环沿用 DEC-034，≤720px 徽章高 40px。
+  - 版本样式：纯文本 `<span class="gh-version">`，12px、`--text-dim`、`font-variant-numeric: tabular-nums`；不链接（等有 release 再链到 releases 页）。徽章链接、`target="_blank"`、`rel="noopener noreferrer"`、`aria-label` 均不变。
+  - 文档：`DESIGN.md` 组件表新增 `version-label`，Layout 与 Components 段改写；`PRODUCT.md` 能力、约束与证据同步。
+- **取舍依据**：主题切换与仓库入口同处左栏最后一行，左、右分段对齐，视觉上不再出现「按钮靠左、徽章单独靠右下一行」的错位；徽章与版本号作为一个 flex 组，版本号始终紧随徽章右侧。≤430px 仅允许换行而不拆散徽章与版本号，避免窄屏挤压。
+- **验证**：`New-ConfigPreview -Check` 一致（261 KB，stable `54cc8f70e336`，≤300 KB）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **192/192**（原 189 项未弱化，新增 3 项：VERSION 单源与格式、徽章/版本同排落位、VERSION 变化触发 `-Check` 失败）、PSScriptAnalyzer clean；Playwright 1440/1162/1024/820/721/720/430/390 八档 `scrollWidth == clientWidth`、无控制台错误；1440 实测 theme-switch、徽章、版本号三者垂直中心同为 y=190.7，`.hero-meta` 右边缘 = `.hero-main` 右边缘 = 687.6，controls 与导语底边 14px 间距、无重叠，`.stamp` 仍在右栏；390 两者同排（间距 101px），≤430 换行规则保留。
+- **截图**：`docs/assets/preview/version-badge-night-1440.jpg`、`version-badge-dawn-1440.jpg`（hero 全宽）、`version-badge-night-390.jpg`。
+- **未验证**：Owner 对同排摆法与版本号观感的验收；按要求本地提交、不推送，GitHub Actions 未运行。
+
 ## DEC-034: 配置总览页 hero 增加 GitHub 仓库徽章
 
 - **日期**：2026-12-12

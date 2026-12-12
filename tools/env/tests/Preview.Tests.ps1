@@ -125,7 +125,7 @@ Describe '页面数据与真源一致' {
         $stable.Hash | Should -Match '^[0-9a-f]{64}$'
         @($stable.Data.Keys) | Should -Contain 'templateHash'
         @($stable.Data.Keys) | Should -Contain 'pageTheme'
-        $stable.Data.schemaVersion | Should -Be 4
+        $stable.Data.schemaVersion | Should -Be 5
         $stable.Data.pageTheme.file | Should -Be 'tools/preview/erge-theme.json'
         $stable.Data.pageTheme.hash | Should -Match '^[0-9a-f]{64}$'
         @($stable.Data.themeFiles).Count | Should -Be (@(Get-ChildItem (Join-Path $script:RepoRoot 'PowerShell\themes') -Filter '*.omp.json').Count + $(if (Test-Path (Join-Path $script:RepoRoot 'PowerShell\erge-cyberpunk.omp.json')) { 1 } else { 0 }))
@@ -426,6 +426,47 @@ Describe '页面结构与离线性' {
         $template = Get-Content -LiteralPath $templatePath -Raw
         $template | Should -Match '\.gh-badge\{[^}]*min-height:32px'
         $template | Should -Match '\.gh-badge\{min-height:40px;padding:0 14px\}'
+    }
+
+    It 'GitHub 徽章与主题切换同一行：切换靠左、徽章+版本靠右' {
+        $script:Html | Should -Match '(?s)<div class="hero-controls">\s*<div class="theme-switch"[^>]*>.*?</div>\s*<div class="hero-meta">\s*<a class="gh-badge"'
+        $script:Html | Should -Match '(?s)</a>\s*<span class="gh-version">v\d+\.\d+\.\d+</span>\s*</div>\s*</div>\s*<span id="theme-live"'
+        $script:Html | Should -Not -Match '(?s)<div class="hero-side">\s*<a class="gh-badge"'
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.hero-controls\{display:flex;align-items:center;justify-content:space-between'
+        $template | Should -Match '\.hero-meta\{display:flex;align-items:center;gap:8px\}'
+        $template | Should -Match '\.gh-version\{color:var\(--text-dim\);font-size:12px'
+        $template | Should -Match '\.hero-controls\{flex-wrap:wrap;gap:10px\}'
+    }
+
+    It '版本号以仓库根 VERSION 为单源，缺失或格式非法时拒绝生成' {
+        $versionPath = Join-Path $script:RepoRoot 'VERSION'
+        Test-Path -LiteralPath $versionPath | Should -BeTrue
+        $version = (Get-Content -LiteralPath $versionPath -Raw -Encoding UTF8).Trim()
+        $version | Should -Match '^\d+\.\d+\.\d+$'
+        "$($script:Snapshot.Version)" | Should -Be $version
+        $script:Html | Should -Match ('<span class="gh-version">v' + [regex]::Escape($version) + '</span>')
+        $stableJson = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-stable">(.*?)</script>').Groups[1].Value | ConvertFrom-Json
+        "$($stableJson.version)" | Should -Be $version
+
+        $badVersion = Join-Path $TestDrive 'VERSION-bad'
+        Set-Content -LiteralPath $badVersion -Value '1.0' -Encoding utf8NoBOM
+        { Get-PreviewVersion -RepoRoot $script:RepoRoot -VersionPath $badVersion } | Should -Throw
+        { Get-PreviewVersion -RepoRoot $script:RepoRoot -VersionPath (Join-Path $TestDrive 'VERSION-missing') } | Should -Throw
+    }
+
+    It 'VERSION 变化会改变稳定投影，-Check 对未重新生成的页面报错' {
+        $altVersion = Join-Path $TestDrive 'VERSION-alt'
+        Set-Content -LiteralPath $altVersion -Value '9.9.9' -Encoding utf8NoBOM
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -VersionPath $altVersion
+        $alt.Hash | Should -Not -Be $base.Hash
+        "$($alt.Data.version)" | Should -Be '9.9.9'
+
+        $result = Test-PreviewPage -Path $script:PagePath -RepoRoot $script:RepoRoot -VersionPath $altVersion
+        $result.Ok | Should -BeFalse
+        ($result.Issues -join ' ') | Should -Match '不一致'
     }
 
     It '页面大小不超过 300 KB' {

@@ -21,6 +21,15 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 徽章与主题切换同排 + 版本号单源（DEC-035）
+  - 仓库根新增 `VERSION`（`0.1.0`，SemVer）；生成器新增 `Get-PreviewVersion`，只读并校验 `^\d+\.\d+\.\d+$`，缺失/非法即拒绝生成；页面显示 `v0.1.0`，`v` 前缀由渲染层添加
+  - 稳定投影 `schemaVersion` 4 → 5，新增 `version`；`-Check` 对 `VERSION` 变化敏感（改后未重新生成会因 stable 哈希不一致失败）；`Test-PreviewPage` 增加可选 `-VersionPath` 供测试注入
+  - 布局：删除 hero 右栏顶部徽章；`.hero-main` 底部新增 `.hero-controls`，夜灯/晨光切换靠左、`.hero-meta`（徽章 + 版本号）靠右，`align-items:center` 垂直居中；≤430px 允许换行（gap 10px），徽章与版本号保持同组；≤720px 徽章高 40px，focus 环与链接安全属性不变
+  - 版本号：12px、`--text-dim`、tabular-nums、纯文本不链接；`CHANGELOG.md` 保持按日期归档，不新增版本字段、不作为版本源
+  - 文档：DESIGN.md 组件表新增 `version-label`，Layout/Components 改写；PRODUCT.md 能力、约束、证据同步
+  - 门禁：`New-ConfigPreview -Check` 一致（261 KB，stable `54cc8f70e336`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **192/192**、PSScriptAnalyzer clean；Playwright 1440/1162/1024/820/721/720/430/390 八档 `scrollWidth == clientWidth`、无控制台错误，1440 三者垂直中心同为 190.7、meta 右边缘 = 左栏右边缘 687.6
+  - 截图：`docs/assets/preview/version-badge-{night,dawn}-1440.jpg`、`version-badge-night-390.jpg`
+  - 未验证：Owner 对同排布局与版本号观感的验收；本地提交、不推送
 - **最后更新**：2026-12-12 配置总览页 hero 增加 GitHub 仓库徽章（DEC-034）
   - 桌面位置：hero 右栏顶部、与 stamp 右对齐（rightDelta=0），在「生成 / HEAD / 数据 / 页面主题 / 对比度」之上；≤720px 改为左对齐，跟随信息流落在主题切换按钮下方、stamp 之上，390px 首屏可见
   - 形态：`.hero-side` 列容器 + `<a class="gh-badge">`，16px 内联 SVG + 「GitHub」；高 32px（≤720px 40px）；`--border` / `--card` / `--text-muted`，hover 边框 `--brand`、文字 `--brand-text`，默认与 hover 无下划线，focus 复用全局焦点环

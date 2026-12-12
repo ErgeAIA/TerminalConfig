@@ -927,6 +927,19 @@ function Get-PreviewFileHash {
     return Get-PreviewStringHash -Text $text
 }
 
+function Get-PreviewVersion {
+    param(
+        [string]$RepoRoot,
+        [string]$VersionPath
+    )
+    $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
+    $path = if ($VersionPath) { $VersionPath } else { Join-Path $root 'VERSION' }
+    if (-not (Test-Path -LiteralPath $path)) { throw "版本文件不存在：$path" }
+    $version = ("$(Get-Content -LiteralPath $path -Raw -Encoding UTF8)").Trim()
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "版本号不合法（要求 SemVer X.Y.Z）：$version" }
+    return $version
+}
+
 function Get-PreviewStableProjection {
     param(
         [string]$RepoRoot,
@@ -935,9 +948,11 @@ function Get-PreviewStableProjection {
         [string]$ThemesDir,
         [string]$TemplatePath,
         [string]$PageThemePath,
-        [string]$DepsPath
+        [string]$DepsPath,
+        [string]$VersionPath
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
+    $version = Get-PreviewVersion -RepoRoot $root -VersionPath $VersionPath
     $groupsPath = if ($GroupsPath) { $GroupsPath } else { Join-Path $root 'tools\profile\groups.json' }
     $helpPath = if ($HelpPath) { $HelpPath } else { Join-Path $root 'tools\profile\help.json' }
     $themesDir = if ($ThemesDir) { $ThemesDir } else { Join-Path $root 'PowerShell\themes' }
@@ -1017,7 +1032,8 @@ function Get-PreviewStableProjection {
     }
 
     $projection = [ordered]@{
-        schemaVersion = 4
+        schemaVersion = 5
+        version       = $version
         palette       = @($paletteRows)
         deps          = @($depRows)
         groups        = @($groupRows)
@@ -1312,6 +1328,7 @@ function Get-PreviewSnapshot {
     $git = Get-PreviewGit -RepoRoot $root
     $theme = Get-PreviewThemeTokenSet -RepoRoot $root
     $stable = Get-PreviewStableProjection -RepoRoot $root
+    $version = Get-PreviewVersion -RepoRoot $root
     $weztermVersion = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) { ("$( & wezterm --version 2>$null )").Trim() } else { '未检测' }
 
     $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
@@ -1357,6 +1374,7 @@ function Get-PreviewSnapshot {
         SchemaVersion    = 2
         GeneratedAt      = (Get-Date)
         RepoRoot         = $root
+        Version          = $version
         Git              = $git
         Env              = $envCheck
         EnvItems         = $envItems
@@ -1957,6 +1975,7 @@ function Format-PreviewHtml {
         '{{CSS_VARS}}'          = $cssVars
         '{{FONT_STACK}}'        = $fontStack
         '{{GENERATED_AT}}'      = $Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')
+        '{{VERSION}}'           = ConvertTo-HtmlText ("v" + $Snapshot.Version)
         '{{HEAD}}'              = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
         '{{HEAD_SUBJECT}}'      = ConvertTo-HtmlText $Snapshot.Git.Subject
         '{{DIRTY}}'             = $dirty
@@ -2004,7 +2023,8 @@ function Format-PreviewHtml {
 function Test-PreviewPage {
     param(
         [Parameter(Mandatory)][string]$Path,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$VersionPath
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $issues = [System.Collections.Generic.List[string]]::new()
@@ -2031,7 +2051,7 @@ function Test-PreviewPage {
     }
     $embedded = $null
     try { $embedded = $stableMatch.Groups[1].Value | ConvertFrom-Json } catch { $issues.Add('tc-stable 不是合法 JSON') }
-    $current = Get-PreviewStableProjection -RepoRoot $root
+    $current = Get-PreviewStableProjection -RepoRoot $root -VersionPath $VersionPath
     if ($embedded) {
         $embeddedHash = Get-PreviewStringHash -Text (ConvertTo-SafeJson $embedded)
         if ($embeddedHash -ne $current.Hash) {
@@ -2086,7 +2106,7 @@ function Test-PreviewPage {
 
 Export-ModuleMember -Function @(
     'Get-PreviewSnapshot', 'Format-PreviewHtml', 'Test-PreviewPage', 'Get-PreviewContrastReport',
-    'Get-PreviewStableProjection', 'Get-PreviewPalette', 'Get-PreviewThemeTokenSet',
+    'Get-PreviewStableProjection', 'Get-PreviewVersion', 'Get-PreviewPalette', 'Get-PreviewThemeTokenSet',
     'Get-PreviewChangelog', 'Get-PreviewWeztermKeyList', 'Get-PreviewLinkState', 'Get-PreviewArtifact',
     'Get-PreviewPlan', 'Get-PreviewGit', 'Get-PreviewQuickItemList', 'ConvertTo-PreviewActionList',
     'Get-PreviewStringHash', 'Get-PreviewFileHash', 'ConvertTo-PreviewJsonForHtml',

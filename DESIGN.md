@@ -138,6 +138,9 @@ components:
     rounded: "{rounded.pill}"
     padding: "0 12px"
     height: "32px"
+  version-label:
+    textColor: "{colors.night-text-dim}"
+    size: "12px"
 ---
 
 # Design System: TerminalConfig
@@ -244,7 +247,7 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 
 ## Layout
 
-A single 1180px column centered on the floor, with 20–24px side padding and section rhythm at 34px top spacing. The hero is a two-column flex (identity left, generation stamp right) that collapses to one column under 1000px. Content uses two-column grids (`config-grid`, `health-grid`, `changes-grid`) that fold to one column at 720px; navigation chips scroll horizontally at narrow widths; tables and the contrast report keep their own horizontal scroll containers rather than breaking the page. Breakpoints: 1000px (hero collapse), 720px (two-column to one), 430px (compact pills and spacing). Spacing rhythm is 8 / 10 / 18 / 34px; cards use 18–20px inner padding, compact rows use 8–12px.
+A single 1180px column centered on the floor, with 20–24px side padding and section rhythm at 34px top spacing. The hero is a two-column flex (identity left, generation stamp right) that collapses to one column under 1000px; the identity column's last row pairs the theme switch on the left with the repo badge and its version label on the right, vertically centered. Content uses two-column grids (`config-grid`, `health-grid`, `changes-grid`) that fold to one column at 720px; navigation chips scroll horizontally at narrow widths; tables and the contrast report keep their own horizontal scroll containers rather than breaking the page. Breakpoints: 1000px (hero collapse), 720px (two-column to one), 430px (compact pills, spacing and hero-controls wrap). Spacing rhythm is 8 / 10 / 18 / 34px; cards use 18–20px inner padding, compact rows use 8–12px.
 
 **Prose measure.** The hero lede is one sentence and must stay on one line from 1024px up: its `max-width` is `min(100%, 66em)` (≈66 CJK characters, the comfortable reading measure) and it carries `text-wrap: pretty` so a short last line is never left behind. Section intros, notes and footer lines carry `text-wrap: pretty` as well; a last line of one or two characters is a defect, not a style.
 
@@ -276,7 +279,7 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 **Tool blocks** are native `<details>` rows, collapsed by default: the summary carries the tool name as an `h3`, a 必装/可选 pill, and a state pill; the body carries a one-line summary, a 用途 list, 命令 rows, and one 安装 command. Every command reuses the same copy button and failure message as the rest of the page. State comes from the health detail — the block never re-detects.
 
-**GitHub badge** is the hero's only outbound link: a full-pill card-surface anchor with a 1px border, a 16px inline SVG GitHub mark and a 12.5px muted `GitHub` label, 32px tall (40px below 720px). It sits at the top of the right-hand stamp column, right-aligned with the stamp and above 生成/HEAD/数据/页面主题/对比度, so it stays out of the verdict's way; below 720px it follows the information flow under the theme switch, left-aligned. Hover moves the border to `--brand` and the text to `--brand-text`; focus reuses the global focus ring. No underline by default, no shields, no external images.
+**GitHub badge + version** is the hero's only outbound link: a full-pill card-surface anchor with a 1px border, a 16px inline SVG GitHub mark and a 12.5px muted `GitHub` label, 32px tall (40px below 720px). It shares the identity column's last row (`.hero-controls`) with the theme switch: switch left, badge + plain-text version label (`vX.Y.Z`, 12px `--text-dim`, not linked) right, the row vertically centered and its ends aligned to the identity column's edges. Below 430px the row may wrap with a 10px gap, but the badge and version label stay one group. It never enters the stamp column. Hover moves the border to `--brand` and the text to `--brand-text`; focus reuses the global focus ring. No underline by default, no shields, no external images.
 
 **Keys** (`kbd`) are raised 6px chips with a 2px bottom border to read as physical keys; inline `code` uses the code well with a 6px radius.
 
