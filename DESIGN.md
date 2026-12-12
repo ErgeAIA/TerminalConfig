@@ -251,6 +251,8 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 **Search + filter chips** sit at the head of the quick-reference chamber: search field on surface fill with 12px radius and a focus ring; filter chips are 9px-radius pills on surface-2 with hairline borders.
 
+**Tool blocks** are native `<details>` rows, collapsed by default: the summary carries the tool name as an `h3`, a 必装/可选 pill, and a state pill; the body carries a one-line summary, a 用途 list, 命令 rows, and one 安装 command. Every command reuses the same copy button and failure message as the rest of the page. State comes from the health detail — the block never re-detects.
+
 **Keys** (`kbd`) are raised 6px chips with a 2px bottom border to read as physical keys; inline `code` uses the code well with a 6px radius.
 
 ## Do's and Don'ts
@@ -263,12 +265,14 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 - **Do** use the mono family for everything, differentiating with weight and scale.
 - **Do** preserve AA contrast in both themes: `-Contrast` must pass 夜灯 and 晨光 before any color token changes.
 - **Do** derive night status colors with the theme's `*-on-dark` rule and use `pill-text` on filled pills.
+- **Do** keep tool blocks collapsed by default and show the state that EnvCheck already decided.
 
 ### Don't:
 - **Don't** add ambient or structural shadows; depth is tonal.
 - **Don't** use OK/warn/danger as decoration or gradients.
 - **Don't** set small body text in text dim; it is reserved for large decorative numerals.
 - **Don't** put a fixed green/red text badge on the dawn paper background; that is the ThemeVault 1.4:1 failure.
+- **Don't** re-detect or re-judge a tool's state inside its block; link to the health detail instead.
 - **Don't** follow `prefers-color-scheme`; first visit is always 夜灯, and the stored choice is the only override.
 - **Don't** introduce a second typeface, icon font, or icon package.
 - **Don't** soften radii beyond 14px for panels or square off pills.

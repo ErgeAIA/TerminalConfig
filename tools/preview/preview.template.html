@@ -187,6 +187,21 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .big-number{font-size:30px;color:var(--ok);line-height:1}
 .runtime-card .path{display:block;background:transparent;border:0;padding:0;color:var(--dim);font-size:10.5px;overflow-wrap:anywhere;margin-top:6px}
 
+/* ---------- 工具 ---------- */
+.tool-list{display:grid;gap:10px}
+.tool-block{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.tool-block>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px}
+.tool-block>summary::-webkit-details-marker{display:none}
+.tool-block>summary::after{content:"▸";margin-left:auto;color:var(--brand);transition:transform .2s ease}
+.tool-block[open]>summary::after{transform:rotate(90deg)}
+.tool-block h3{font-size:15px;font-weight:700;margin:0}
+.tool-body{padding:0 16px 16px;border-top:1px solid var(--hairline)}
+.tool-summary{color:var(--text);font-size:13.5px;margin:12px 0}
+.tool-body .kicker{margin-top:12px}
+.tool-body .tool-summary + .kicker{margin-top:0}
+.tool-why{color:var(--dim);font-size:13px;margin:6px 0 12px;padding-left:1.2em}
+.tool-why li{margin:.2em 0}
+
 /* ---------- 速查 ---------- */
 .search-wrap{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
 .search-wrap:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent)}
@@ -333,9 +348,10 @@ footer p{margin:0 0 5px}
   <div class="jump-inner">
     <a href="#status">01 健康与待处理</a>
     <a href="#config">02 当前配置</a>
-    <a href="#quick">03 速查</a>
-    <a href="#changes">04 变更</a>
-    <a href="#appendix">05 出处</a>
+    <a href="#tools">03 工具</a>
+    <a href="#quick">04 速查</a>
+    <a href="#changes">05 变更</a>
+    <a href="#appendix">06 出处</a>
   </div>
 </nav>
 
@@ -401,9 +417,20 @@ footer p{margin:0 0 5px}
     </div>
   </section>
 
-  <section class="section" id="quick" aria-labelledby="quick-title">
+  <section class="section" id="tools" aria-labelledby="tools-title">
     <div class="section-head">
       <span class="idx" aria-hidden="true">03</span>
+      <div>
+        <h2 id="tools-title">工具</h2>
+        <p>这套配置包含哪些工具、各自做什么、常用命令与安装方式。状态取自健康明细，不在这里另做判定。</p>
+      </div>
+    </div>
+    {{TOOLS}}
+  </section>
+
+  <section class="section" id="quick" aria-labelledby="quick-title">
+    <div class="section-head">
+      <span class="idx" aria-hidden="true">04</span>
       <div>
         <h2 id="quick-title">速查</h2>
         <p>键位、别名、命令、分组、WezTerm 一次搜索；点击任意行复制。键盘：<kbd>/</kbd> 聚焦，<kbd>Esc</kbd> 清空，<kbd>↑</kbd><kbd>↓</kbd> 移动。</p>
@@ -419,6 +446,7 @@ footer p{margin:0 0 5px}
       <button type="button" class="filter" data-filter="key" aria-pressed="false">键位</button>
       <button type="button" class="filter" data-filter="alias" aria-pressed="false">别名</button>
       <button type="button" class="filter" data-filter="cmd" aria-pressed="false">命令</button>
+      <button type="button" class="filter" data-filter="tool" aria-pressed="false">工具</button>
       <button type="button" class="filter" data-filter="help" aria-pressed="false">帮助</button>
       <button type="button" class="filter" data-filter="group" aria-pressed="false">分组</button>
       <button type="button" class="filter" data-filter="wez" aria-pressed="false">WezTerm</button>
@@ -429,7 +457,7 @@ footer p{margin:0 0 5px}
 
   <section class="section" id="changes" aria-labelledby="changes-title">
     <div class="section-head">
-      <span class="idx" aria-hidden="true">04</span>
+      <span class="idx" aria-hidden="true">05</span>
       <div>
         <h2 id="changes-title">最近改了什么</h2>
         <p>只看要点；完整历史在仓库 <a href="CHANGELOG.md">CHANGELOG.md</a>。</p>
@@ -448,7 +476,7 @@ footer p{margin:0 0 5px}
 
   <section class="section" id="appendix" aria-labelledby="appendix-title">
     <div class="section-head">
-      <span class="idx" aria-hidden="true">05</span>
+      <span class="idx" aria-hidden="true">06</span>
       <div>
         <h2 id="appendix-title">出处与附录</h2>
         <p>改哪个文件、每个数字从哪来、颜色是否达标、WezTerm 全量键位。默认折叠，按需展开。</p>

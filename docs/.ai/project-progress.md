@@ -21,6 +21,15 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 配置总览页新增「工具」章节（DEC-028）
+  - `tools/env/deps.json` 21 项全部新增 `summary` / `why[2]` / `usage[2]` / `install`：定位、用途、真实命令与安装方式均由清单驱动；命令取自仓库现有用法或工具官方命令
+  - 生成器新增 `Get-PreviewToolList` / `Format-PreviewToolsHtml`：新章节位于「当前配置」之后、「速查」之前，编号 03，导航同步；每个工具一个原生 `<details>`（默认折叠），summary 为工具名 `h3` + 必装/可选 + 状态 pill，正文含用途、命令与安装；命令复制复用既有 `data-copy` 交互
+  - 速查新增 `tool` 分类：工具名与用途可搜索、可筛选（21 条），键盘可达；状态按 id 取 EnvCheck，不在工具块内重复判定，需要处理时链接回 01
+  - 稳定投影 deps 行新增 `guideHash`（summary/why/usage/install 的规范化 JSON 哈希），改文案会使 `-Check` 失败；为避免 `tc-stable` 膨胀，不内嵌全文
+  - 页面「调色板与对比度」附录改为两套主题各一行摘要（组合数/最低/结果），逐组明细仍由 `-Contrast` 输出；页面控制在 247.7 KB（≤250 KB）
+  - 门禁：Pester **184/184**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致、`-Contrast` 夜灯/晨光各 28/28；Playwright 1440×900 工具章节折叠/展开 + 两套主题，390px 无横向滚动、无控制台错误；搜索 `ripgrep` 命中 1 条工具、工具筛选 21 条、复制成功、键盘 Enter 展开
+  - 截图：`docs/assets/preview/tools-{night,dawn}-{collapsed,expanded}-1440.jpg`
+  - 未验证：Owner 对工具文案与章节视觉的验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 配置总览页 chrome 改用 ThemeVault 夜灯/晨光（DEC-027）
   - 新增 `tools/preview/erge-theme.json`：ThemeVault `themes/erge/{dark,light}/palette.md` 的本地令牌快照，`default=dark`；不依赖外部 ThemeVault 仓库，CI 干净 runner 可复现
   - 生成器 `Get-PreviewThemeTokenSet` 改为输出双主题令牌与各自 28 组对比度；夜灯状态色按主题 `*-on-dark` 公式派生（ok 80% / warn 82% / danger 78% / info 74% 混白），晨光用基础状态色；胶囊文字 `pill-text` 夜灯近黑、晨光纸白；晨光小字强调用 `accent-secondary`（`#8C3A12`），避免原始 accent 2.41:1

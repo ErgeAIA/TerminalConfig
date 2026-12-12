@@ -18,6 +18,7 @@ web
 
 成功意味着：
 - 陌生用户在他人机器上也能读懂并行动（不依赖作者本机状态）；
+- 用户不必先知道工具名，也能从「工具」章节看懂每个依赖是什么、为什么需要、常用命令与安装方式；
 - 页面所示即真实状态（生成期从真源计算，可核验）；
 - 健康、速查、展示三类需求并列成立（当前「状态 → 配置 → 速查 → 变更 → 出处」分层即正确取舍）。
 
@@ -37,7 +38,8 @@ web
 已确认的能力：
 - 健康区：EnvCheck 结论与退出码语义、缺失/漂移/可选未装、可复制修复命令。
 - 配置区：提示符引擎与主题（oh-my-posh / starship）、分组 on/off/skipped/ERR、live 链接状态、缓存新鲜度与启动耗时。
-- 速查区：键位、别名、命令、分组、WezTerm 键位一次搜索、可复制。
+- 工具区：覆盖 `deps.json` 全部依赖，每个工具给出定位、用途、常用命令、安装方式与当前状态；默认折叠，命令可复制。
+- 速查区：键位、别名、命令、工具、分组、WezTerm 键位一次搜索、可复制。
 - 变更与出处：CHANGELOG 要点、文件地图、数据出处表、对比度报告。
 
 约束（后续设计必须保留）：
@@ -61,7 +63,8 @@ web
 - 页面主题令牌：`tools/preview/erge-theme.json`（ThemeVault `erge` 夜灯/晨光快照）
 - 产物：`config-preview.html`（约 210 KB）
 - 设计与审计：`docs/design/config-preview-dashboard.md`（问题清单、旧卡片审计、IA、出处表）
-- 验收截图：`docs/assets/preview/dashboard-{390,820,1440}.jpg` 与 `*-fold.jpg`
+- 验收截图：`docs/assets/preview/dashboard-{390,820,1440}.jpg`、`*-fold.jpg`、`theme-{night,dawn}-1440.jpg`、`tools-{night,dawn}-{collapsed,expanded}-1440.jpg`
+- 工具说明真源：`tools/env/deps.json` 的 `summary` / `why[]` / `usage[]` / `install`
 - 门禁：`tools/env/tests/Preview.Tests.ps1`、CI「配置总览页数据一致性与对比度」步骤
 - 上游真源：`tools/env/deps.json`、`tools/profile/groups.json`、`tools/profile/help.json`、`CHANGELOG.md`、五处 live 链接与缓存目录
 

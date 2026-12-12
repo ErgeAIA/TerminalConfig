@@ -5,6 +5,8 @@
 ## 2026-12-12
 
 ### 新增
+- 配置总览页支持品牌双主题：夜灯（默认深色）与晨光（浅色），hero 可显式切换、`localStorage` 记忆，首次访问固定夜灯；两套主题各自的对比度报告与 `-Contrast` 门禁
+- 配置总览页新增「工具」章节：覆盖 `tools/env/deps.json` 全部 21 项依赖，每项说明定位、用途、常用命令、安装方式与当前状态；默认折叠、命令可复制，并进入快速搜索
 - 配置总览页重构为「情境仪表盘」：首屏回答健康/待处理，以下为当前配置、可搜索速查、变更摘要与数据出处；新增需要你处理的可复制命令、五处生效链接实况、启动缓存新鲜度、对比度报告
 - 新用户上手指南 `docs/getting-started.md`：只读体检 → 安装部署 → 新窗口验收 → 日常排错，命令、退出码与状态词均标注出处
 - README 首屏重构并按 shuxu 优化：3 步快速开始、核心功能速览、目录树与链接修正
@@ -12,6 +14,9 @@
 - 可选工具链（不装不影响默认配置）：eza 的 `ll/la/lt`、ripgrep、fd（fzf 默认文件来源）、delta（diff 着色参考）；`sysmon` / `vram-watch` 检测到 bottom / nvitop 时优先使用，否则回退并提示安装
 
 ### 变更
+- 配置总览页 chrome 配色从 `TerminalConfig.Palette` 改为 ThemeVault `erge` 夜灯/晨光（DEC-027）；终端侧配色仍由 `TerminalConfig.Palette` 提供，DEC-015 不变
+- `tools/env/deps.json` 新增 `summary` / `why` / `usage` / `install` 字段；`-Check` 稳定投影以 `guideHash` 覆盖工具文案，改文案会使校验失败
+- 配置总览页「调色板与对比度」附录改为两套主题各一行摘要，逐组明细仍由 `-Contrast` 输出（为新增工具章节保留 250 KB 页面上限）
 - `tools/New-ConfigPreview.ps1` 拆为入口 + `tools/preview/`（数据/渲染模块 + HTML 模板）；新增 `-Check`（页面内嵌清单与仓库真源比对）与 `-Contrast`（WCAG AA 报告），CI 增加对应步骤
 - 启动提速（同机多轮）：Git Bash 登录 p50 1515 → 711 ms；PowerShell 加载 p50 1011 → 755 ms
 - PowerShell 改为预生成启动产物（输入变化时自动重建），Bash 分组开关与配色改为生成物

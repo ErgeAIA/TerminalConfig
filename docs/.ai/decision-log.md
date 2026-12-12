@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-028: 配置总览页新增「工具」章节，工具说明由 deps.json 驱动
+
+- **日期**：2026-12-12
+- **背景**：Owner 反馈这套终端配置包含哪些工具、每项是干什么的、常用操作是什么，页面里没有地方讲清楚；用户不知道需要什么，也不敢安装。现有页面只有健康状态、分组、速查与附录，没有按工具组织的说明。
+- **决策**：
+  - `tools/env/deps.json` 的 21 项全部新增 `summary`（一句话定位）、`why`（2 条使用场景）、`usage`（2 条真实命令，含 `command` / `desc`）、`install`（winget / uv / 仓库 Deploy / 驱动自带）。命令只取仓库现有用法或工具官方命令；`nvidia-smi` 无独立 winget 包，写明随驱动安装。
+  - 页面新增独立 `#tools` 章节，位于 `#config` 之后、`#quick` 之前；导航与编号顺延为 01–06。每个工具一个原生 `<details>`，默认折叠，summary 用 `h3` 工具名 + 必装/可选 pill + 状态 pill；正文为定位、用途列表、命令行与安装命令。
+  - 工具状态按 `id` 从 EnvCheck 的 `items[]` 取，页面只做状态到中文标签的展示映射，不重新检测或判定；块内链接回 01 健康明细。
+  - 速查新增 `tool` 分类：工具名与 `purpose` / `summary` 可搜索、可筛选；命令复制复用现有 `[data-copy]` 与失败提示，不新增第二套交互。
+  - 稳定投影的 deps 行新增 `guideHash`（`summary` / `why` / `usage` / `install` 的规范化 JSON 哈希），改任一文案都会让 `-Check` 失败；不把全文塞进 `tc-stable`，避免页面膨胀。
+  - 页面「调色板与对比度」附录从 56 行逐组表改为两套主题各一行摘要；逐组明细仍由 `-Contrast` 与 CI 输出。这是为了在新增工具章节后仍满足既有 250 KB 页面上限。
+- **取舍依据**：工具说明放 deps.json 而不是页面硬编码，保证「页面落后于真源」会被 `-Check` 抓住；工具块默认折叠，21 个工具不会把页面拉成数屏长文；状态只展示不判定，避免与「需要你处理」形成第二套口径；附录对比度摘要化是 250 KB 预算下的最小让步，完整报告仍在 `-Contrast`。
+- **验证**：Pester **184/184**、PSScriptAnalyzer clean；`New-ConfigPreview -Check` 一致（stable `8b8b4468273c`）；`-Contrast` 夜灯 28/28（最低 3.91:1）、晨光 28/28（最低 3.45:1）；页面 **247.7 KB**；Playwright 1440×900 工具章节折叠/展开、两套主题、390px 均 `scrollWidth == clientWidth`、无控制台错误；搜索 `ripgrep` 命中 1 条工具，工具筛选 21 条，复制写入 `已复制：winget install --id Microsoft.PowerShell --exact`，键盘 Enter 可展开；标题层级 `section h2 工具` → `h3 工具名`。
+- **未验证**：Owner 对 21 条工具文案准确性、章节视觉与默认折叠体感的验收；GitHub Actions 未推送。
+
 ## DEC-027: 配置总览页 chrome 改用 ThemeVault erge 夜灯/晨光
 
 - **日期**：2026-12-12

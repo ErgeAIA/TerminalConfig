@@ -237,6 +237,16 @@ Describe '复审阻断项：I2 稳定投影覆盖真实漂移' {
         $alt.Hash | Should -Not -Be $base.Hash
     }
 
+    It '改变工具文案会改变稳定投影哈希' {
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $depsPath = Join-Path $TestDrive 'deps-alt.json'
+        $raw = Get-Content -LiteralPath $script:DepsPath -Raw -Encoding UTF8
+        $raw = $raw -replace '"summary": "PowerShell 7 是仓库所有 \.ps1 脚本与配置的运行宿主。"', '"summary": "PowerShell 7 是仓库所有 .ps1 脚本与配置的运行宿主（changed）。"'
+        Set-Content -LiteralPath $depsPath -Value $raw -Encoding utf8NoBOM
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -DepsPath $depsPath
+        $alt.Hash | Should -Not -Be $base.Hash
+    }
+
     It '文件哈希对检出换行不敏感：LF / CRLF 同值，内容变化仍变' {
         $lfPath = Join-Path $TestDrive 'eol-lf.json'
         $crlfPath = Join-Path $TestDrive 'eol-crlf.json'
@@ -305,6 +315,76 @@ Describe '页面主题：夜灯 / 晨光' {
         $data.contrast.themes.light.allPass | Should -BeTrue
         $data.contrast.themes.dark.min | Should -BeGreaterOrEqual 3.0
         $data.contrast.themes.light.min | Should -BeGreaterOrEqual 3.0
+    }
+}
+
+Describe '工具章节与 deps.json 契约' {
+    It '每个依赖都有 summary / why / usage / install 字段' {
+        foreach ($dep in @($script:Deps.dependencies)) {
+            "$($dep.id)" | Should -Not -BeNullOrEmpty
+            "$($dep.summary)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 缺少 summary"
+            @($dep.why).Count | Should -BeIn @(2, 3) -Because "$($dep.id) 的 why 应为 2–3 条"
+            @($dep.usage).Count | Should -BeIn @(2, 3, 4) -Because "$($dep.id) 的 usage 应为 2–4 条"
+            foreach ($line in @($dep.why)) { "$line" | Should -Not -BeNullOrEmpty }
+            foreach ($usage in @($dep.usage)) {
+                "$($usage.command)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 有 usage 缺少 command"
+                "$($usage.desc)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 有 usage 缺少 desc"
+            }
+            "$($dep.install)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 缺少 install"
+        }
+    }
+
+    It '工具列表覆盖 deps.json 全部依赖，状态取自 EnvCheck' {
+        @($script:Snapshot.Tools).Count | Should -Be @($script:Deps.dependencies).Count
+        $ids = @($script:Snapshot.Tools | ForEach-Object { $_.Id } | Sort-Object)
+        $expected = @($script:Deps.dependencies | ForEach-Object { "$($_.id)" } | Sort-Object)
+        ($ids -join ',') | Should -Be ($expected -join ',')
+        foreach ($tool in @($script:Snapshot.Tools)) {
+            $envItem = @($script:Snapshot.EnvItems | Where-Object { "$($_.Id)" -eq "$($tool.Id)" })[0]
+            if ($envItem) { "$($tool.State)" | Should -Be "$($envItem.State)" }
+            else { "$($tool.State)" | Should -Be 'Unknown' }
+        }
+    }
+
+    It '工具章节默认折叠，标题为工具名，命令可复制' {
+        $script:Html | Should -Match 'id="tools"'
+        $script:Html | Should -Match 'id="tool-pwsh"'
+        $script:Html | Should -Match '<details class="tool-block"'
+        $script:Html | Should -Not -Match '<details class="tool-block"[^>]*\sopen'
+        $script:Html | Should -Match '<summary><h3>PowerShell 7</h3>'
+        $script:Html | Should -Match 'data-copy="pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1"'
+        $script:Html | Should -Match 'data-copy="winget install --id Microsoft\.PowerShell --exact"'
+        $script:Html | Should -Match 'class="copy"'
+    }
+
+    It '工具名与用途进入快速搜索，新增 tool 分类' {
+        $toolRows = @($script:Snapshot.Quick | Where-Object { $_.Type -eq 'tool' })
+        $toolRows.Count | Should -Be @($script:Deps.dependencies).Count
+        foreach ($dep in @($script:Deps.dependencies)) {
+            $row = @($toolRows | Where-Object { $_.Meta -eq "$($dep.id)" })[0]
+            $row | Should -Not -BeNullOrEmpty
+            "$($row.Search)" | Should -Match ([regex]::Escape("$($dep.name)"))
+            "$($row.Search)" | Should -Match ([regex]::Escape("$($dep.summary)"))
+            "$($row.Copy)" | Should -Be "$($dep.install)"
+        }
+        $script:Html | Should -Match 'data-filter="tool"'
+        $script:Html | Should -Match 'data-type="tool"'
+    }
+
+    It 'tc-snapshot 记录全部工具与状态' {
+        $snapshot = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
+        $snapshot.Success | Should -BeTrue
+        $data = $snapshot.Groups[1].Value | ConvertFrom-Json
+        @($data.tools).Count | Should -Be @($script:Deps.dependencies).Count
+        foreach ($tool in @($data.tools)) { "$($tool.state)" | Should -Not -BeNullOrEmpty }
+    }
+
+    It '动作卡与工具说明互相引用' {
+        $fake = New-FakeSnapshot -PlanGroups @()
+        $fake.Actions = @([pscustomobject]@{ Id = 'pwsh'; Name = 'PowerShell 7'; Action = 'Install'; Detail = '安装 PowerShell 7'; Command = 'winget install --id Microsoft.PowerShell --exact'; Source = 'test' })
+        $html = Format-PreviewHtml -Snapshot $fake
+        $html | Should -Match 'href="#tool-pwsh"'
+        $html | Should -Match '查看工具说明'
     }
 }
 
@@ -492,7 +572,7 @@ Describe '颜色与对比度' {
 Describe '速查内容与运行态' {
     It '覆盖 groups.json 中的全部键位、别名、函数与分组' {
         $types = @($script:Snapshot.Quick | Group-Object Type | ForEach-Object { $_.Name })
-        foreach ($expected in @('key', 'alias', 'cmd', 'help', 'group', 'wez')) { $types | Should -Contain $expected }
+        foreach ($expected in @('key', 'alias', 'cmd', 'tool', 'help', 'group', 'wez')) { $types | Should -Contain $expected }
         $keyCount = @($script:Snapshot.Plan.Groups | ForEach-Object { @($_.Group.items | Where-Object { "$($_.type)" -eq 'psreadline' }) }).Count
         @($script:Snapshot.Quick | Where-Object { $_.Type -eq 'key' }).Count | Should -Be $keyCount
     }

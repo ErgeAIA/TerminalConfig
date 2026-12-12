@@ -6,6 +6,22 @@
       "id": "pwsh",
       "name": "PowerShell 7",
       "purpose": "运行本仓库的 PowerShell 配置与脚本",
+      "summary": "PowerShell 7 是仓库所有 .ps1 脚本与配置的运行宿主。",
+      "why": [
+        "加载 PowerShell/ 下的 profile、模块与函数（erge、sysmon、vram-watch）。",
+        "运行 tools/ 下的体检、部署、生成与测试脚本。"
+      ],
+      "usage": [
+        {
+          "command": "pwsh -NoProfile -File tools\\Invoke-EnvCheck.ps1",
+          "desc": "只读体检"
+        },
+        {
+          "command": "pwsh -NoProfile -File tools\\Deploy.ps1",
+          "desc": "部署/修复 live 链接"
+        }
+      ],
+      "install": "winget install --id Microsoft.PowerShell --exact",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -24,6 +40,22 @@
       "id": "oh-my-posh",
       "name": "oh-my-posh",
       "purpose": "渲染提示符与 unicorn 主题",
+      "summary": "默认提示符引擎，用 unicorn 主题渲染 PowerShell 提示符。",
+      "why": [
+        "显示路径、Git 分支/状态、命令耗时与时间等信息。",
+        "与 brand.prompt 分组绑定；关闭该组后提示符回到默认。"
+      ],
+      "usage": [
+        {
+          "command": "oh-my-posh print primary --config PowerShell\\themes\\unicorn.omp.json --shell pwsh",
+          "desc": "渲染一次提示符"
+        },
+        {
+          "command": "oh-my-posh init pwsh --config PowerShell\\themes\\unicorn.omp.json | Invoke-Expression",
+          "desc": "手动初始化"
+        }
+      ],
+      "install": "winget install --id JanDeDobbeleer.OhMyPosh --exact",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -51,6 +83,22 @@
       "id": "starship",
       "name": "starship",
       "purpose": "可选提示符引擎（无 Nerd Font 依赖）",
+      "summary": "可选提示符引擎，无 Nerd Font 依赖，作为 oh-my-posh 的互斥替代。",
+      "why": [
+        "在 brand.prompt.starship 组启用时接管提示符。",
+        "使用 Shared/starship.toml 的两行紧凑布局，只依赖常见 Unicode 字形。"
+      ],
+      "usage": [
+        {
+          "command": "starship prompt --config Shared\\starship.toml",
+          "desc": "渲染一次提示符"
+        },
+        {
+          "command": "starship init powershell",
+          "desc": "生成 PowerShell 初始化脚本"
+        }
+      ],
+      "install": "winget install --id Starship.Starship --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -68,6 +116,22 @@
       "id": "zoxide",
       "name": "zoxide",
       "purpose": "记录并跳转常用目录（z / zi）",
+      "summary": "记录访问过的目录，用 z / zi 快速跳转。",
+      "why": [
+        "用短关键词跳到常用项目目录，不必输入完整路径。",
+        "PowerShell 与 Git Bash 共享同一个数据库。"
+      ],
+      "usage": [
+        {
+          "command": "z <关键词>",
+          "desc": "跳到最匹配的目录"
+        },
+        {
+          "command": "zi",
+          "desc": "交互式选择目录"
+        }
+      ],
+      "install": "winget install --id ajeetdsouza.zoxide --exact",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -93,6 +157,22 @@
       "id": "fzf",
       "name": "fzf",
       "purpose": "PSFzf 的模糊搜索后端（Ctrl+t / Ctrl+r）",
+      "summary": "命令行模糊查找器，是 PSFzf 的运行时后端。",
+      "why": [
+        "PowerShell 里按 Ctrl+t 选文件、Ctrl+r 搜历史。",
+        "把任意列表通过管道交给 fzf 交互筛选。"
+      ],
+      "usage": [
+        {
+          "command": "Get-ChildItem | fzf",
+          "desc": "模糊选择文件"
+        },
+        {
+          "command": "git ls-files | fzf",
+          "desc": "从 Git 文件列表中选择"
+        }
+      ],
+      "install": "winget install --id junegunn.fzf --exact",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -110,6 +190,22 @@
       "id": "bat",
       "name": "bat",
       "purpose": "带语法高亮的 cat 替代（profile 自动建别名）",
+      "summary": "带语法高亮和行号的 cat 替代，profile 会自动把 cat 指向 bat。",
+      "why": [
+        "查看源码、配置和日志时保留语法高亮与行号。",
+        "脚本/管道场景可用 --plain --color=never 输出纯文本。"
+      ],
+      "usage": [
+        {
+          "command": "bat <文件>",
+          "desc": "高亮查看文件"
+        },
+        {
+          "command": "bat --plain --color=never <文件>",
+          "desc": "纯文本输出"
+        }
+      ],
+      "install": "winget install --id sharkdp.bat --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -127,6 +223,22 @@
       "id": "nerd-font",
       "name": "JetBrainsMono NF",
       "purpose": "提供提示符与图标所需的 Nerd Font 字形",
+      "summary": "JetBrainsMono NF 提供提示符与图标需要的 Nerd Font 字形。",
+      "why": [
+        "oh-my-posh 的 unicorn 主题含私用区图标，普通字体会显示方块。",
+        "Windows Terminal 的默认字体需要设为 JetBrainsMono NF。"
+      ],
+      "usage": [
+        {
+          "command": "winget install --id DEVCOM.JetBrainsMonoNerdFont --exact",
+          "desc": "安装字体"
+        },
+        {
+          "command": "winget list --id DEVCOM.JetBrainsMonoNerdFont",
+          "desc": "检查安装状态"
+        }
+      ],
+      "install": "winget install --id DEVCOM.JetBrainsMonoNerdFont --exact",
       "required": true,
       "scope": "machine",
       "admin": true,
@@ -140,6 +252,22 @@
       "id": "git-bash",
       "name": "Git Bash",
       "purpose": "运行 Bash/ 下的 Git Bash 配置",
+      "summary": "Git for Windows 自带的 Bash，是 Bash/ 配置的运行环境。",
+      "why": [
+        "加载 Bash/.bashrc 与 lib/ 下的提示符、别名、zoxide 配置。",
+        "与 PowerShell 共享分组清单与 zoxide 目录库。"
+      ],
+      "usage": [
+        {
+          "command": "bash --login -i",
+          "desc": "启动 Git Bash 登录 shell"
+        },
+        {
+          "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" --login -i",
+          "desc": "明确使用 Git Bash"
+        }
+      ],
+      "install": "winget install --id Git.Git --exact",
       "required": true,
       "scope": "machine",
       "admin": true,
@@ -153,6 +281,22 @@
       "id": "psfzf",
       "name": "PSFzf 模块",
       "purpose": "PowerShell 模糊搜索（仓库自带 2.7.12，经链接加载）",
+      "summary": "PowerShell 的 fzf 封装模块，仓库自带 2.7.12 并经链接加载。",
+      "why": [
+        "提供 Ctrl+t 选文件、Ctrl+r 搜历史的 PSReadLine 集成。",
+        "提供 Invoke-Fzf 把 PowerShell 管道对象交给 fzf。"
+      ],
+      "usage": [
+        {
+          "command": "Import-Module PSFzf",
+          "desc": "手动导入模块"
+        },
+        {
+          "command": "Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'",
+          "desc": "设置键位（profile 已配置）"
+        }
+      ],
+      "install": "仓库自带 PowerShell/Modules/PSFzf/2.7.12；运行 tools\\Deploy.ps1 后经链接加载",
       "required": true,
       "scope": "repo",
       "admin": false,
@@ -170,6 +314,22 @@
       "id": "profile-link",
       "name": "PowerShell 配置链接",
       "purpose": "让系统文档目录下的 PowerShell 指向仓库 PowerShell/",
+      "summary": "把系统文档目录下的 PowerShell 指向仓库 PowerShell/。",
+      "why": [
+        "让新开的 PowerShell 窗口直接加载仓库 profile，而不是副本。",
+        "改仓库文件即改生效配置，避免双源漂移。"
+      ],
+      "usage": [
+        {
+          "command": "pwsh -NoProfile -File tools\\Deploy.ps1",
+          "desc": "建立或修复链接"
+        },
+        {
+          "command": "Get-Item \"$([Environment]::GetFolderPath('MyDocuments'))\\PowerShell\" | Select-Object LinkType,Target",
+          "desc": "查看链接类型与目标"
+        }
+      ],
+      "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -186,6 +346,22 @@
       "id": "bashrc-link",
       "name": "Git Bash .bashrc 链接",
       "purpose": "让 ~/.bashrc 指向仓库 Bash/.bashrc",
+      "summary": "把 ~/.bashrc 指向仓库 Bash/.bashrc。",
+      "why": [
+        "Git Bash 启动时加载仓库配置，而不是用户目录里的副本。",
+        "与 PowerShell 侧共用同一份分组与主题配置。"
+      ],
+      "usage": [
+        {
+          "command": "pwsh -NoProfile -File tools\\Deploy.ps1",
+          "desc": "建立或修复链接"
+        },
+        {
+          "command": "Get-Item ~/.bashrc | Select-Object LinkType,Target",
+          "desc": "查看链接类型与目标"
+        }
+      ],
+      "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -202,6 +378,22 @@
       "id": "bash-profile-link",
       "name": "Git Bash .bash_profile 链接",
       "purpose": "让登录 shell 入口指向仓库 Bash/.bash_profile",
+      "summary": "把 ~/.bash_profile 指向仓库 Bash/.bash_profile。",
+      "why": [
+        "Git Bash 以登录 shell 启动时先读 .bash_profile。",
+        "保证登录 shell 也会进入仓库配置，而不是空环境。"
+      ],
+      "usage": [
+        {
+          "command": "pwsh -NoProfile -File tools\\Deploy.ps1",
+          "desc": "建立或修复链接"
+        },
+        {
+          "command": "Get-Item ~/.bash_profile | Select-Object LinkType,Target",
+          "desc": "查看链接类型与目标"
+        }
+      ],
+      "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -218,6 +410,22 @@
       "id": "wt-settings",
       "name": "Windows Terminal 设置",
       "purpose": "设置 Windows Terminal 的默认 profile 与字体",
+      "summary": "Windows Terminal 的默认 profile 与字体设置。",
+      "why": [
+        "让新窗口默认打开 PowerShell 7，而不是 Windows PowerShell 5.1。",
+        "把默认字体设为 JetBrainsMono NF，提示符图标才不会变方块。"
+      ],
+      "usage": [
+        {
+          "command": "pwsh -NoProfile -File tools\\Bootstrap.ps1",
+          "desc": "新机引导（含 WT 设置）"
+        },
+        {
+          "command": "pwsh -NoProfile -File tools\\Invoke-EnvSetup.ps1 -Only wt-settings -Yes",
+          "desc": "只修 WT 设置"
+        }
+      ],
+      "install": "pwsh -NoProfile -File tools\\Invoke-EnvSetup.ps1 -Only wt-settings -Yes",
       "required": true,
       "scope": "user",
       "admin": false,
@@ -235,6 +443,22 @@
       "id": "nvidia-smi",
       "name": "nvidia-smi",
       "purpose": "sysmon / vram-watch 读取显存（NVIDIA 显卡可选）",
+      "summary": "NVIDIA 驱动自带的 GPU 状态工具，sysmon / vram-watch 用它读显存。",
+      "why": [
+        "显示 GPU 型号、驱动版本、CUDA 版本与显存占用。",
+        "sysmon / vram-watch 在没有 btm/nvitop 时用它兜底。"
+      ],
+      "usage": [
+        {
+          "command": "nvidia-smi",
+          "desc": "查看 GPU、驱动与显存"
+        },
+        {
+          "command": "nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits",
+          "desc": "读取显存占用"
+        }
+      ],
+      "install": "随 NVIDIA 驱动安装；无需单独 winget 包",
       "required": false,
       "scope": "machine",
       "admin": false,
@@ -251,6 +475,22 @@
       "id": "eza",
       "name": "eza",
       "purpose": "现代 ls 替代（ll / la / lt）；安装：winget install --id eza-community.eza --exact",
+      "summary": "现代 ls 替代，提供 ll / la / lt 三个带颜色和 Git 状态的列表命令。",
+      "why": [
+        "ll 显示长格式、全部文件与 Git 状态。",
+        "lt 以两级树形展示目录结构。"
+      ],
+      "usage": [
+        {
+          "command": "eza --long --all --git --group-directories-first --color=auto",
+          "desc": "长格式列表"
+        },
+        {
+          "command": "eza --tree --level=2 --group-directories-first --color=auto",
+          "desc": "两级树"
+        }
+      ],
+      "install": "winget install --id eza-community.eza --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -268,6 +508,22 @@
       "id": "ripgrep",
       "name": "ripgrep",
       "purpose": "快速全文搜索（rg）；安装：winget install --id BurntSushi.ripgrep.MSVC --exact",
+      "summary": "快速全文搜索工具，命令名是 rg。",
+      "why": [
+        "在仓库或目录中按内容搜索，默认尊重 .gitignore。",
+        "比传统 grep 快，适合大目录与多文件项目。"
+      ],
+      "usage": [
+        {
+          "command": "rg <关键词>",
+          "desc": "全文搜索"
+        },
+        {
+          "command": "rg --files",
+          "desc": "列出会被搜索的文件"
+        }
+      ],
+      "install": "winget install --id BurntSushi.ripgrep.MSVC --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -285,6 +541,22 @@
       "id": "fd",
       "name": "fd",
       "purpose": "快速文件查找，作为 fzf 默认来源；安装：winget install --id sharkdp.fd --exact",
+      "summary": "快速文件查找工具，作为 fzf 的默认文件来源。",
+      "why": [
+        "按文件名快速查找，默认忽略 .gitignore 与隐藏目录。",
+        "profile 在 fd 可用时设置 FZF_DEFAULT_COMMAND 与 FZF_CTRL_T_COMMAND。"
+      ],
+      "usage": [
+        {
+          "command": "fd <关键词>",
+          "desc": "按文件名查找"
+        },
+        {
+          "command": "fd --type f --hidden --follow --exclude .git",
+          "desc": "fzf 默认来源命令"
+        }
+      ],
+      "install": "winget install --id sharkdp.fd --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -302,6 +574,22 @@
       "id": "delta",
       "name": "delta",
       "purpose": "git diff 语法高亮（仅文档参考，仓库不改 ~/.gitconfig）；安装：winget install --id dandavison.delta --exact",
+      "summary": "git diff 的语法高亮分页器，仅提供文档参考，不改 ~/.gitconfig。",
+      "why": [
+        "把 git diff / git log -p 的输出加上语法高亮和行号。",
+        "仓库不自动写用户 gitconfig；需要用户自行配置 pager。"
+      ],
+      "usage": [
+        {
+          "command": "git diff | delta",
+          "desc": "高亮当前 diff"
+        },
+        {
+          "command": "git log -p | delta",
+          "desc": "高亮历史补丁"
+        }
+      ],
+      "install": "winget install --id dandavison.delta --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -319,6 +607,22 @@
       "id": "bottom",
       "name": "bottom",
       "purpose": "sysmon 的优先监控后端（btm）；安装：winget install --id Clement.bottom --exact",
+      "summary": "终端系统监控器 btm，是 sysmon 的优先后端。",
+      "why": [
+        "在一个界面查看 CPU、内存、网络、磁盘与进程。",
+        "sysmon 检测到 btm 时优先启动 btm --basic。"
+      ],
+      "usage": [
+        {
+          "command": "btm",
+          "desc": "启动完整监控界面"
+        },
+        {
+          "command": "btm --basic",
+          "desc": "启动简化界面（sysmon 使用）"
+        }
+      ],
+      "install": "winget install --id Clement.bottom --exact",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -336,6 +640,22 @@
       "id": "nvitop",
       "name": "nvitop",
       "purpose": "vram-watch 的优先监控后端；安装：uv tool install nvitop",
+      "summary": "GPU 显存与进程监控器，是 vram-watch 的优先后端。",
+      "why": [
+        "按进程查看 GPU 显存占用、利用率和温度。",
+        "vram-watch 检测到 nvitop 时优先启动它。"
+      ],
+      "usage": [
+        {
+          "command": "nvitop",
+          "desc": "启动 GPU 监控界面"
+        },
+        {
+          "command": "nvitop --help",
+          "desc": "查看可用选项"
+        }
+      ],
+      "install": "uv tool install nvitop",
       "required": false,
       "scope": "user",
       "admin": false,
@@ -352,6 +672,22 @@
       "id": "jq",
       "name": "jq",
       "purpose": "开发/CI 工具：校验分组清单、比对生成物（不在 bash 启动路径上）",
+      "summary": "命令行 JSON 处理器，开发/CI 用它校验清单与生成物。",
+      "why": [
+        "格式化查看 groups.json / deps.json / help.json。",
+        "用 -e 校验 JSON 是否合法，非法时返回非零退出码。"
+      ],
+      "usage": [
+        {
+          "command": "jq . tools/profile/groups.json",
+          "desc": "格式化查看分组清单"
+        },
+        {
+          "command": "jq -e . tools/env/deps.json",
+          "desc": "校验 deps.json 合法性"
+        }
+      ],
+      "install": "winget install --id jqlang.jq --exact",
       "required": false,
       "scope": "dev",
       "admin": false,

@@ -72,18 +72,23 @@ description: >
    生效链接（PowerShell / Bash / WezTerm 五处链接的实况与期望）
    缓存与启动（profile.generated.ps1 新鲜度、Git Bash 启动 p50/p95）
 
-03 速查 #quick
-   一个搜索框 + 类型过滤（键位/别名/命令/分组/WezTerm/帮助）
+03 工具 #tools
+   覆盖 tools/env/deps.json 的全部依赖；每个工具一个折叠块（默认折叠，标题即工具名）
+   每个块：一句话定位、2 条用途、2 条常用命令、安装/修复命令、必装/可选与当前状态
+   状态取自 EnvCheck，不另做判定；需要处理时链接回 01
+
+04 速查 #quick
+   一个搜索框 + 类型过滤（键位/别名/命令/工具/分组/WezTerm/帮助）
    键盘可达：/ 聚焦、Esc 清空、↑↓ 在结果间移动
    每条可复制；来源标注组 id 或文件:行
 
-04 变更摘要 #changes
+05 变更摘要 #changes
    最近日期的 CHANGELOG 要点；旧日期折叠；最近提交
 
-05 出处 / 附录 #appendix
+06 出处 / 附录 #appendix
    文件地图（改什么 → 改哪里）
    数据出处表（每个数字/状态的来源）
-   调色板与对比度报告
+   页面主题令牌与对比度摘要（逐组明细由 -Contrast 输出）
    WezTerm 键位全表
    重新生成与 -Check 命令
 ```
@@ -96,6 +101,8 @@ description: >
 | -------- | ------------------------ |
 | 健康状态、缺失/漂移/可选、退出码 | `pwsh -NoProfile -File tools/Invoke-EnvCheck.ps1 -Json`（`environment` / `items` / `plan` / `exitCode`） |
 | 依赖总数、必装/可选划分、安装命令 | `tools/env/deps.json` 的 `dependencies[]`（`required` / `wingetId` / `repair`） |
+| 工具定位、用途、常用命令、安装方式 | `tools/env/deps.json` 的 `dependencies[]` 的 `summary` / `why[]` / `usage[]` / `install` |
+| 工具当前状态 | EnvCheck `items[]` 的 `State` / `Detected`，按 `id` 关联；页面只展示，不重新判定 |
 | 分组 on/off/skipped | `tools/profile/groups.json` + `tools/profile/help.json` 经 `Get-ProfileManifest` 合并；`profile.local.json` 经 `Get-ProfileLocalSelection`；`Get-ProfilePlan` 输出 `Status` |
 | 提示符引擎与主题 | `groups.json` 的 `brand.prompt` / `brand.prompt.starship` 的 `Status` 与 `items[]` |
 | 提示符真实渲染 | `oh-my-posh print primary --config <theme> --shell pwsh`；starship 用 `starship prompt --config Shared/starship.toml`，ANSI 转 HTML |
@@ -123,7 +130,7 @@ description: >
 
 `-Check` 比对的是**稳定投影**（页面内嵌 `tc-stable` 的规范化 JSON 哈希），不是整页字节：
 
-- 纳入：`tools/env/deps.json`、`groups.json`、`help.json`（含每组 `items[]` 的实际键位/别名/函数/主题声明）、`tools/preview/erge-theme.json` 内容哈希、主题文件内容哈希、`tools/preview/preview.template.html` 内容哈希。
+- 纳入：`tools/env/deps.json`（含每个依赖的 `summary` / `why[]` / `usage[]` / `install`，以 `guideHash` 纳入）、`groups.json`、`help.json`（含每组 `items[]` 的实际键位/别名/函数/主题声明）、`tools/preview/erge-theme.json` 内容哈希、主题文件内容哈希、`tools/preview/preview.template.html` 内容哈希。
 - 不纳入：机器实况（EnvCheck 结果、live 链接、启动耗时、缓存状态）与 `profile.local.json` 用户选择层。前者是生成时快照；后者被 gitignore，CI 干净 runner 没有该文件，纳入会让门禁必然失败。
 - 因此 `-Check` 保证「提交页面的仓库真源投影没漂移」，不保证「别人的机器与作者机器状态一致」。页面在 stamp、分组区和页脚均标注「本机生成时快照」；环境变化后需重新生成。
 - 若改动了 `groups.json` 的 items、`erge-theme.json`、任何终端主题文件内容或模板，`-Check` 必须失败；`Preview.Tests.ps1` 对这四类改动各有回归用例。
@@ -135,6 +142,7 @@ description: >
 | 8 个问题一眼可答 | 3 档宽度截图 + 页面锚点/文案位置 |
 | 数据一致性 | `tools/env/tests/Preview.Tests.ps1`；`New-ConfigPreview.ps1 -Check`；CI 步骤 |
 | 对比度 | `pwsh -File tools/New-ConfigPreview.ps1 -Contrast` 全量输出 |
+| 工具覆盖 | `Preview.Tests.ps1` 的「工具章节与 deps.json 契约」：字段契约、21 项全覆盖、默认折叠、搜索命中、命令可复制 |
 | 视觉/响应式 | Playwright 390/820/1440 截图；无横向滚动断言 |
 | 独立答题 | 无上下文评审 bot 仅看页面回答 8 题，记录正确率与耗时 |
 | 性能 | 页面 ≤250KB、零外部请求、交互 <100ms |

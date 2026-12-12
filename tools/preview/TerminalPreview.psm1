@@ -910,7 +910,8 @@ function Get-PreviewStableProjection {
         [string]$HelpPath,
         [string]$ThemesDir,
         [string]$TemplatePath,
-        [string]$PageThemePath
+        [string]$PageThemePath,
+        [string]$DepsPath
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $groupsPath = if ($GroupsPath) { $GroupsPath } else { Join-Path $root 'tools\profile\groups.json' }
@@ -918,18 +919,30 @@ function Get-PreviewStableProjection {
     $themesDir = if ($ThemesDir) { $ThemesDir } else { Join-Path $root 'PowerShell\themes' }
     $templatePath = if ($TemplatePath) { $TemplatePath } else { Join-Path $root 'tools\preview\preview.template.html' }
     $pageThemePath = if ($PageThemePath) { $PageThemePath } else { Get-PreviewPageThemePath -RepoRoot $root }
+    $depsPath = if ($DepsPath) { $DepsPath } else { Join-Path $root 'tools\env\deps.json' }
     $palette = Get-PreviewPalette -RepoRoot $root
-    $deps = Get-Content -LiteralPath (Join-Path $root 'tools\env\deps.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $deps = Get-Content -LiteralPath $depsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $groupsDoc = Get-Content -LiteralPath $groupsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $helpDoc = Get-Content -LiteralPath $helpPath -Raw -Encoding UTF8 | ConvertFrom-Json
 
     $depRows = foreach ($dep in @($deps.dependencies)) {
+        # 工具文案逐字进页面会撑大 tc-stable；用规范化 JSON 的哈希覆盖新字段，
+        # 改 summary / why / usage / install 任一文案都会改变稳定投影。
+        $guide = [ordered]@{
+            summary = if ($dep.PSObject.Properties['summary']) { "$($dep.summary)" } else { '' }
+            why     = @(if ($dep.PSObject.Properties['why']) { $dep.why | ForEach-Object { "$_" } })
+            usage   = @(if ($dep.PSObject.Properties['usage']) {
+                    $dep.usage | ForEach-Object { [ordered]@{ command = "$($_.command)"; desc = "$($_.desc)" } }
+                })
+            install = if ($dep.PSObject.Properties['install']) { "$($dep.install)" } else { '' }
+        }
         [ordered]@{
-            id       = "$($dep.id)"
-            name     = "$($dep.name)"
-            required = [bool]$dep.required
-            scope    = "$($dep.scope)"
-            wingetId = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+            id        = "$($dep.id)"
+            name      = "$($dep.name)"
+            required  = [bool]$dep.required
+            scope     = "$($dep.scope)"
+            wingetId  = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+            guideHash = Get-PreviewStringHash -Text (ConvertTo-SafeJson $guide)
         }
     }
     $groupRows = [System.Collections.Generic.List[object]]::new()
@@ -1028,8 +1041,38 @@ function Get-PreviewGit {
     }
 }
 
+function Get-PreviewToolList {
+    param([string]$RepoRoot, $EnvItems)
+    $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
+    $depsPath = Join-Path $root 'tools\env\deps.json'
+    if (-not (Test-Path -LiteralPath $depsPath)) { return @() }
+    $deps = Get-Content -LiteralPath $depsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $byId = @{}
+    foreach ($item in @($EnvItems)) { if ($null -ne $item) { $byId["$($item.Id)"] = $item } }
+    $rows = foreach ($dep in @($deps.dependencies)) {
+        $envItem = if ($byId.ContainsKey("$($dep.id)")) { $byId["$($dep.id)"] } else { $null }
+        [pscustomobject]@{
+            Id       = "$($dep.id)"
+            Name     = "$($dep.name)"
+            Purpose  = "$($dep.purpose)"
+            Summary  = if ($dep.PSObject.Properties['summary']) { "$($dep.summary)" } else { "$($dep.purpose)" }
+            Why      = @(if ($dep.PSObject.Properties['why']) { $dep.why | ForEach-Object { "$_" } })
+            Usage    = @(if ($dep.PSObject.Properties['usage']) {
+                    $dep.usage | ForEach-Object { [pscustomobject]@{ Command = "$($_.command)"; Desc = "$($_.desc)" } }
+                })
+            Install  = if ($dep.PSObject.Properties['install']) { "$($dep.install)" } else { '' }
+            Required = [bool]$dep.required
+            Scope    = "$($dep.scope)"
+            WingetId = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+            State    = if ($envItem) { "$($envItem.State)" } else { 'Unknown' }
+            Detected = if ($envItem -and $envItem.PSObject.Properties['Detected']) { "$($envItem.Detected)" } else { '' }
+        }
+    }
+    return @($rows)
+}
+
 function Get-PreviewQuickItemList {
-    param([string]$RepoRoot, $Plan, $EnvItems, $Links)
+    param([string]$RepoRoot, $Plan, $EnvItems, $Links, $Tools)
     $items = [System.Collections.Generic.List[object]]::new()
     $groupStatus = @{}
     foreach ($entry in @($Plan.Groups)) { $groupStatus["$($entry.Id)"] = "$($entry.Status)" }
@@ -1151,6 +1194,18 @@ function Get-PreviewQuickItemList {
         })
     }
 
+    foreach ($tool in @($Tools)) {
+        $items.Add([pscustomobject]@{
+            Type   = 'tool'
+            Label  = '工具'
+            Title  = "$($tool.Name)"
+            Meta   = "$($tool.Id)"
+            Copy   = "$($tool.Install)"
+            Search = "$($tool.Name) $($tool.Purpose) $($tool.Summary) $($tool.Id) tool 工具"
+            State  = if ("$($tool.State)" -eq 'Ok') { 'loaded' } else { 'skipped' }
+        })
+    }
+
     return @($items)
 }
 
@@ -1236,7 +1291,8 @@ function Get-PreviewSnapshot {
     $weztermVersion = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) { ("$( & wezterm --version 2>$null )").Trim() } else { '未检测' }
 
     $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
-    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links
+    $tools = Get-PreviewToolList -RepoRoot $root -EnvItems $envItems
+    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links -Tools $tools
     $healthy = @($envItems | Where-Object { "$($_.State)" -eq 'Ok' }).Count
     $requiredIssues = @($envItems | Where-Object { [bool]$_.Required -and "$($_.State)" -ne 'Ok' })
     $optionalMissing = @($envItems | Where-Object { -not [bool]$_.Required -and "$($_.State)" -in @('OptionalMissing', 'Missing', 'Unknown') })
@@ -1293,6 +1349,7 @@ function Get-PreviewSnapshot {
         Changelog        = $changelog
         Theme            = $theme
         StableHash       = $stable.Hash
+        Tools            = $tools
         Quick            = $quick
         Actions          = @($actions)
         Verdict          = $verdict
@@ -1368,6 +1425,9 @@ function Format-PreviewActionsHtml {
         $null = $html.Append("<p>$(Format-PreviewInline $action.Detail)</p>")
         $null = $html.Append((Get-PreviewCommandBlock -Command $action.Command -Label '复制命令'))
         $null = $html.Append("<span class=""src"">来源：$($action.Source)</span>")
+        if (@($Snapshot.Tools | Where-Object { "$($_.Id)" -eq "$($action.Id)" }).Count -gt 0) {
+            $null = $html.Append('<a class="src" href="#tool-' + (ConvertTo-HtmlText $action.Id) + '">查看工具说明</a>')
+        }
         $null = $html.Append('</article>')
     }
     return $html.ToString()
@@ -1553,12 +1613,61 @@ function Format-PreviewRuntimePanelHtml {
     return $html.ToString()
 }
 
+function Get-PreviewToolStateLabel {
+    param([string]$State)
+    switch ($State) {
+        'Ok' { return @{ Class = 'pill-ok'; Label = '已装' } }
+        'OptionalMissing' { return @{ Class = 'pill-off'; Label = '可选未装' } }
+        'Missing' { return @{ Class = 'pill-warn'; Label = '未装' } }
+        'Outdated' { return @{ Class = 'pill-warn'; Label = '需升级' } }
+        'Misconfigured' { return @{ Class = 'pill-warn'; Label = '配置漂移' } }
+        default { return @{ Class = 'pill-unknown'; Label = '未检测' } }
+    }
+}
+
+function Format-PreviewToolsHtml {
+    param($Snapshot)
+    $tools = @($Snapshot.Tools)
+    if ($tools.Count -eq 0) { return '<p class="note">未读取到 tools/env/deps.json，工具清单未检测。</p>' }
+    $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append('<p class="note">覆盖 <code>tools/env/deps.json</code> 的全部依赖。必装/可选、当前状态都取自既有清单与 EnvCheck；这里只展示，不另做判定。需要处理时到 <a href="#status">01 健康与待处理</a>。</p>')
+    $null = $html.Append('<div class="tool-list">')
+    foreach ($tool in $tools) {
+        $availability = if ($tool.Required) { '必装' } else { '可选' }
+        $availabilityClass = if ($tool.Required) { 'pill-warn' } else { 'pill-off' }
+        $stateInfo = Get-PreviewToolStateLabel -State "$($tool.State)"
+        $null = $html.Append('<details class="tool-block" id="tool-' + (ConvertTo-HtmlText $tool.Id) + '">')
+        $null = $html.Append('<summary><h3>' + (ConvertTo-HtmlText $tool.Name) + '</h3><span class="pill ' + $availabilityClass + '">' + $availability + '</span><span class="pill ' + $stateInfo.Class + '">' + $stateInfo.Label + '</span></summary>')
+        $null = $html.Append('<div class="tool-body">')
+        $null = $html.Append('<p class="tool-summary">' + (ConvertTo-HtmlText $tool.Summary) + '</p>')
+        if (@($tool.Why).Count -gt 0) {
+            $null = $html.Append('<span class="kicker">用途</span><ul class="tool-why">')
+            foreach ($line in @($tool.Why)) { $null = $html.Append('<li>' + (ConvertTo-HtmlText $line) + '</li>') }
+            $null = $html.Append('</ul>')
+        }
+        if (@($tool.Usage).Count -gt 0) {
+            $null = $html.Append('<span class="kicker">命令</span><div class="cmd-list">')
+            foreach ($usage in @($tool.Usage)) {
+                $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $usage.Command) + '</code><span>' + (ConvertTo-HtmlText $usage.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $usage.Command) + '">复制</button></div>')
+            }
+            $null = $html.Append('</div>')
+        }
+        if ($tool.Install) {
+            $null = $html.Append('<span class="kicker">安装</span>' + (Get-PreviewCommandBlock -Command $tool.Install -Label '复制'))
+        }
+        $null = $html.Append('</div></details>')
+    }
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
 function Format-PreviewQuickHtml {
     param($Snapshot)
     $groups = [ordered]@{
         key   = @{ Title = '键位'; Items = @() }
         alias = @{ Title = '别名'; Items = @() }
         cmd   = @{ Title = '命令'; Items = @() }
+        tool  = @{ Title = '工具'; Items = @() }
         help  = @{ Title = '帮助'; Items = @() }
         group = @{ Title = '分组'; Items = @() }
         wez   = @{ Title = 'WezTerm'; Items = @() }
@@ -1575,10 +1684,11 @@ function Format-PreviewQuickHtml {
             $search = ConvertTo-HtmlText ($item.Search.ToLowerInvariant())
             $copy = ConvertTo-HtmlText $item.Copy
             $stateClass = if ($item.State -in @('loaded', 'ok', 'fresh')) { '' } else { ' is-off' }
-            $null = $html.Append("<button type=""button"" class=""qrow$stateClass"" data-type=""$($item.Type)"" data-search=""$search"" data-copy=""$copy"" aria-label=""$($item.Label)：$(ConvertTo-HtmlText $item.Title)，点击复制"">")
-            $null = $html.Append("<span class=""qtag"">$($item.Label)</span>")
+            $aria = if ($item.Type -eq 'tool') { '' } else { " aria-label=""$($item.Label)：$(ConvertTo-HtmlText $item.Title)，点击复制""" }
+            $null = $html.Append("<button type=""button"" class=""qrow$stateClass"" data-type=""$($item.Type)"" data-search=""$search"" data-copy=""$copy""$aria>")
+            if ($item.Type -ne 'tool') { $null = $html.Append("<span class=""qtag"">$($item.Label)</span>") }
             $null = $html.Append("<span class=""qtitle"">$(ConvertTo-HtmlText $item.Title)</span>")
-            $null = $html.Append("<code class=""qmeta"">$(ConvertTo-HtmlText $item.Meta)</code>")
+            if ($item.Type -ne 'tool') { $null = $html.Append("<code class=""qmeta"">$(ConvertTo-HtmlText $item.Meta)</code>") }
             $null = $html.Append('<span class="qcopy" aria-hidden="true">复制</span>')
             $null = $html.Append('</button>')
         }
@@ -1671,23 +1781,27 @@ function Format-PreviewPaletteHtml {
     param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<p class="note">页面 chrome 取 ThemeVault <code>erge</code> 夜灯/晨光（本地快照 <code>tools/preview/erge-theme.json</code>）。终端主题的 ANSI 原色未改，终端侧仍使用 <code>TerminalConfig.Palette</code>；本页正文不再从终端调色板取色。</p>')
+    $showTokens = @('bg', 'bg-surface', 'bg-surface-2', 'text', 'text-muted', 'accent', 'accent-text', 'ok', 'warn', 'danger')
     foreach ($id in @('dark', 'light')) {
         $theme = $Snapshot.Theme.Themes[$id]
         $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '（' + $id + '）· ' + (ConvertTo-HtmlText $theme.ThemeName) + '</h3><div class="swatches">')
-        foreach ($name in @($theme.TokenNames)) {
+        foreach ($name in $showTokens) {
             $css = $theme.Tokens[$name]
             $hex = '#{0:X2}{1:X2}{2:X2}' -f $theme.Rgb[$name][0], $theme.Rgb[$name][1], $theme.Rgb[$name][2]
             $null = $html.Append('<div class="swatch"><span class="chip" style="background:' + $css + '"></span><div><code>' + (ConvertTo-HtmlText $name) + '</code><span class="rgb">' + $css + ' · ' + $hex + '</span></div></div>')
         }
         $null = $html.Append('</div>')
-
-        $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '对比度报告（WCAG AA）</h3><div class="contrast-table" role="table" aria-label="' + (ConvertTo-HtmlText $theme.Label) + '对比度报告">')
-        $null = $html.Append('<div class="contrast-head" role="row"><span role="columnheader">组合</span><span role="columnheader">用途</span><span role="columnheader">比值</span><span role="columnheader">门槛</span><span role="columnheader">结果</span></div>')
-        foreach ($row in @($theme.Report)) {
-            $null = $html.Append('<div class="contrast-row" role="row"><span role="cell">' + (ConvertTo-HtmlText $row.Name) + '</span><span role="cell">' + (ConvertTo-HtmlText $row.Scope) + '</span><span role="cell"><b>' + $row.Ratio + ':1</b></span><span role="cell">≥' + $row.Min + ':1</span><span role="cell">' + $(if ($row.Pass) { '<span class="pill pill-ok">通过</span>' } else { '<span class="pill pill-danger">未过</span>' }) + '</span></div>')
-        }
-        $null = $html.Append('</div>')
     }
+
+    $null = $html.Append('<h3 class="subhead">对比度报告（WCAG AA）</h3><div class="contrast-table" role="table" aria-label="对比度报告">')
+    $null = $html.Append('<div class="contrast-head" role="row"><span role="columnheader">主题</span><span role="columnheader">组合</span><span role="columnheader">最低</span><span role="columnheader">门槛</span><span role="columnheader">结果</span></div>')
+    foreach ($id in @('dark', 'light')) {
+        $entry = $Snapshot.Theme.Themes[$id]
+        $min = ($entry.Report | Measure-Object -Property Ratio -Minimum).Minimum
+        $allPass = (@($entry.Report | Where-Object { -not $_.Pass }).Count -eq 0)
+        $null = $html.Append('<div class="contrast-row" role="row"><span role="cell">' + (ConvertTo-HtmlText $entry.Label) + '</span><span role="cell">' + @($entry.Report).Count + ' 组</span><span role="cell"><b>' + $min + ':1</b></span><span role="cell">正文 ≥4.5 / 大字 ≥3</span><span role="cell">' + $(if ($allPass) { '<span class="pill pill-ok">通过</span>' } else { '<span class="pill pill-danger">未过</span>' }) + '</span></div>')
+    }
+    $null = $html.Append('</div><p class="note">逐组明细运行 <code>pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Contrast</code>。</p>')
     return $html.ToString()
 }
 
@@ -1739,7 +1853,7 @@ function ConvertTo-PreviewSnapshotJson {
             exitCode  = $Snapshot.Env.ExitCode
             healthy   = $Snapshot.Healthy
             items     = @($Snapshot.EnvItems | ForEach-Object {
-                    [ordered]@{ id = "$($_.Id)"; name = "$($_.Name)"; required = [bool]$_.Required; state = "$($_.State)"; detected = "$($_.Detected)" }
+                    [ordered]@{ id = "$($_.Id)"; required = [bool]$_.Required; state = "$($_.State)" }
                 })
         }
         plan          = [ordered]@{
@@ -1750,6 +1864,7 @@ function ConvertTo-PreviewSnapshotJson {
             groups = @($Snapshot.Plan.Groups | ForEach-Object { [ordered]@{ id = "$($_.Id)"; status = "$($_.Status)"; reason = "$($_.Reason)" } })
         }
         links         = @($Snapshot.Links | ForEach-Object { [ordered]@{ id = "$($_.Id)"; state = "$($_.State)"; target = "$($_.Target)" } })
+        tools         = @($Snapshot.Tools | ForEach-Object { [ordered]@{ id = "$($_.Id)"; name = "$($_.Name)"; required = [bool]$_.Required; state = "$($_.State)" } })
         artifact      = [ordered]@{ state = "$($Snapshot.Artifact.State)"; inputs = $Snapshot.Artifact.Inputs; staleInputs = @($Snapshot.Artifact.StaleInputs) }
         startup       = [ordered]@{ available = $Snapshot.Startup.Available; p50 = $Snapshot.Startup.P50; p95 = $Snapshot.Startup.P95; rounds = $Snapshot.Startup.Rounds }
         prompt        = [ordered]@{ engine = "$($Snapshot.Prompt.Engine)"; theme = "$($Snapshot.Prompt.CurrentTheme)"; rendered = ($Snapshot.Prompt.CurrentHtml -notmatch 'prompt-empty') }
@@ -1838,6 +1953,7 @@ function Format-PreviewHtml {
         '{{HEALTH}}'            = Format-PreviewHealthHtml -Snapshot $Snapshot
         '{{PROMPT_PANEL}}'      = Format-PreviewThemePanelHtml -Snapshot $Snapshot
         '{{GROUPS_PANEL}}'      = Format-PreviewGroupsPanelHtml -Snapshot $Snapshot
+        '{{TOOLS}}'             = Format-PreviewToolsHtml -Snapshot $Snapshot
         '{{LINKS_PANEL}}'       = Format-PreviewLinksPanelHtml -Snapshot $Snapshot
         '{{RUNTIME_PANEL}}'     = Format-PreviewRuntimePanelHtml -Snapshot $Snapshot
         '{{QUICK}}'             = Format-PreviewQuickHtml -Snapshot $Snapshot
@@ -1947,7 +2063,7 @@ Export-ModuleMember -Function @(
     'Get-PreviewChangelog', 'Get-PreviewWeztermKeyList', 'Get-PreviewLinkState', 'Get-PreviewArtifact',
     'Get-PreviewPlan', 'Get-PreviewGit', 'Get-PreviewQuickItemList', 'ConvertTo-PreviewActionList',
     'Get-PreviewStringHash', 'Get-PreviewFileHash', 'ConvertTo-PreviewJsonForHtml',
-    'Get-PreviewThemeSet'
+    'Get-PreviewThemeSet', 'Get-PreviewToolList', 'Format-PreviewToolsHtml'
 )
 
 

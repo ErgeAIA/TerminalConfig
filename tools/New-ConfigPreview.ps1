@@ -63,7 +63,9 @@ if ($Check) {
 $snapshot = Get-PreviewSnapshot -RepoRoot $repoRoot -Rounds $Rounds -SkipStartup:$SkipStartup -SkipPrompt:$SkipPrompt
 $html = Format-PreviewHtml -Snapshot $snapshot
 $target = if ($OutFile) { $OutFile } else { $pagePath }
-Set-Content -LiteralPath $target -Value $html -Encoding utf8NoBOM
+# 用 LF 写出：模板本身是 LF，Set-Content 在 Windows 上会转成 CRLF，白白增加页面体积。
+$html = $html -replace "`r`n", "`n"
+[System.IO.File]::WriteAllText($target, $html, [System.Text.UTF8Encoding]::new($false))
 
 $size = (Get-Item -LiteralPath $target).Length
 $minDark = ($snapshot.Theme.Themes['dark'].Report | Measure-Object -Property Ratio -Minimum).Minimum
