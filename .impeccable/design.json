@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T20:13:49+08:00",
+  "title": "Design System: TerminalConfig",
+  "extensions": {
+    "colorMeta": {
+      "atrium-bg": { "role": "neutral", "displayName": "Atrium BG", "canonical": "rgb(12,12,11)" },
+      "panel": { "role": "neutral", "displayName": "Panel", "canonical": "rgb(19,18,17)" },
+      "panel-raised": { "role": "neutral", "displayName": "Panel Raised", "canonical": "rgb(25,25,24)" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "rgb(48,47,45)" },
+      "code-well": { "role": "neutral", "displayName": "Code Well", "canonical": "rgb(9,9,8)" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "rgb(219,215,205)", "tonalRamp": ["rgb(13,11,6)", "rgb(36,33,27)", "rgb(61,58,51)", "rgb(88,85,77)", "rgb(116,113,105)", "rgb(146,143,136)", "rgb(192,189,184)", "rgb(240,238,234)"] },
+      "ink-dim": { "role": "neutral", "displayName": "Ink Dim", "canonical": "rgb(173,170,162)" },
+      "ink-muted": { "role": "neutral", "displayName": "Ink Muted", "canonical": "rgb(102,105,111)", "tonalRamp": ["rgb(9,11,15)", "rgb(31,34,38)", "rgb(56,59,64)", "rgb(82,85,91)", "rgb(111,114,119)", "rgb(141,143,148)", "rgb(188,190,194)", "rgb(237,238,242)"] },
+      "brand-iris": { "role": "primary", "displayName": "Brand Iris", "canonical": "rgb(193,137,252)", "tonalRamp": ["rgb(27,0,57)", "rgb(52,0,89)", "rgb(79,20,123)", "rgb(108,50,158)", "rgb(134,87,182)", "rgb(161,122,204)", "rgb(205,173,242)", "rgb(250,226,255)"] },
+      "accent-rose": { "role": "primary", "displayName": "Accent Rose", "canonical": "rgb(251,108,160)", "tonalRamp": ["rgb(49,0,9)", "rgb(84,0,30)", "rgb(119,0,55)", "rgb(156,5,81)", "rgb(183,64,110)", "rgb(207,105,140)", "rgb(247,160,187)", "rgb(255,216,236)"] },
+      "signal-info": { "role": "secondary", "displayName": "Signal Teal", "canonical": "rgb(0,188,197)", "tonalRamp": ["rgb(0,20,29)", "rgb(0,46,55)", "rgb(0,74,83)", "rgb(0,103,113)", "rgb(0,131,139)", "rgb(61,160,166)", "rgb(131,204,209)", "rgb(196,250,254)"] },
+      "link-blue": { "role": "secondary", "displayName": "Link Blue", "canonical": "rgb(59,156,246)", "tonalRamp": ["rgb(0,0,65)", "rgb(0,26,98)", "rgb(0,56,133)", "rgb(0,85,169)", "rgb(30,116,192)", "rgb(83,147,212)", "rgb(143,195,249)", "rgb(203,243,255)"] },
+      "status-ok": { "role": "status", "displayName": "Status OK", "canonical": "rgb(17,188,109)", "tonalRamp": ["rgb(0,23,0)", "rgb(0,51,0)", "rgb(0,79,7)", "rgb(0,110,36)", "rgb(0,138,72)", "rgb(68,165,109)", "rgb(135,209,161)", "rgb(198,254,216)"] },
+      "status-warn": { "role": "status", "displayName": "Status Warn", "canonical": "rgb(230,152,37)", "tonalRamp": ["rgb(39,0,0)", "rgb(70,6,0)", "rgb(102,36,0)", "rgb(135,64,0)", "rgb(161,97,0)", "rgb(186,130,60)", "rgb(227,180,126)", "rgb(255,232,190)"] },
+      "status-danger": { "role": "status", "displayName": "Status Danger", "canonical": "rgb(233,110,80)", "tonalRamp": ["rgb(49,0,0)", "rgb(83,0,0)", "rgb(117,0,0)", "rgb(153,36,0)", "rgb(180,77,52)", "rgb(204,115,93)", "rgb(244,168,149)", "rgb(255,222,206)"] },
+      "highlight-lime": { "role": "accent", "displayName": "Highlight Lime", "canonical": "rgb(183,184,64)", "tonalRamp": ["rgb(17,11,0)", "rgb(40,35,0)", "rgb(65,62,0)", "rgb(92,90,0)", "rgb(119,119,0)", "rgb(147,148,69)", "rgb(193,195,132)", "rgb(241,243,194)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page title only; highlighted word takes brand iris." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles, paired with numeric section index." },
+      "title": { "displayName": "Title", "purpose": "Panel and card headings." },
+      "body": { "displayName": "Body", "purpose": "Reading text; explanations step down to 13.5px ink dim." },
+      "label": { "displayName": "Label", "purpose": "Eyebrows, pills, tags, table headers, keyboard hints." }
+    },
+    "shadows": [
+      { "name": "focus-ring", "value": "0 0 0 3px color-mix(in srgb, rgb(0,188,197) 18%, transparent)", "purpose": "Focused inputs only." },
+      { "name": "brand-glow", "value": "0 0 10px color-mix(in srgb, rgb(193,137,252) 65%, transparent)", "purpose": "Eyebrow dot and active brand underline." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "0.2s ease", "purpose": "Transform transitions on interactive chips and cards; disabled under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "hero-collapse", "value": "1000px" },
+      { "name": "single-column", "value": "720px" },
+      { "name": "compact", "value": "430px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Status Pill OK",
+      "kind": "chip",
+      "refersTo": "status-pill-ok",
+      "description": "Healthy state chip with a word label.",
+      "html": "<span class=\"ds-pill ds-pill-ok\">健康</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;line-height:1.7;white-space:nowrap;font-family:inherit}.ds-pill-ok{background:rgb(17,188,109);color:rgb(12,12,11)}"
+    },
+    {
+      "name": "Status Pill Warn",
+      "kind": "chip",
+      "refersTo": "status-pill-warn",
+      "description": "Attention state chip.",
+      "html": "<span class=\"ds-pill ds-pill-warn\">需要处理</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;line-height:1.7;white-space:nowrap;font-family:inherit}.ds-pill-warn{background:rgb(230,152,37);color:rgb(12,12,11)}"
+    },
+    {
+      "name": "Status Pill Danger",
+      "kind": "chip",
+      "refersTo": "status-pill-danger",
+      "description": "Failure state chip.",
+      "html": "<span class=\"ds-pill ds-pill-danger\">失败</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;line-height:1.7;white-space:nowrap;font-family:inherit}.ds-pill-danger{background:rgb(233,110,80);color:rgb(12,12,11)}"
+    },
+    {
+      "name": "Copy Button",
+      "kind": "button",
+      "refersTo": "copy-button",
+      "description": "Copies a command; teal hover, OK fill on success.",
+      "html": "<button class=\"ds-copy\">复制命令</button>",
+      "css": ".ds-copy{appearance:none;border:1px solid rgb(48,47,45);background:rgb(25,25,24);color:rgb(219,215,205);border-radius:7px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;min-height:32px}.ds-copy:hover{border-color:rgb(0,188,197);color:rgb(0,188,197)}.ds-copy:focus-visible{outline:2px solid rgb(0,188,197);outline-offset:3px}.ds-copy:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Command Row",
+      "kind": "custom",
+      "refersTo": "command-row",
+      "description": "Recessed command surface that pairs with the copy button.",
+      "html": "<div class=\"ds-cmd\"><code>pwsh -NoProfile -File tools\\Bootstrap.ps1</code></div>",
+      "css": ".ds-cmd{display:flex;align-items:center;gap:10px;background:rgb(9,9,8);border:1px solid rgb(48,47,45);border-radius:8px;padding:8px 10px;min-width:0}.ds-cmd code{background:transparent;border:0;padding:0;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:rgb(219,215,205);font-family:inherit}"
+    },
+    {
+      "name": "Action Card",
+      "kind": "card",
+      "refersTo": "action-card",
+      "description": "The only component with a colored edge; warn by default, danger when blocking.",
+      "html": "<div class=\"ds-action\"><strong>Windows Terminal 设置</strong><p>运行 Bootstrap.ps1 重新写入设置。</p></div>",
+      "css": ".ds-action{background:rgb(25,25,24);border:1px solid rgb(48,47,45);border-left:3px solid rgb(230,152,37);border-radius:10px;padding:12px 14px;color:rgb(219,215,205)}.ds-action strong{font-size:13px}.ds-action p{margin:6px 0 0;font-size:13px;color:rgb(173,170,162);line-height:1.6}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Primary room of the atrium; 14px radius, panel fill, hairline border.",
+      "html": "<section class=\"ds-panel\"><h3>现在健康吗</h3><p>1 项必装待处理</p></section>",
+      "css": ".ds-panel{background:rgb(19,18,17);border:1px solid rgb(48,47,45);border-radius:14px;padding:18px 20px;color:rgb(219,215,205);min-width:0}.ds-panel h3{font-size:15px;font-weight:700;margin:0 0 12px}.ds-panel p{margin:0;font-size:13.5px;color:rgb(173,170,162);line-height:1.65}"
+    },
+    {
+      "name": "Navigation Active Item",
+      "kind": "nav",
+      "refersTo": "panel",
+      "description": "Horizontal chip rail link; active state in brand iris.",
+      "html": "<a class=\"ds-nav ds-nav-active\" href=\"#status\">01 健康与待处理</a>",
+      "css": ".ds-nav{display:block;padding:12px;color:rgb(173,170,162);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent;text-decoration:none}.ds-nav:hover{color:rgb(219,215,205)}.ds-nav-active{color:rgb(193,137,252);border-bottom-color:rgb(193,137,252);text-shadow:0 0 10px color-mix(in srgb, rgb(193,137,252) 65%, transparent)}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "panel",
+      "description": "Quick-reference search; teal focus ring.",
+      "html": "<label class=\"ds-search\"><input type=\"search\" placeholder=\"搜索键位、别名、命令\" aria-label=\"搜索\" /></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:12px;background:rgb(19,18,17);border:1px solid rgb(48,47,45);border-radius:12px;padding:8px 12px}.ds-search:focus-within{border-color:rgb(0,188,197);box-shadow:0 0 0 3px color-mix(in srgb, rgb(0,188,197) 18%, transparent)}.ds-search input{background:transparent;border:0;outline:0;color:rgb(219,215,205);font:inherit;font-size:14px;width:100%}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Terminal Atrium",
+    "overview": "The page behaves like a dark atrium: a narrow beam of brand light marks the way in, then the space opens into stacked levels — verdict first, configuration beneath it, reference chambers after that. Nothing is hidden behind a menu; the whole building is visible at once, but each level has its own light and depth. The voice is cold, exact, slightly cybernetic. Information density is high, yet the surface stays quiet: ink text carries the reading, brand color appears only where it has a job. Depth comes from tone, not shadow; the only light effects are the focus ring, the glowing eyebrow dot, and the active-tab glow.",
+    "keyCharacteristics": [
+      "Dark tonal atrium: three near-black levels plus one hairline, no ambient shadows.",
+      "Brand iris light as wayfinding; rose, teal, blue, lime used as secondary signals only.",
+      "Pills for state, left-border action cards for work, mono type everywhere.",
+      "Flat by philosophy: elevation is color difference, not blur."
+    ],
+    "rules": [
+      { "name": "The Signal-Only Rule", "body": "OK, warn, and danger may appear only as state: values, pills, left borders, success fills. Using them as decoration is a defect.", "section": "colors" },
+      { "name": "The One Beam Rule", "body": "Brand iris marks navigation and hierarchy, never large fills. A screen with more than a few iris highlights has lost the atrium.", "section": "colors" }
+    ],
+    "dos": [
+      "Keep every surface on one of the three tonal planes and separate them with the 1px hairline.",
+      "Use brand iris for wayfinding only (eyebrow, section index, active nav, title highlight).",
+      "Give every status a word inside its pill; color is reinforcement, not the message.",
+      "Keep body text at 15px/1.65 in ink, with explanations at 13.5px in ink dim.",
+      "Use the mono family for everything, differentiating with weight and scale.",
+      "Preserve AA contrast: -Contrast must pass before any color token changes."
+    ],
+    "donts": [
+      "Add ambient or structural shadows; depth is tonal.",
+      "Use OK/warn/danger as decoration or gradients.",
+      "Set small body text in ink muted; it is reserved for large decorative numerals.",
+      "Introduce a second typeface, icon font, or icon package.",
+      "Soften radii beyond 14px for panels or square off pills.",
+      "Add external fonts, CDNs, or runtime network requests to the single file."
+    ]
+  }
+}
