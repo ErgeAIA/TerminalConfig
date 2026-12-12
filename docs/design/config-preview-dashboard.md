@@ -1,0 +1,131 @@
+---
+title: 配置总览页重设计：从文件清单到情境仪表盘
+type: design
+project: TerminalConfig
+updated: 2026-12-12
+description: >
+  第一性原理下的问题清单、现状审计、信息架构与数据出处表。
+  生成器与页面的实现依据；验收时逐条对照。
+---
+
+# 配置总览页重设计：从文件清单到情境仪表盘
+
+## 0. 第一性原理
+
+页面不是“把仓库内容抄成网页”，而是回答一个问题：
+
+> **不打开终端、不读任何 .md，Owner 能否在 10 秒内判断“我的终端配置现在是什么状态、哪里需要处理、下一步做什么”？**
+
+因此它是**情境仪表盘**（situation dashboard）：先给判断，再给证据，最后给出处。文件清单、模块列表、配置原文只在能回答固定问题时才出现。
+
+## 1. 问题清单（按使用频率排序，最终 8 条）
+
+| # | 页面必须回答的问题 | 谁、在什么场景会问 |
+| - | ------------------ | ------------------ |
+| Q1 | 现在健康吗？缺什么、漂移什么、哪些可选未装？退出码意味着什么？ | Owner：每次回到这台机器、拉取仓库后、装完东西后 |
+| Q2 | 现在启用了哪些分组？哪些被关闭/跳过/出错？提示符用的是哪个引擎？ | Owner：改配置前、某个功能“没生效”时、切换 starship 时 |
+| Q3 | 生效链接真的就位吗（PowerShell / Bash / WezTerm）？ | Owner：换机、移动仓库、`$PROFILE` 行为异常时 |
+| Q4 | 我的提示符与主题长什么样？怎么换？ | Owner：审美调整、试验新主题、向别人展示时 |
+| Q5 | 我常用的键位、别名、命令在哪里？（能搜到、能复制） | Owner：日常使用中临时查一个键或命令 |
+| Q6 | 最近改了什么？（只看要点，不读全文） | Owner：隔一段时间回来、发版前回顾 |
+| Q7 | 某个东西要改，改哪个文件？ | Owner：动手改配置前 |
+| Q8 | 缓存/产物是否新鲜？启动大概多快？ | Owner：感觉开窗变慢、改完配置怀疑没生效时 |
+
+未入选的问题（明确不做）：模块文件数、Scripts 清单、powershell.config.json 原文、Windows Terminal 通用快捷键、完整 Bash 源码。它们不能推动“状态判断/下一步动作”。
+
+## 2. 现状审计（旧页面每张卡片的处置）
+
+| 旧卡片 | 对应问题 | 处置 | 理由 |
+| ------ | -------- | ---- | ---- |
+| 部署形态 | Q3 | 合并进「生效链接」面板 | 同一事实（live 是否为链接）只应出现一处 |
+| 当前主题 · oh-my-posh | Q4 | 保留并扩为「提示符与主题」 | 增加引擎判定、starship 预览、切换命令 |
+| 工具链 | Q1/Q5 部分 | 删除卡片，数据并入健康清单与速查 | 工具是否可用由 `deps.json` 体检回答；命令由速查回答 |
+| 快捷键速查手册 | Q5 | 拆分：仓库真源键位进「速查」，WezTerm 全表进附录 | Windows Terminal 通用键位不是本仓库真源，删除 |
+| Git Bash 配置 | Q3/Q7 | 删除卡片；链接进「生效链接」，模块职责进文件地图 | 原文堆在页面上不回答任何固定问题 |
+| WezTerm 配置 | Q3/Q7 | 删除卡片；链接进面板，键位进附录，改法进文件地图 | 与上同 |
+| 终端配置清单（尺寸·字体） | 无 | 删除 | 8 个问题都不需要；字体/尺寸以 `Wezterm/config/fonts.lua` 指针回答 |
+| PSReadLine 键位 | Q5 | 合并进「速查」 | 统一搜索/复制 |
+| 别名 | Q5 | 合并进「速查」 | 统一搜索/复制 |
+| Profile 函数 | Q5 | 合并进「速查」 | 统一搜索/复制 |
+| 函数组 | Q5 | 合并进「速查」 | 与分组状态合并展示 |
+| Modules/ | 无 | 删除 | “数据存在所以展示”的典型 |
+| Scripts/ | 无 | 删除 | 同上；空目录也不构成状态 |
+| powershell.config.json | 无 | 删除 | 改动入口进文件地图 |
+| OKLCH 配色板 | Q7 辅助 | 降为附录折叠 | 只有改配色时需要 |
+| 变更日志（全量） | Q6 | 保留最近日期，旧日期折叠 | 只给要点 |
+| — | Q1 | 新增：状态判决 + 需要你处理 | 页面第一屏的核心 |
+| — | Q8 | 新增：缓存新鲜度 + 启动耗时 | 旧页面完全没有 |
+| — | Q7 | 新增：文件地图 | 旧页面只能靠读源码猜 |
+| — | 全部 | 新增：数据出处表 + 对比度报告 | 让状态可核验 |
+
+## 3. 信息架构
+
+```text
+01 状态区 #status
+   判决（健康/待处理/未检测）+ 退出码含义 + 四项计数（健康/必装/可选/检测总数；漂移用「含在必装」胶囊）
+   需要你处理（只列有动作的事项，每条一条可复制命令；没有则写“无需处理”）
+   健康明细（必装项、可选未装；健康的必装项折叠）
+
+02 当前配置 #config
+   提示符与主题（引擎、当前主题、真实渲染、主题切换预览、切换命令）
+   启用分组（on/off/skipped/ERR 计数 + 全部组列表 + 原因）
+   生效链接（PowerShell / Bash / WezTerm 五处链接的实况与期望）
+   缓存与启动（profile.generated.ps1 新鲜度、Git Bash 启动 p50/p95）
+
+03 速查 #quick
+   一个搜索框 + 类型过滤（键位/别名/命令/分组/WezTerm/帮助）
+   键盘可达：/ 聚焦、Esc 清空、↑↓ 在结果间移动
+   每条可复制；来源标注组 id 或文件:行
+
+04 变更摘要 #changes
+   最近日期的 CHANGELOG 要点；旧日期折叠；最近提交
+
+05 出处 / 附录 #appendix
+   文件地图（改什么 → 改哪里）
+   数据出处表（每个数字/状态的来源）
+   调色板与对比度报告
+   WezTerm 键位全表
+   重新生成与 -Check 命令
+```
+
+首屏（1440×900）必须同时出现：判决、需要你处理、四项计数。390px 宽时判决最先出现。
+
+## 4. 数据出处表
+
+| 页面数据 | 来源（file:line / 命令） |
+| -------- | ------------------------ |
+| 健康状态、缺失/漂移/可选、退出码 | `pwsh -NoProfile -File tools/Invoke-EnvCheck.ps1 -Json`（`environment` / `items` / `plan` / `exitCode`） |
+| 依赖总数、必装/可选划分、安装命令 | `tools/env/deps.json` 的 `dependencies[]`（`required` / `wingetId` / `repair`） |
+| 分组 on/off/skipped | `tools/profile/groups.json` + `tools/profile/help.json` 经 `Get-ProfileManifest` 合并；`profile.local.json` 经 `Get-ProfileLocalSelection`；`Get-ProfilePlan` 输出 `Status` |
+| 提示符引擎与主题 | `groups.json` 的 `brand.prompt` / `brand.prompt.starship` 的 `Status` 与 `items[]` |
+| 提示符真实渲染 | `oh-my-posh print primary --config <theme> --shell pwsh`；starship 用 `starship prompt --config Shared/starship.toml`，ANSI 转 HTML |
+| 主题清单 | `PowerShell/themes/*.omp.json` + `PowerShell/erge-cyberpunk.omp.json` |
+| 生效链接 | `Get-Item -Force` 读 5 个路径的 `LinkType` / `Target`，与仓库路径比较 |
+| 缓存新鲜度 | `%LOCALAPPDATA%\TerminalConfig\cache\profile.generated.ps1` 头部指纹 + `tools/profile/Test-ProfileArtifactFresh.ps1` |
+| 启动耗时 | `pwsh -NoProfile -File tools/Measure-Startup.ps1 -Rounds 5`（Git Bash 登录 shell） |
+| 最近变更 | `CHANGELOG.md` 的 `## YYYY-MM-DD` / `### 分类` / `- 条目`；`git log -1 --format=%s` |
+| 键位/别名/函数/命令 | `groups.json` 的 `items[]`（`psreadline` / `alias` / `function`）与 `help[]`；Bash 别名解析 `Bash/lib/40-aliases.sh`、`Bash/lib/45-tools.sh` |
+| WezTerm 键位 | `Wezterm/config/bindings.lua`，解析 `key` / `mods` / `action` 与行号 |
+| 配色 | `PowerShell/Modules/TerminalConfig.Palette/TerminalConfig.Palette.psm1` 的 `$script:PaletteDefinition` |
+| 生成时间 / HEAD | 生成时 `Get-Date`；`git rev-parse --short HEAD` / `git status --porcelain` |
+
+不可得的数据一律写“未检测”，不写成事实。
+
+## 5. 颜色与对比度口径
+
+- 语义色全部取自调色板模块：brand / accent / info / link / ok / warn / danger / highlight / text / muted。
+- 背景、面板、边框、正文暗色由 `text` 与黑色按比例混合推导；`--dim` 由 `text` 与背景混合，保证小字 ≥ 4.5:1。
+- `muted` 原值只用于大字/装饰（≥3:1），不用于小号正文。
+- 生成器 `-Contrast` 输出所有实际使用的组合与比值；任一项不达标即失败。
+
+## 6. 验收映射
+
+| 验收项 | 证据 |
+| ------ | ---- |
+| 8 个问题一眼可答 | 3 档宽度截图 + 页面锚点/文案位置 |
+| 数据一致性 | `tools/env/tests/Preview.Tests.ps1`；`New-ConfigPreview.ps1 -Check`；CI 步骤 |
+| 对比度 | `pwsh -File tools/New-ConfigPreview.ps1 -Contrast` 全量输出 |
+| 视觉/响应式 | Playwright 390/820/1440 截图；无横向滚动断言 |
+| 独立答题 | 无上下文评审 bot 仅看页面回答 8 题，记录正确率与耗时 |
+| 性能 | 页面 ≤250KB、零外部请求、交互 <100ms |
+| 门禁 | Pester / PSScriptAnalyzer / Test-GroupManifest / New-ProfileArtifact -Check |

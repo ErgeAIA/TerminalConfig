@@ -16,6 +16,24 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-025: 配置总览页从文件清单重构为情境仪表盘
+
+- **日期**：2026-12-12
+- **背景**：旧 `config-preview.html` 把仓库文件清单铺成网页，无法回答 Owner 在不打开终端时最关心的状态问题。任务单要求按第一性原理先定 8 个固定问题，再按问题重建信息架构；不允许“数据存在所以展示”。
+- **决策**：
+  - 固定问题（按频率）：Q1 健康/待处理与退出码；Q2 分组 on/off/skip/ERR 与提示符引擎；Q3 五处 live 链接；Q4 提示符/主题与切换；Q5 键位/别名/命令可搜可复制；Q6 最近变更要点；Q7 改什么改哪个文件；Q8 启动缓存新鲜度与启动耗时。
+  - 信息架构固定为 5 段：`#status`（判决 + 需要你处理 + 健康明细）→ `#config`（提示符/分组/链接/缓存）→ `#quick`（一次搜索）→ `#changes` → `#appendix`（文件地图、数据出处、调色板/对比度、重新生成）。首屏必须同时出现判决、动作与四项计数。
+  - 生成器拆为三层：`tools/New-ConfigPreview.ps1` 只做入口与参数；`tools/preview/TerminalPreview.psm1` 负责取数与渲染；`tools/preview/preview.template.html` 负责结构与 CSS/JS。旧生成器的 OMP ANSI 转换、调色板读取等能力迁入模块，不丢功能。
+  - 所有页面数据在生成期计算：EnvCheck `-Json`、`deps.json`、`groups.json` + `help.json` + `profile.local.json` 经 `Get-ProfilePlan`、5 个 live 链接 `Get-Item`、`profile.generated.ps1` 指纹、`Measure-Startup.ps1`、`CHANGELOG.md`、`git`。拿不到就写“未检测”，不写成事实。
+  - 颜色 100% 取自调色板模块；背景/面板/边框/`dim` 由 `text` 与黑色/背景混合推导；`muted` 原值只用于大字/装饰。`-Contrast` 计算并输出 21 组实际使用的组合，全部 ≥ AA（小字 4.5:1，大字/装饰 3:1）。
+  - 删除不回答固定问题的旧卡片：工具链、Git Bash 原文/模块表、WezTerm 部署卡、终端尺寸字体对比、Modules/Scripts、`powershell.config.json`、Windows Terminal 通用键位；WezTerm 键位与配色降为附录/速查。
+  - `-Check` 采用“稳定投影”语义：只比对 `deps.json` + `groups.json` + `help.json` + 调色板 + 主题清单的规范化 JSON 哈希，不比对机器实况与 gitignore 的 `profile.local.json`，因此干净 CI runner 也能通过；环境变化靠页面生成时间提示重新生成，而不是让 CI 假失败。
+  - 新增 `Preview.Tests.ps1`（数据一致、结构/离线/大小、`-Check` 正反例、对比度、速查覆盖）；CI 增加 `-Check` 与 `-Contrast` 步骤。
+- **取舍依据**：状态判断优先于文件清单；同一事实只出现一处；搜索结果用固定高度滚动区承载，避免把页面拉成 15k px 的文档站；`-Check` 只守仓库真源，避免跨机器环境差异导致门禁失真；页面主题预览保留终端主题自身的 ANSI 色（这是被预览对象的真实颜色），页面 chrome 仍严格用调色板。
+- **验证**：Pester **149/149**、PSScriptAnalyzer clean；`-Contrast` 21/21 达标（最低 3.56:1，为 muted 大字项）；页面 **200 KB**、零外部请求；Playwright 390/820/1440 三档无横向滚动、无控制台错误、无字体方块，筛选交互 64–92 ms（含 Playwright 等待）；无上下文评审 bot 只读页面回答 8 题 **8/8 可答**（约 300 秒），指出的计数重叠、主题文件歧义、启动口径与 `--mono` 缺失均已修复并复核通过。
+- **已知代价**：页面是生成时快照，环境变化后需重跑生成器；全量生成约 13 秒（体检 + 11 套主题渲染 + 5 轮启动测量），可用 `-SkipStartup -SkipPrompt` 快速重生成；`-Check` 不覆盖机器实况漂移。
+- **未验证**：Owner 对 10 秒判断体感与视觉取舍的最终验收；GitHub Actions 新步骤的实际运行结果。
+
 ## DEC-024: 可选现代 CLI 工具链（eza / ripgrep / fd / delta）与监控升级（bottom / nvitop）
 
 - **日期**：2026-12-12

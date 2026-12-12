@@ -74,12 +74,13 @@ TerminalConfig/
 │   ├── Compare-EnvSnapshot.ps1            # 两份快照的逐条比对
 │   ├── profile/                           # 分组真源：groups.json + help.json + 校验器 + 产物生成器
 │   ├── env/                               # 声明式依赖清单、检测/执行模块与单测
-│   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页
+│   ├── preview/                           # 总览页数据/渲染模块与 HTML 模板
+│   └── New-ConfigPreview.ps1              # 生成 config-preview.html 情境仪表盘（-Check / -Contrast）
 ├── tests/snapshots/                 # 等价性快照基线
 ├── .github/workflows/ci.yml         # CI：环境模块单测 + 干净运行只读冒烟
 ├── docs/                            # 文档
 │   ├── .ai/                               # 进度 / 决策 / 调试 / 契约变更 / 经验库
-│   ├── design/                            # 分组化设计文档
+│   ├── design/                            # 设计文档（分组化 + 总览页仪表盘）
 │   ├── getting-started.md                 # 新用户完整路径
 │   └── handoff/                           # 会话交接
 ├── .vscode/settings.json            # 集成终端字体（Nerd Font）

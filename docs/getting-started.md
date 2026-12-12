@@ -274,6 +274,23 @@ erge profile list    # 分组开关状态表
 
 ---
 
+### 3.6 配置总览页：不打开终端也能判断状态
+
+仓库根目录的 `config-preview.html` 是**情境仪表盘**，不是说明书：首屏回答“现在健康吗、哪里要处理”，下面依次是当前配置（提示符/分组/链接/缓存）、可搜索速查、最近变更和数据出处。
+
+```powershell
+# 重新生成（会跑只读体检、渲染提示符、测 5 轮 Git Bash 启动）
+pwsh -NoProfile -File tools\New-ConfigPreview.ps1
+
+# 只校验已提交页面是否与清单真源一致（CI 用；不跑体检）
+pwsh -NoProfile -File tools\New-ConfigPreview.ps1 -Check
+
+# 只看颜色对比度报告（WCAG AA）
+pwsh -NoProfile -File tools\New-ConfigPreview.ps1 -Contrast
+```
+
+页面是生成时快照：改了配置或装了工具后重新生成。数据拿不到时页面写“未检测”，不会猜。设计依据见 `docs/design/config-preview-dashboard.md`。
+
 ## 第 4 步：日常怎么用、怎么改
 
 ### 4.1 开关功能分组
@@ -367,7 +384,8 @@ erge profile diff                 # 只看当前生效了哪些组
 2. 用 `Bootstrap.ps1` 或 `Invoke-EnvSetup.ps1` 完成安装，用 `Deploy.ps1` 建立链接；
 3. 在新窗口确认提示符、`z` + TAB、`Ctrl+t` / `Ctrl+r`（PowerShell）、`erge` 四类功能；
 4. 用 `erge profile list|disable|enable|doctor|diff` 开关功能，知道该改仓库哪个文件；
-5. 知道缓存放在哪、怎么让某一份缓存失效重建，以及 OneDrive / 管理员 / 集成终端字体的处理方式。
+5. 知道缓存放在哪、怎么让某一份缓存失效重建，以及 OneDrive / 管理员 / 集成终端字体的处理方式；
+6. 能打开 `config-preview.html` 在 10 秒内判断健康、待处理、当前配置与下一步命令。
 
 ---
 
@@ -418,5 +436,8 @@ erge profile diff                 # 只看当前生效了哪些组
 | `Ctrl+t` / `Ctrl+r` 仅 PowerShell | `tools/profile/groups.json:87-129`（两组 `shells: ["pwsh"]`） |
 | 提示符主题真源 | `tools/profile/groups.json` 的 `brand.prompt` / `brand.prompt.starship`；starship 配置 `Shared/starship.toml`；Bash 侧 `Bash/lib/60-prompt.sh` |
 | 11 套主题 | `PowerShell/themes/` |
+| 配置总览页用途与命令 | `config-preview.html`、`tools/New-ConfigPreview.ps1`、`docs/design/config-preview-dashboard.md` |
+| 页面数据出处 | 页面「出处与附录 → 数据出处」；生成器 `tools/preview/TerminalPreview.psm1` |
+| 页面 `-Check` 的比对范围 | 稳定投影 = `deps.json` + `groups.json` + `help.json` + 调色板 + 主题清单；不含机器实况 |
 | 集成终端字体 | `.vscode/settings.json:1-5` |
 | 安装日志位置 | `tools/Invoke-EnvSetup.ps1:176`、`tools/env/TerminalEnv.Apply.psm1`（`setup-<ts>.jsonl`） |

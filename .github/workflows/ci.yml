@@ -105,6 +105,18 @@ jobs:
           }
           exit 0
 
+      - name: 配置总览页数据一致性与对比度
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check
+          if ($LASTEXITCODE -ne 0) {
+              throw "配置总览页与清单真源不一致：重跑 pwsh -NoProfile -File tools/New-ConfigPreview.ps1 后提交 config-preview.html"
+          }
+
+          & pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Contrast
+          if ($LASTEXITCODE -ne 0) { throw "配置总览页对比度未全部达到 WCAG AA" }
+          exit 0
+
       - name: 脚本语法解析（仓库自维护脚本）
         shell: pwsh
         run: |

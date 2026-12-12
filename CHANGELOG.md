@@ -5,17 +5,20 @@
 ## 2026-12-12
 
 ### 新增
+- 配置总览页重构为「情境仪表盘」：首屏回答健康/待处理，以下为当前配置、可搜索速查、变更摘要与数据出处；新增需要你处理的可复制命令、五处生效链接实况、启动缓存新鲜度、对比度报告
 - 新用户上手指南 `docs/getting-started.md`：只读体检 → 安装部署 → 新窗口验收 → 日常排错，命令、退出码与状态词均标注出处
 - README 首屏重构并按 shuxu 优化：3 步快速开始、核心功能速览、目录树与链接修正
 - 可选提示符引擎 `brand.prompt.starship`：无字体依赖的 ASCII 提示符，与 oh-my-posh 互斥，`erge profile enable` 一键切换，两端缓存自动刷新
 - 可选工具链（不装不影响默认配置）：eza 的 `ll/la/lt`、ripgrep、fd（fzf 默认文件来源）、delta（diff 着色参考）；`sysmon` / `vram-watch` 检测到 bottom / nvitop 时优先使用，否则回退并提示安装
 
 ### 变更
+- `tools/New-ConfigPreview.ps1` 拆为入口 + `tools/preview/`（数据/渲染模块 + HTML 模板）；新增 `-Check`（页面内嵌清单与仓库真源比对）与 `-Contrast`（WCAG AA 报告），CI 增加对应步骤
 - 启动提速（同机多轮）：Git Bash 登录 p50 1515 → 711 ms；PowerShell 加载 p50 1011 → 755 ms
 - PowerShell 改为预生成启动产物（输入变化时自动重建），Bash 分组开关与配色改为生成物
 - `erge` 支持关键词过滤与 `erge list`；`erge profile` 支持按行号/区间/组 id 开关，互斥组自动切换并回退默认
 
 ### 移除
+- 配置总览页删除不能回答固定问题的卡片：模块/脚本清单、`powershell.config.json`、终端尺寸字体对比、Windows Terminal 通用快捷键；相关内容降为文件地图或附录
 - 清理 6 个零引用第三方模块（Terminal-Icons、PowerToys.Configure、NerdFonts、Fonts、Admin、DynamicParams），仓库约减 1.3 MB
 
 ### 修复

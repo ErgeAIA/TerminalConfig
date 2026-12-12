@@ -36,7 +36,8 @@ $result = Invoke-Pester -Path @(
     (Join-Path $PSScriptRoot 'ProfileArtifact.Tests.ps1'),
     (Join-Path $PSScriptRoot 'PromptRuntime.Tests.ps1'),
     (Join-Path $PSScriptRoot 'Tools.Tests.ps1'),
-    (Join-Path $PSScriptRoot 'ToolsRuntime.Tests.ps1')
+    (Join-Path $PSScriptRoot 'ToolsRuntime.Tests.ps1'),
+    (Join-Path $PSScriptRoot 'Preview.Tests.ps1')
 ) -Output Detailed -PassThru
 $failed = $result.FailedCount
 
@@ -56,7 +57,9 @@ if ($Lint) {
         (Join-Path $envDir 'TerminalEnv.Apply.psm1'),
         (Join-Path $toolsDir 'Invoke-EnvCheck.ps1'),
         (Join-Path $toolsDir 'Invoke-EnvSetup.ps1'),
-        (Join-Path $toolsDir 'Bootstrap.ps1')
+        (Join-Path $toolsDir 'Bootstrap.ps1'),
+        (Join-Path $toolsDir 'New-ConfigPreview.ps1'),
+        (Join-Path $toolsDir 'preview\TerminalPreview.psm1')
     )
     $issues = @($targets | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Warning, Error })
     if ($issues.Count -gt 0) {
