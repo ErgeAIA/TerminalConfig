@@ -131,6 +131,13 @@ components:
     textColor: "{colors.night-text}"
     rounded: "{rounded.lg}"
     padding: "12px 14px"
+  github-badge:
+    backgroundColor: "{colors.night-card}"
+    textColor: "{colors.night-text-muted}"
+    borderColor: "{colors.night-border}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+    height: "32px"
 ---
 
 # Design System: TerminalConfig
@@ -268,6 +275,8 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 **Search + filter chips** sit at the head of the quick-reference chamber: search field on surface fill with 12px radius and a focus ring; filter chips are 9px-radius pills on surface-2 with hairline borders.
 
 **Tool blocks** are native `<details>` rows, collapsed by default: the summary carries the tool name as an `h3`, a 必装/可选 pill, and a state pill; the body carries a one-line summary, a 用途 list, 命令 rows, and one 安装 command. Every command reuses the same copy button and failure message as the rest of the page. State comes from the health detail — the block never re-detects.
+
+**GitHub badge** is the hero's only outbound link: a full-pill card-surface anchor with a 1px border, a 16px inline SVG GitHub mark and a 12.5px muted `GitHub` label, 32px tall (40px below 720px). It sits at the top of the right-hand stamp column, right-aligned with the stamp and above 生成/HEAD/数据/页面主题/对比度, so it stays out of the verdict's way; below 720px it follows the information flow under the theme switch, left-aligned. Hover moves the border to `--brand` and the text to `--brand-text`; focus reuses the global focus ring. No underline by default, no shields, no external images.
 
 **Keys** (`kbd`) are raised 6px chips with a 2px bottom border to read as physical keys; inline `code` uses the code well with a 6px radius.
 

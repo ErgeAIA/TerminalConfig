@@ -21,6 +21,14 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 配置总览页 hero 增加 GitHub 仓库徽章（DEC-034）
+  - 桌面位置：hero 右栏顶部、与 stamp 右对齐（rightDelta=0），在「生成 / HEAD / 数据 / 页面主题 / 对比度」之上；≤720px 改为左对齐，跟随信息流落在主题切换按钮下方、stamp 之上，390px 首屏可见
+  - 形态：`.hero-side` 列容器 + `<a class="gh-badge">`，16px 内联 SVG + 「GitHub」；高 32px（≤720px 40px）；`--border` / `--card` / `--text-muted`，hover 边框 `--brand`、文字 `--brand-text`，默认与 hover 无下划线，focus 复用全局焦点环
+  - 链接：`https://github.com/ErgeAIA/TerminalConfig`，`target="_blank"` + `rel="noopener noreferrer"` + `aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig"`；仅出站导航，无 shields.io / 图片 / 脚本，离线守卫未放宽
+  - 测试与文档：Pester 新增徽章用例（href / 安全属性 / SVG / 无 img / 无外链 script / 两档高度）；DESIGN.md 组件表与 Components 段补 `github-badge`
+  - 门禁：Pester **189/189**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致（260.6 KB，stable `0d275163643b`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；Playwright 1440/1162/1024/820/721/720/390 七档 `scrollWidth == clientWidth`、无控制台错误、徽章不与左栏重叠，721–1000px 折叠后仍右对齐、≤720px 左对齐且高 40px
+  - 截图：`docs/assets/preview/gh-badge-{night,dawn}-1440.jpg`、`gh-badge-night-390.jpg`、`gh-badge-hover-night-1440.jpg`、`gh-badge-focus-night-1440.jpg`
+  - 未验证：Owner 对徽章位置与观感的验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 工具章节常用命令扩充到 3–5 条（DEC-033）
   - `tools/env/deps.json` 现有 21 项的 `usage[]` 由每项 2 条扩到 3–5 条，合计 **82 条**；保留原有好命令（`Invoke-EnvCheck` / `Deploy` / `Invoke-EnvSetup -Only wt-settings` 等），去掉 `nvitop --help` 等低价值项，补 `z -`、`bat -n`、`rg -l`、`fd -e`、`nvitop -1`、`jq` 字段提取等高频命令；未新增工具、未改必装/可选与检测逻辑
   - 平台差异写进 `desc`：`bash` 在 PowerShell 可能指向 WSL、`cygpath` 仅 Git Bash、PSFzf 仅 PowerShell、TUI 需交互式终端；`jq` 路径统一用 `/`；调研中 `jq` 的 `.[]` 示例对 `deps.json` 对象结构不成立，改为 `.dependencies[] | select(.required == true) | .id`

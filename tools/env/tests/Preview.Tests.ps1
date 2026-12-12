@@ -415,6 +415,19 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.eyebrow a\{color:inherit;text-decoration:none;letter-spacing:normal\}'
     }
 
+    It 'GitHub 徽章：安全外链、内联 SVG、无外链图片或脚本' {
+        $script:Html | Should -Match '<a class="gh-badge" href="https://github\.com/ErgeAIA/TerminalConfig" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig">'
+        $script:Html | Should -Match '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor">'
+        $script:Html | Should -Match '<span>GitHub</span>'
+        $script:Html | Should -Not -Match '(?i)<img\b'
+        $script:Html | Should -Not -Match '(?i)<script[^>]+src='
+        $script:Html | Should -Not -Match '(?i)shields\.io'
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.gh-badge\{[^}]*min-height:32px'
+        $template | Should -Match '\.gh-badge\{min-height:40px;padding:0 14px\}'
+    }
+
     It '页面大小不超过 300 KB' {
         (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (300KB)
     }

@@ -52,6 +52,10 @@ li{margin:.2em 0}
 .theme-btn{appearance:none;border:0;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer;min-height:32px}
 .theme-btn:hover{color:var(--text)}
 .theme-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-foreground)}
+.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;min-width:250px}
+.gh-badge{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-muted);font-size:12.5px;font-weight:700;text-decoration:none;transition:border-color .15s,color .15s}
+.gh-badge:hover{color:var(--brand-text);border-color:var(--brand);text-decoration:none}
+.gh-badge svg{display:block;flex:0 0 auto}
 .stamp{display:grid;gap:4px;min-width:250px;border-left:1px solid var(--line);padding-left:18px;color:var(--dim);font-size:12.5px}
 .stamp div{display:flex;gap:8px;justify-content:space-between}
 .stamp dt{color:var(--dim)}
@@ -285,11 +289,13 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .groups-panel,.links-panel{grid-column:span 12}
   .runtime-grid{grid-template-columns:1fr 1fr}
   .changes-grid{grid-template-columns:1fr}
+  .hero-side{width:100%;min-width:0}
   .stamp{min-width:0;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px;width:100%}
 }
 @media (max-width:720px){
   body{font-size:14px}
   .hero{padding:24px 16px 14px}
+  .hero-side{align-items:flex-start}
   main{padding:8px 16px 40px}
   .section{padding-top:26px}
   .section-head{grid-template-columns:1fr;gap:2px}
@@ -300,6 +306,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .runtime-grid{grid-template-columns:1fr}
   .qrow{grid-template-columns:54px minmax(0,1fr) auto;gap:6px 8px}
   .qmeta{display:none}
+  .gh-badge{min-height:40px;padding:0 14px}
   .cmd-row{grid-template-columns:minmax(0,1fr) auto}
   .cmd-row span{grid-column:1/-1}
   .contrast-head,.contrast-row{grid-template-columns:minmax(0,1.2fr) 56px 58px 52px}
@@ -337,13 +344,16 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     </div>
     <span id="theme-live" class="sr-only" aria-live="polite"></span>
   </div>
-  <dl class="stamp">
-    <div><dt>生成</dt><dd>{{GENERATED_AT}}</dd></div>
-    <div><dt>HEAD</dt><dd><code>{{HEAD}}</code> · {{DIRTY}}</dd></div>
-    <div><dt>数据</dt><dd>{{DATA_STATUS}}<br><span>{{ENV_TIME}}</span></dd></div>
-    <div><dt>页面主题</dt><dd>夜灯 / 晨光 · 默认夜灯</dd></div>
-    <div><dt>对比度</dt><dd>{{CONTRAST_SUMMARY}}</dd></div>
-  </dl>
+  <div class="hero-side">
+    <a class="gh-badge" href="https://github.com/ErgeAIA/TerminalConfig" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
+    <dl class="stamp">
+      <div><dt>生成</dt><dd>{{GENERATED_AT}}</dd></div>
+      <div><dt>HEAD</dt><dd><code>{{HEAD}}</code> · {{DIRTY}}</dd></div>
+      <div><dt>数据</dt><dd>{{DATA_STATUS}}<br><span>{{ENV_TIME}}</span></dd></div>
+      <div><dt>页面主题</dt><dd>夜灯 / 晨光 · 默认夜灯</dd></div>
+      <div><dt>对比度</dt><dd>{{CONTRAST_SUMMARY}}</dd></div>
+    </dl>
+  </div>
 </header>
 
 <nav class="jump" aria-label="页面导航">

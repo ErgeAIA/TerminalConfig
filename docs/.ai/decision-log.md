@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-034: 配置总览页 hero 增加 GitHub 仓库徽章
+
+- **日期**：2026-12-12
+- **背景**：仓库 `https://github.com/ErgeAIA/TerminalConfig` 后续开源，Owner 要求在生成的配置总览页加一个 GitHub 徽章，放到合适位置，且不引入任何外部资源。
+- **决策**：
+  - 位置：桌面（>720px）放在 hero 右栏顶部，与 stamp 右边缘对齐（实测 rightDelta=0），位于「生成 / HEAD / 数据 / 页面主题 / 对比度」之上；徽章底边到 stamp 顶边 22.5px，不进入左栏标题与 verdict 的视线。hero 在 ≤1000px 折叠为单列后仍保持右对齐；≤720px 起改为左对齐，跟随信息流落在主题切换按钮下方、stamp 之上（390px 实测徽章 y=241、高 40px、首屏可见）。
+  - 形态：新增 `.hero-side` 列容器包住徽章与 `.stamp`；徽章为 `<a class="gh-badge">` + 16px 内联 SVG GitHub 标记（`fill="currentColor"`、`aria-hidden`）+ 文字「GitHub」。高度 32px（≤720px 40px），全圆角，`1px solid var(--border)`、`background:var(--card)`、`color:var(--text-muted)`；hover 边框转 `--brand`、文字转 `--brand-text`，默认与 hover 均无下划线；focus 复用全局 `:focus-visible` 焦点环（实测 solid 2px `rgb(217,92,30)`、offset 3px）。
+  - 链接：`https://github.com/ErgeAIA/TerminalConfig`，`target="_blank"`、`rel="noopener noreferrer"`、`aria-label="在 GitHub 打开 ErgeAIA/TerminalConfig"`。
+  - 离线：只用 `<a href>` 出站导航，不引入 shields.io 或任何图片/脚本；现有「剥离 `<a>` 开标签后再扫资源外链」的规则原样沿用，未放宽。
+  - 测试：Pester 新增「GitHub 徽章：安全外链、内联 SVG、无外链图片或脚本」，断言 href / target / rel / aria-label / SVG / 无 `<img>` / 无外链 script / 无 shields.io，并从模板断言 32px 与 40px 两档最小高度。
+  - `DESIGN.md`：frontmatter 组件表新增 `github-badge`，Components 段补徽章说明。
+- **取舍依据**：徽章放右栏顶部而不是左栏标题旁，是为了让 hero 左侧保持「定位 → 判断」的视线，徽章只作为仓库入口；≤720px 改为左对齐，是因为窄屏单列里继续右对齐会让徽章与主题切换按钮分居两端、脱离信息流；721–1000px 虽已折叠为单列，但仍保留右对齐以贴合「桌面右栏」的位置约定。
+- **验证**：`New-ConfigPreview -Check` 一致（260.6 KB，stable `0d275163643b`，≤300 KB）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **189/189**、PSScriptAnalyzer clean；Playwright 1440/1162/1024/820/721/720/390 七档 `scrollWidth == clientWidth`、无控制台错误、徽章与左栏身份区无重叠，1440/1162/1024/820/721 的 stamp 右差为 0、720/390 徽章高 40px；截图 `docs/assets/preview/gh-badge-night-1440.jpg`、`gh-badge-dawn-1440.jpg`、`gh-badge-night-390.jpg`、`gh-badge-hover-night-1440.jpg`、`gh-badge-focus-night-1440.jpg`。
+- **未验证**：Owner 对徽章位置与观感的验收；GitHub Actions 未推送。
+
 ## DEC-033: 工具章节常用命令扩充到 3–5 条，来源留档不进页面
 
 - **日期**：2026-12-12
