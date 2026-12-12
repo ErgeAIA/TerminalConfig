@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-12-11
+updated: 2026-12-12
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,21 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-021: help 组拆到 help.json，erge 支持关键词过滤与分类浏览
+
+- **日期**：2026-12-12
+- **背景**：`erge` 帮助虽已由 manifest 渲染，但 11 个 help 组、75 条条目仍挤在 `groups.json`，改帮助要翻整份加载清单；同时 `Show-ErgeHelp` 声明为 `param()`，而 `Invoke-ErgeFunction` 已按 `@rest` 转发，`erge pnpm` 实测直接报「找不到接受自变量 'pnpm' 的位置参数」——关键词过滤从未实现，且现状是报错而非忽略参数。
+- **决策**：
+  - 新增 `tools/profile/help.json`：整组移出 11 个 help 组，再新增 `help.update`（pnpm/uv/winget/oh-my-posh/git/pwsh EnvCheck 共 7 条），共 12 组；`groups.json` 剩 18 个非 help 组。字段结构保持不变，`profile.local.json` 的启停控制与 `requires` 语义不变。
+  - `TerminalConfig.Groups` 新增 `Get-ProfileManifest`：按顺序合并两份 groups 数组，供加载器、生成器、erge 共用；`Test-GroupManifest` 增加可选 `-HelpPath`，逐文件校验 schema，组 id 跨文件唯一，命令级校验仍走同一套规则。
+  - `help.update` 是跨分类聚合入口，与 `help.pnpm` 有意重复 `pnpm self-update`；校验器对该组豁免「帮助命令重复」，其余组在同一文件内仍严格查重（跨文件不查重）。
+  - `Show-ErgeHelp` 改为接受位置关键词与 `-List`：匹配分组 id/title 与条目 command/desc，不区分大小写，多关键词取 OR；`erge list` 列出已启用分类（id + 标题 + 条目数）；无参输出底部固定提示行。`erge profile ...` 仍由 `Invoke-ErgeFunction` 优先路由，关键词恰好为 profile 时按分组管理走。
+  - PowerShell 启动产物指纹加入 help.json，但 help 组不进入产物正文；`New-ConfigPreview.ps1` 继续只读 groups.json（它只渲染键位/别名/函数/主题，help 组本就不参与）。
+- **取舍依据**：拆文件的收益是「改帮助不动加载清单」与更好的可读性；代价是多一次文件读取与合并，但只在 `erge`/doctor 路径发生，开窗静态产物路径不读 JSON，启动成本不受影响。命令重复检查按文件作用域而非全局，是为了允许聚合入口复用条目，同时保留「同一分类集内切分错误」的防线。`help.update` 不放 requires——它是纯文本索引，缺工具时仍应能显示升级命令。
+- **验证**：`Test-GroupManifest` 0 issue（groups=18 / helpGroups=12 / total=30）；Pester 86/86（新增 9 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写无关/未命中/list/单组输出）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` 一致；`erge pnpm`/`update`/`显存`/`zzz`/`list` 与 `erge profile list` 实测符合预期；关闭三组 help 后 erge 与 erge list 均不显示；`Measure-Startup` p50 587.5ms、profile p50 718.1ms、`Get-Module TerminalConfig.*` 为空。
+- **已知取舍**：`erge pnpm` 会同时命中 help.update 中的 `pnpm self-update`（desc/命令命中规则内），输出 2 个分类；任务单写「help.json 11 组」，实际因新增 help.update 为 12 组。
+- **未验证**：真实交互窗口中的配色、折行与提示行观感，待用户开窗确认。
 
 ## DEC-020: PowerShell 启动改为编译期静态产物（指纹判断 + 旧路径回退）
 

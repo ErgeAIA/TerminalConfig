@@ -6,7 +6,7 @@
 .DESCRIPTION
   真源只有两处：
     PowerShell/Modules/TerminalConfig.Palette/  —— 色值
-    tools/profile/groups.json + profile.local.json —— 分组与用户选择
+    tools/profile/groups.json + tools/profile/help.json + profile.local.json —— 分组与用户选择
 
   生成两件产物：
     Bash/lib/00-colors.sh —— 语义色名与旧变量名（旧名指向语义名，迁移期兼容）
@@ -46,6 +46,7 @@ param(
     [string]$Target = 'All',
     [string]$CacheDir,
     [string]$ManifestPath,
+    [string]$HelpPath,
     [string]$LocalPath
 )
 
@@ -58,6 +59,7 @@ $groupsModule = Join-Path $repoRoot 'PowerShell\Modules\TerminalConfig.Groups\Te
 $profileModule = Join-Path $repoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1'
 # 参数与内部变量同名（PowerShell 大小写不敏感）：给了就用参数，没给才落默认
 $manifestPath = if ($ManifestPath) { $ManifestPath } else { Join-Path $repoRoot 'tools\profile\groups.json' }
+$helpPath = if ($HelpPath) { $HelpPath } else { Join-Path $repoRoot 'tools\profile\help.json' }
 $localPath = if ($LocalPath) { $LocalPath } else { Join-Path $repoRoot 'profile.local.json' }
 
 Import-Module $paletteModule -Force
@@ -196,6 +198,7 @@ function New-PwshArtifact {
         [Parameter(Mandatory)][string]$RepoRoot,
         [Parameter(Mandatory)][string]$CacheDir,
         [Parameter(Mandatory)][string]$ManifestPath,
+        [Parameter(Mandatory)][string]$HelpPath,
         [Parameter(Mandatory)][string]$LocalPath
     )
 
@@ -210,6 +213,7 @@ function New-PwshArtifact {
 
     $inputPaths = [System.Collections.Generic.List[string]]::new()
     $inputPaths.Add($ManifestPath)
+    $inputPaths.Add($HelpPath)
     $inputPaths.Add($LocalPath)
     $inputPaths.Add((Join-Path $RepoRoot 'PowerShell\Microsoft.PowerShell_profile.ps1'))
     $inputPaths.Add($PSCommandPath)
@@ -540,7 +544,7 @@ __HARDWARE__
 }
 
 
-$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$manifest = Get-ProfileManifest -ManifestPath $manifestPath -HelpPath $helpPath
 $selection = Get-ProfileLocalSelection -Path $localPath
 
 $stale = @()
@@ -579,7 +583,7 @@ if ($Target -in @('All', 'PowerShell')) {
         $CacheDir = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'TerminalConfig\cache' } else { Join-Path $HOME '.cache/terminalconfig' }
     }
     $result = New-PwshArtifact -Manifest $manifest -Selection $selection -RepoRoot $repoRoot `
-        -CacheDir $CacheDir -ManifestPath $manifestPath -LocalPath $localPath
+        -CacheDir $CacheDir -ManifestPath $manifestPath -HelpPath $helpPath -LocalPath $localPath
     if ($result.Written) { Write-Output ("WROTE {0}" -f $result.Path) }
     else { Write-Output ("OK {0}" -f $result.Path) }
 }

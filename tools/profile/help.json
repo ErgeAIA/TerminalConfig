@@ -1,0 +1,684 @@
+{
+  "schemaVersion": 1,
+  "description": "erge 命令速查分组（真源）。由 tools/profile/groups.json 拆分而来；加载器与校验器会与 groups.json 合并。",
+  "groups": [
+    {
+      "id": "help.uv",
+      "title": "UV 包管理",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "uv python install 3.13",
+          "desc": "安装 Python 3.13",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "uv python pin 3.13",
+          "desc": "固定项目 Python 版本",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "uv init",
+          "desc": "初始化新项目",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "uv venv",
+          "desc": "创建虚拟环境",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "uv run main.py",
+          "desc": "执行脚本（自动激活环境）",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "uv add matplotlib",
+          "desc": "安装依赖库",
+          "color": "highlight"
+        }
+      ]
+    },
+    {
+      "id": "help.uv-tools",
+      "title": "UV 工具管理",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "uv tool install ruff",
+          "desc": "安装全局工具",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "uv tool upgrade ruff",
+          "desc": "升级工具",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "uv tool list",
+          "desc": "列出已安装工具",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "uv tool uninstall ruff",
+          "desc": "卸载工具",
+          "color": "ok"
+        }
+      ]
+    },
+    {
+      "id": "help.openclaw",
+      "title": "OpenClaw 助手",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "openclaw status",
+          "desc": "查看服务状态",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "openclaw tui",
+          "desc": "打开终端聊天界面",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "openclaw gateway restart",
+          "desc": "重启网关服务",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "openclaw doctor",
+          "desc": "一键诊断问题",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "openclaw logs",
+          "desc": "查看运行日志",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "/new",
+          "desc": "TUI内：开启新对话",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "/compact",
+          "desc": "TUI内：压缩上下文（省Token）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "/status",
+          "desc": "TUI内：查看用量统计",
+          "color": "accent"
+        }
+      ]
+    },
+    {
+      "id": "help.wsl",
+      "title": "WSL2 子系统",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "wsl --list --verbose",
+          "desc": "查看发行版及状态",
+          "color": "info"
+        },
+        {
+          "type": "help",
+          "command": "wsl -d Ubuntu-24.04",
+          "desc": "启动指定发行版",
+          "color": "info"
+        },
+        {
+          "type": "help",
+          "command": "wsl --shutdown",
+          "desc": "关闭所有 WSL 实例",
+          "color": "info"
+        },
+        {
+          "type": "help",
+          "command": "cd ~ && ls -la",
+          "desc": "回家目录 / 显示隐藏文件",
+          "color": "info"
+        },
+        {
+          "type": "help",
+          "command": "sudo apt update && sudo apt full-upgrade -y",
+          "desc": "更新系统软件",
+          "color": "info"
+        },
+        {
+          "type": "help",
+          "command": "sudo systemctl stop openclaw",
+          "desc": "关闭 openclaw 服务",
+          "color": "info"
+        }
+      ]
+    },
+    {
+      "id": "help.ollama",
+      "title": "Ollama 本地模型",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "ollama -v",
+          "desc": "查看 Ollama 版本",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "ollama list",
+          "desc": "列出已下载模型",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "ollama pull 模型",
+          "desc": "下载指定模型",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "ollama run 模型",
+          "desc": "交互式运行模型",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "ollama rm 模型",
+          "desc": "删除模型",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "ollama ps",
+          "desc": "查看运行中的模型",
+          "color": "highlight"
+        }
+      ]
+    },
+    {
+      "id": "help.nav",
+      "title": "基础导航",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "cd 路径",
+          "desc": "切换目录",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "cd ..",
+          "desc": "返回上级目录",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "cd ~",
+          "desc": "返回用户主目录",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "ls",
+          "desc": "列出当前目录文件",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "cls",
+          "desc": "清屏",
+          "color": "accent"
+        }
+      ]
+    },
+    {
+      "id": "help.files",
+      "title": "文件操作",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "code .",
+          "desc": "用 VSCode 打开当前文件夹",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "notepad 文件",
+          "desc": "用记事本打开文件",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "copy 源 目标",
+          "desc": "复制文件",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "move 源 目标",
+          "desc": "移动/重命名文件",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "del 文件",
+          "desc": "删除文件",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "mkdir 目录",
+          "desc": "创建新目录",
+          "color": "highlight"
+        }
+      ]
+    },
+    {
+      "id": "help.enhanced",
+      "title": "高频增强命令",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "ren 旧名 新名",
+          "desc": "重命名文件/文件夹",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "type 文件",
+          "desc": "查看文件内容（Get-Content 别名）",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "tree /F",
+          "desc": "显示目录树结构",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "robocopy 源 目标 /E",
+          "desc": "高级复制（保留属性/子目录）",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "gci -r -file | measure",
+          "desc": "统计当前目录文件总数",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "gci -r -fi *.py | sls 关键词",
+          "desc": "递归搜索 Python 文件中的关键词",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "echo 内容 > 文件.txt",
+          "desc": "写入内容到文件（覆盖）",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "echo 内容 >> 文件.txt",
+          "desc": "追加内容到文件",
+          "color": "ok"
+        }
+      ]
+    },
+    {
+      "id": "help.pnpm",
+      "title": "pnpm / npm 包管理",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "pnpm install",
+          "desc": "安装依赖",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm add <pkg>",
+          "desc": "添加依赖（npm 用 install）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm add -D <pkg>",
+          "desc": "添加开发依赖（npm 用 install -D）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm add -g <pkg>",
+          "desc": "全局安装（npm 用 install -g）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm remove <pkg>",
+          "desc": "卸载依赖（npm 用 uninstall）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm remove -g <pkg>",
+          "desc": "全局卸载（npm 用 uninstall -g）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm up <pkg>",
+          "desc": "更新指定依赖（npm 用 update）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm up -g <pkg>",
+          "desc": "全局更新指定包",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm up",
+          "desc": "更新全部依赖（npm 用 update）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm up -i --latest",
+          "desc": "交互式升级依赖到最新版",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm list -g",
+          "desc": "查看全局包",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm outdated",
+          "desc": "查看过时包",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm rebuild",
+          "desc": "重新构建（pnpm 独有）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm store status",
+          "desc": "查看 store 状态（pnpm 独有）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm store prune",
+          "desc": "清理 store 中无引用的包",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm import",
+          "desc": "从 npm 迁移（pnpm 独有）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm prune",
+          "desc": "清理无用依赖（pnpm 独有）",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm run <script>",
+          "desc": "运行脚本",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm init",
+          "desc": "初始化项目",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm publish",
+          "desc": "发布包",
+          "color": "accent"
+        },
+        {
+          "type": "help",
+          "command": "pnpm self-update",
+          "desc": "升级 pnpm 自身",
+          "color": "accent"
+        }
+      ]
+    },
+    {
+      "id": "help.syscheck",
+      "title": "系统/环境检查",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "nvidia-smi",
+          "desc": "查看显卡状态/显存占用",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "nvcc -V",
+          "desc": "查看 CUDA 版本",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "python --version",
+          "desc": "查看 Python 版本",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "pip list",
+          "desc": "查看已安装的 Python 包",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "tasklist /fi imagename eq python.exe",
+          "desc": "查看 Python 进程",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "ps | sort cpu -d | select -f 10",
+          "desc": "查看 CPU 占用 Top10 进程",
+          "color": "ok"
+        },
+        {
+          "type": "help",
+          "command": "winget list",
+          "desc": "查看已安装应用",
+          "color": "ok"
+        }
+      ]
+    },
+    {
+      "id": "help.monitor",
+      "title": "监控工具",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "Ctrl+C",
+          "desc": "退出任意监控工具",
+          "color": "accent"
+        }
+      ]
+    },
+    {
+      "id": "help.update",
+      "title": "全局更新",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "pnpm self-update",
+          "desc": "升级 pnpm 自身",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "uv self update",
+          "desc": "升级 uv 自身",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "uv tool upgrade --all",
+          "desc": "升级全部 uv 全局工具",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "winget upgrade --all",
+          "desc": "升级全部 winget 应用",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "oh-my-posh upgrade",
+          "desc": "升级 oh-my-posh",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "git -C <仓库路径> pull",
+          "desc": "拉取指定仓库的最新提交",
+          "color": "warn"
+        },
+        {
+          "type": "help",
+          "command": "pwsh -NoProfile -File tools\\Invoke-EnvCheck.ps1",
+          "desc": "体检终端依赖与环境",
+          "color": "warn"
+        }
+      ]
+    }
+  ]
+}

@@ -8,18 +8,70 @@ BeforeAll {
     $script:GroupsModule = Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Groups\TerminalConfig.Groups.psm1'
     $script:PaletteModule = Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Palette\TerminalConfig.Palette.psd1'
     $script:ManifestPath = Join-Path $script:RepoRoot 'tools\profile\groups.json'
+    $script:HelpPath = Join-Path $script:RepoRoot 'tools\profile\help.json'
     $script:DepsPath = Join-Path $script:RepoRoot 'tools\env\deps.json'
 
     Import-Module $script:GroupsModule -Force
     Import-Module $script:PaletteModule -Force
 
-    $script:Manifest = Get-Content -LiteralPath $script:ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:Manifest = Get-ProfileManifest -ManifestPath $script:ManifestPath -HelpPath $script:HelpPath
 }
 
 Describe '分组清单校验' {
-    It '仓库内的 groups.json 通过全部校验' {
-        $issues = Test-GroupManifest -ManifestPath $script:ManifestPath -DepsPath $script:DepsPath
+    It '仓库内的 groups.json 与 help.json 合并后通过全部校验' {
+        $issues = Test-GroupManifest -ManifestPath $script:ManifestPath -DepsPath $script:DepsPath -HelpPath $script:HelpPath
         @($issues).Count | Should -Be 0
+    }
+
+    It '两个文件的组 id 不得重复' {
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("manifest-{0}" -f ([guid]::NewGuid().ToString('N')))
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        try {
+            $group = {
+                param($id, $kind)
+                [pscustomobject]@{
+                    id = $id; title = 'x'; kind = $kind; shells = @('pwsh')
+                    load = 'eager'; default = $true; requires = @(); items = @()
+                    help = @([pscustomobject]@{ type = 'help'; command = "cmd-$id"; desc = 'd' })
+                }
+            }
+            $main = [pscustomobject]@{ schemaVersion = 1; groups = @((& $group 'help.dup' 'help')) }
+            $help = [pscustomobject]@{ schemaVersion = 1; groups = @((& $group 'help.dup' 'help')) }
+            $mainPath = Join-Path $dir 'groups.json'
+            $helpPath = Join-Path $dir 'help.json'
+            [System.IO.File]::WriteAllText($mainPath, ($main | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            [System.IO.File]::WriteAllText($helpPath, ($help | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+            $issues = @(Test-GroupManifest -ManifestPath $mainPath -DepsPath $script:DepsPath -HelpPath $helpPath)
+            @($issues | Where-Object { $_.Category -eq 'naming' -and $_.Message -match 'id 重复' }).Count | Should -BeGreaterThan 0
+        }
+        finally { Remove-Item $dir -Recurse -Force -ErrorAction Ignore }
+    }
+
+    It 'help.json 内普通组的命令重复仍报 conflict，help.update 聚合组豁免' {
+        $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("manifest-{0}" -f ([guid]::NewGuid().ToString('N')))
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        try {
+            $group = {
+                param($id)
+                [pscustomobject]@{
+                    id = $id; title = 'x'; kind = 'help'; shells = @('pwsh')
+                    load = 'eager'; default = $true; requires = @(); items = @()
+                    help = @([pscustomobject]@{ type = 'help'; command = 'same-cmd'; desc = 'd' })
+                }
+            }
+            $main = [pscustomobject]@{ schemaVersion = 1; groups = @((& $group 'help.one')) }
+            $help = [pscustomobject]@{ schemaVersion = 1; groups = @((& $group 'help.two'), (& $group 'help.three')) }
+            $mainPath = Join-Path $dir 'groups.json'
+            $helpPath = Join-Path $dir 'help.json'
+            [System.IO.File]::WriteAllText($mainPath, ($main | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            [System.IO.File]::WriteAllText($helpPath, ($help | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+
+            $issues = @(Test-GroupManifest -ManifestPath $mainPath -DepsPath $script:DepsPath -HelpPath $helpPath)
+            # 跨文件（help.one vs help.two）不报；同文件（help.two vs help.three）报一次
+            @($issues | Where-Object { $_.Category -eq 'conflict' -and $_.Message -match '帮助命令重复' }).Count | Should -Be 1
+        }
+        finally { Remove-Item $dir -Recurse -Force -ErrorAction Ignore }
     }
 
     It 'requires 指向不存在的依赖时报 referential 错误' {
@@ -310,12 +362,89 @@ Describe '关闭分组后 erge 帮助同步收敛' {
     }
 
     It '全部 help 组关闭时给出可行动提示，而不是空白' {
-        $ids = @((Get-Content $script:ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).groups |
+        $ids = @($script:Manifest.groups |
                 Where-Object { "$($_.kind)" -eq 'help' } | ForEach-Object { "$($_.id)" })
         $json = (@{ schemaVersion = 1; disabled = $ids; enabled = @() } | ConvertTo-Json -Depth 4)
         [System.IO.File]::WriteAllText($script:localPath, $json, [System.Text.UTF8Encoding]::new($false))
 
         $out = (Show-ErgeHelp 6>&1 | ForEach-Object { "$_" }) -join "`n"
         $out | Should -Match 'erge profile'
+    }
+}
+
+Describe 'erge 帮助关键词过滤与分类浏览' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
+        $script:HelpGroups = @($script:Manifest.groups | Where-Object { "$($_.kind)" -eq 'help' })
+        $script:LocalPath = Join-Path $script:RepoRoot 'profile.local.json'
+        $script:LocalBackup = if (Test-Path -LiteralPath $script:LocalPath) { Get-Content -LiteralPath $script:LocalPath -Raw } else { $null }
+    }
+
+    AfterAll {
+        if ($null -ne $script:LocalBackup) {
+            [System.IO.File]::WriteAllText($script:LocalPath, $script:LocalBackup, [System.Text.UTF8Encoding]::new($false))
+        }
+        else { Remove-Item -LiteralPath $script:LocalPath -ErrorAction Ignore }
+    }
+
+    BeforeEach {
+        # 过滤测试默认全开；个别用例再覆盖
+        [System.IO.File]::WriteAllText($script:LocalPath, '{"schemaVersion":1,"disabled":[],"enabled":[]}', [System.Text.UTF8Encoding]::new($false))
+    }
+
+    It '关键词命中分组 id 时返回该组全部条目' {
+        $rows = @(Select-ErgeHelpEntries -Groups $script:HelpGroups -Keyword @('pnpm'))
+        # help.update 里也有 pnpm 条目，属正常的条目命中；这里锁定 help.pnpm 的整组命中
+        $pnpm = @($rows | Where-Object { "$($_.Group.id)" -eq 'help.pnpm' })
+        $pnpm.Count | Should -Be 1
+        $pnpm[0].GroupMatched | Should -BeTrue
+        $pnpm[0].Entries.Count | Should -Be @(($script:HelpGroups | Where-Object { "$($_.id)" -eq 'help.pnpm' })[0].help).Count
+    }
+
+    It '关键词只命中条目 desc 时仍能过滤（命令本身不含该词）' {
+        $rows = @(Select-ErgeHelpEntries -Groups $script:HelpGroups -Keyword @('显存'))
+        $rows.Count | Should -BeGreaterThan 0
+        $descs = @($rows | ForEach-Object { $_.Entries } | ForEach-Object { "$($_.desc)" })
+        ($descs -join "`n") | Should -Match '显存'
+        @($rows | ForEach-Object { $_.Entries } | Where-Object { "$($_.command)" -match '显存' }).Count | Should -Be 0
+    }
+
+    It '关键词匹配不区分大小写' {
+        $upper = @(Select-ErgeHelpEntries -Groups $script:HelpGroups -Keyword @('UV'))
+        $lower = @(Select-ErgeHelpEntries -Groups $script:HelpGroups -Keyword @('uv'))
+        $upper.Count | Should -BeGreaterThan 0
+        ($upper | ForEach-Object { $_.Group.id }) -join ',' | Should -Be (($lower | ForEach-Object { $_.Group.id }) -join ',')
+    }
+
+    It '不存在的关键词返回空结果' {
+        @(Select-ErgeHelpEntries -Groups $script:HelpGroups -Keyword @('zzz-no-such')).Count | Should -Be 0
+    }
+
+    It 'erge list 列出已启用分类与条目数' {
+        [System.IO.File]::WriteAllText($script:LocalPath, '{"schemaVersion":1,"disabled":["help.ollama"],"enabled":[]}', [System.Text.UTF8Encoding]::new($false))
+        $pnpmCount = @(($script:HelpGroups | Where-Object { "$($_.id)" -eq 'help.pnpm' })[0].help).Count
+
+        $out = (Show-ErgeHelp -List 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $out | Should -Match 'help\.pnpm'
+        $out | Should -Match ("{0} 条" -f $pnpmCount)
+        $out | Should -Not -Match 'Ollama'
+        $out | Should -Match 'erge <关键词>'
+    }
+
+    It '未命中时给出友好提示与可用分类列表' {
+        $out = (Show-ErgeHelp zzz-no-such 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $out | Should -Match '没有匹配'
+        $out | Should -Match 'help\.uv'
+    }
+
+    It 'erge pnpm 只显示命中组，erge update 可单独命中全局更新组' {
+        $pnpmOut = (Show-ErgeHelp pnpm 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $pnpmOut | Should -Match 'pnpm self-update'
+        $pnpmOut | Should -Not -Match 'UV 包管理'
+
+        $updateOut = (Show-ErgeHelp update 6>&1 | ForEach-Object { "$_" }) -join "`n"
+        $updateOut | Should -Match 'winget upgrade --all'
+        $updateOut | Should -Match '全局更新'
+        $updateOut | Should -Not -Match 'pnpm install'
     }
 }

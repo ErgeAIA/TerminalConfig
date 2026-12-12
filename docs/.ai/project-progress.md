@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-12-11
+updated: 2026-12-12
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -18,9 +18,21 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3–6 未开始
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4–6 未开始
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-12 终端优化 Phase 3：erge 速查升级 + 拆分 help.json（DEC-021）
+  - 修复既有缺陷：`Show-ErgeHelp` 声明为 `param()` 而 `Invoke-ErgeFunction` 已用 `@rest` 转发，`erge pnpm` 实测直接报「找不到接受自变量 'pnpm' 的位置参数」；现改为接受位置关键词与 `-List`
+  - `erge <关键词>`：不区分大小写，匹配分组 id / title 与条目 command / desc；命中分组时展示整组，仅命中条目时只展示命中项；未命中给友好提示 + 可用分类；`erge list` 列出已启用分类（id + 标题 + 条目数）；无参输出底部固定提示行；`erge profile ...` 仍由 `Invoke-ErgeFunction` 优先路由到分组管理
+  - 新文件 `tools/profile/help.json`：从 groups.json 整组移出 11 个 help 组并新增 `help.update`（7 条全局更新命令），共 12 组；groups.json 剩 18 个非 help 组。`profile.local.json` 的 `disabled: [help.ollama, help.openclaw, help.wsl]` 实测继续生效（erge 与 erge list 均不显示这三组）
+  - `TerminalConfig.Groups` 新增 `Get-ProfileManifest` 合并两份真源；`Test-GroupManifest` 增加 `-HelpPath`，逐文件校验 schema、组 id 跨文件唯一、requires 指向 deps、help 条目结构；`help.update` 作为聚合入口豁免命令重复检查（否则与 help.pnpm 的 `pnpm self-update` 冲突）
+  - `TerminalConfig.Profile`：`Get-ErgeManifest` 走合并；新增纯函数 `Select-ErgeHelpEntries`（已导出，供单测）；渲染拆为 `Write-ErgeHelpRows` / `Write-ErgeHelpCategories`，配色仍走调色板
+  - `New-ProfileArtifact`：合并 manifest 生成计划，help.json 进入指纹输入；help 组不进入 PowerShell 静态产物（产物内 `help.pnpm|全局更新` 计数为 0），`-Check` 仍一致
+  - 验收实测：`Test-GroupManifest` 0 issue（18 + 12 = 30 组）；Pester **86/86**（新增 9 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写/未命中/list/单组输出）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` OK；`erge pnpm` 输出 21 条 pnpm 条目、`erge update` 输出全局更新 7 条、`erge 显存` 命中 1 条、`erge zzz` 提示未命中并列出 9 个已启用分类
+  - 启动不回归：`Measure-Startup` 10 轮 p50 **587.5ms**（Phase 1 基线 711ms）；profile 10 轮 p50 **718.1ms**（Phase 2 实测 755ms）；加载后 `Get-Module TerminalConfig.*` 为空、`erge` 仍为 Function stub（懒加载未破坏）；产物指纹 `fresh=True` 且含 help.json
+  - `New-ConfigPreview.ps1` 拆分后重跑退出 0，键位/别名/函数仍正确渲染（产物已还原，未提交时间戳噪声）
+  - 已知取舍：因 `erge <关键词>` 也匹配条目 desc，`erge pnpm` 会额外带出 help.update 里的 `pnpm self-update` 一条（属规则内的条目命中）；任务单写「help.json 11 组」，实际为 11 个移出组 + 新增 help.update = 12 组
+  - 未验证：真实交互窗口的配色与折行观感、用户对新提示行的接受度，待用户确认
 - **最后更新**：2026-12-11 终端优化 Phase 2：PowerShell 编译期静态产物（DEC-020）
   - 新增 `tools/profile/Test-ProfileArtifactFresh.ps1`（开窗热路径只比 mtime/size）与 `New-ProfileArtifact.ps1 -Target PowerShell`：产物写 `%LOCALAPPDATA%\TerminalConfig\cache\profile.generated.ps1`（不入库），硬件标签写同目录 `hardware.txt`
   - 产物按 groups.json + profile.local.json 只生成已启用组：键位 / 别名 / 函数 stub（首次调用才 Import-Module）/ oh-my-posh init（生成期内嵌，会话 ID 运行时生成）/ zoxide init + TAB 补全 / CompletionPredictor + ZoxidePredictor / PSFzf OnIdle / 欢迎屏；oh-my-posh 与 zoxide 的 init 输出改为生成期捕获，开窗不再起这两个子进程

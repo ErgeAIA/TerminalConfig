@@ -23,45 +23,116 @@ function Add-Issue {
         })
 }
 
+function Get-ProfileManifest {
+    <#
+    .SYNOPSIS
+        合并两个分组真源（groups.json + help.json）为一个 manifest 对象。
+    .DESCRIPTION
+        help 组拆到独立文件后，加载器与生成器仍需要一个统一的 groups 数组：
+        enabled/loaded/skipped 判定、requires 语义与排序都不变。
+        任一文件缺失时按「只有另一份」处理；两份都不存在时抛错。
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$ManifestPath,
+        [string]$HelpPath
+    )
+
+    $paths = @($ManifestPath)
+    if ($HelpPath) { $paths += $HelpPath }
+    $existing = @($paths | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    if ($existing.Count -eq 0) { throw "分组清单不存在：$($paths -join ', ')" }
+
+    $groups = New-Object System.Collections.Generic.List[object]
+    foreach ($path in $existing) {
+        $doc = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($group in @($doc.groups)) { $groups.Add($group) }
+    }
+    return [pscustomobject]@{
+        schemaVersion = 1
+        groups        = $groups.ToArray()
+    }
+}
+
 function Test-GroupManifest {
     <#
     .SYNOPSIS
         校验 manifest，返回问题列表（空数组表示通过）。
+    .PARAMETER HelpPath
+        可选的第二份清单（tools/profile/help.json）。给了就与 ManifestPath 合并校验：
+        组 id 跨文件唯一；help[].command 只在同一文件内查重，且 help.update（聚合入口）
+        不参与查重——它有意复用其它分类里的命令。
     #>
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
         [Parameter(Mandatory)][string]$ManifestPath,
-        [Parameter(Mandatory)][string]$DepsPath
+        [Parameter(Mandatory)][string]$DepsPath,
+        [string]$HelpPath
     )
 
     $issues = New-Object System.Collections.Generic.List[object]
 
     if (-not (Test-Path -LiteralPath $ManifestPath)) { throw "manifest 不存在：$ManifestPath" }
     if (-not (Test-Path -LiteralPath $DepsPath)) { throw "依赖清单不存在：$DepsPath" }
+    if ($HelpPath -and -not (Test-Path -LiteralPath $HelpPath)) { throw "help manifest 不存在：$HelpPath" }
 
-    $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $documents = New-Object System.Collections.Generic.List[object]
+    $documents.Add([pscustomobject]@{
+            Name = (Split-Path $ManifestPath -Leaf)
+            Doc  = (Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        })
+    if ($HelpPath) {
+        $documents.Add([pscustomobject]@{
+                Name = (Split-Path $HelpPath -Leaf)
+                Doc  = (Get-Content -LiteralPath $HelpPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+            })
+    }
     $deps = Get-Content -LiteralPath $DepsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $depIds = @($deps.dependencies | ForEach-Object { $_.id })
 
-    # ---- schema ----
-    if (-not $manifest.PSObject.Properties['schemaVersion']) {
-        Add-Issue $issues 'schema' '' '缺少 schemaVersion'
+    # ---- schema（逐个文件） ----
+    $groups = New-Object System.Collections.Generic.List[object]
+    foreach ($document in $documents) {
+        $manifest = $document.Doc
+        if (-not $manifest.PSObject.Properties['schemaVersion']) {
+            Add-Issue $issues 'schema' '' "$($document.Name) 缺少 schemaVersion"
+        }
+        elseif ([int]$manifest.schemaVersion -ne 1) {
+            Add-Issue $issues 'schema' '' "$($document.Name) schemaVersion 应为 1，实际 $($manifest.schemaVersion)"
+        }
+        if (-not $manifest.PSObject.Properties['groups']) {
+            Add-Issue $issues 'schema' '' "$($document.Name) 缺少 groups 数组"
+            continue
+        }
+        foreach ($group in @($manifest.groups)) { $groups.Add($group) }
     }
-    elseif ([int]$manifest.schemaVersion -ne 1) {
-        Add-Issue $issues 'schema' '' "schemaVersion 应为 1，实际 $($manifest.schemaVersion)"
-    }
-    if (-not $manifest.PSObject.Properties['groups']) {
-        Add-Issue $issues 'schema' '' '缺少 groups 数组'
-        return $issues.ToArray()
-    }
-
-    $groups = @($manifest.groups)
     if ($groups.Count -eq 0) { Add-Issue $issues 'schema' '' 'groups 为空' }
+
+    # help[] 命令在同一文件内不得重复（切分错误）；help.update 是跨分类的聚合入口，
+    # 与具体分类重复属有意复用（如 pnpm self-update），跳过该组的查重。
+    foreach ($document in $documents) {
+        if (-not $document.Doc.PSObject.Properties['groups']) { continue }
+        $seenFileHelp = @{}
+        foreach ($group in @($document.Doc.groups)) {
+            if (-not $group.PSObject.Properties['help']) { continue }
+            $gid = if ($group.PSObject.Properties['id']) { "$($group.id)" } else { '<无 id>' }
+            if ($gid -eq 'help.update') { continue }
+            foreach ($entry in @($group.help)) {
+                if (-not $entry.PSObject.Properties['command']) { continue }
+                $cmd = "$($entry.command)"
+                if ($seenFileHelp.ContainsKey($cmd)) {
+                    Add-Issue $issues 'conflict' $gid "帮助命令重复：$cmd（已被组 $($seenFileHelp[$cmd]) 占用，说明分组切分错了）"
+                }
+                else {
+                    $seenFileHelp[$cmd] = $gid
+                }
+            }
+        }
+    }
 
     $seenIds = @{}
     $seenChords = @{}
-    $seenHelp = @{}
 
     foreach ($group in $groups) {
         $gid = if ($group.PSObject.Properties['id']) { "$($group.id)" } else { '<无 id>' }
@@ -168,13 +239,6 @@ function Test-GroupManifest {
                     if (-not $item.PSObject.Properties[$field]) {
                         Add-Issue $issues 'schema' $gid "help item 缺少 $field"
                     }
-                }
-                $cmd = "$($item.command)"
-                if ($seenHelp.ContainsKey($cmd)) {
-                    Add-Issue $issues 'conflict' $gid "帮助命令重复：$cmd（已被组 $($seenHelp[$cmd]) 占用，说明分组切分错了）"
-                }
-                else {
-                    $seenHelp[$cmd] = $gid
                 }
             }
         }
@@ -566,4 +630,4 @@ function New-ProfileLocalSelection {
     return [pscustomobject]$doc
 }
 
-Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection
+Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfileManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection

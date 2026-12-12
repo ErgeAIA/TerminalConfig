@@ -426,13 +426,122 @@ function Invoke-ErgeEnvInit {
     Write-Host ($palette.muted + '  ==================================================`n ' + $palette.reset)
 }
 
+function Select-ErgeHelpEntries {
+    <#
+    .SYNOPSIS
+        按关键词筛选帮助分组（纯函数）：分组 id / title，或条目的 command / desc。
+    .DESCRIPTION
+        不区分大小写（-like 默认行为）。关键词命中分组 id/title 时展示该组全部条目；
+        只命中条目时仅展示命中的条目。多个关键词之间取 OR。
+        无关键词时返回全部分组。
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object[]]$Groups,
+        [string[]]$Keyword = @()
+    )
+
+    $terms = @($Keyword | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    $rows = @()
+    foreach ($group in $Groups) {
+        $entries = if ($group.PSObject.Properties['help']) { @($group.help) } else { @() }
+        if ($entries.Count -eq 0) { continue }
+
+        if ($terms.Count -eq 0) {
+            $rows += [pscustomobject]@{ Group = $group; Entries = $entries; GroupMatched = $false }
+            continue
+        }
+
+        $groupMatched = $false
+        foreach ($term in $terms) {
+            if ("$($group.id)" -like "*$term*" -or "$($group.title)" -like "*$term*") { $groupMatched = $true; break }
+        }
+        if ($groupMatched) {
+            $rows += [pscustomobject]@{ Group = $group; Entries = $entries; GroupMatched = $true }
+            continue
+        }
+
+        $matched = @($entries | Where-Object {
+                $cmd = "$($_.command)"
+                $desc = "$($_.desc)"
+                $hit = $false
+                foreach ($term in $terms) {
+                    if ($cmd -like "*$term*" -or $desc -like "*$term*") { $hit = $true; break }
+                }
+                $hit
+            })
+        if ($matched.Count -gt 0) {
+            $rows += [pscustomobject]@{ Group = $group; Entries = $matched; GroupMatched = $false }
+        }
+    }
+    return $rows
+}
+
+function Write-ErgeHelpRows {
+    <#
+    .SYNOPSIS
+        渲染筛选后的帮助分组（保持原有对齐与配色风格）。
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Palette,
+        [Parameter(Mandatory)][object[]]$Rows
+    )
+
+    foreach ($row in $Rows) {
+        $group = $row.Group
+        $entries = @($row.Entries)
+        if ($entries.Count -eq 0) { continue }
+        $color = $Palette.link
+        if ($entries[0].PSObject.Properties['color'] -and $Palette.Contains($entries[0].color)) {
+            $color = $Palette[$entries[0].color]
+        }
+        Write-Host ("  " + $color + "$($group.title)" + $Palette.reset)
+        Write-Host ($Palette.muted + '  ==========================================' + $Palette.reset)
+        $width = ($entries | Measure-Object -Property { "$($_.command)".Length } -Maximum).Maximum
+        foreach ($entry in $entries) {
+            $cmd = "$($entry.command)"
+            $pad = ' ' * ([math]::Max(0, $width - $cmd.Length + 4))
+            Write-Host ("  " + $Palette.link + $cmd + $Palette.reset + $pad + $Palette.text + "$($entry.desc)" + $Palette.reset)
+        }
+        Write-Host ''
+    }
+}
+
+function Write-ErgeHelpCategories {
+    <#
+    .SYNOPSIS
+        列出帮助分类（id + 中文标题 + 条目数）。
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Palette,
+        [Parameter(Mandatory)][object[]]$Groups
+    )
+
+    $idWidth = [Math]::Max(4, [int](($Groups | Measure-Object -Property { Get-ErgeDisplayWidth -Text "$($_.id)" } -Maximum).Maximum))
+    foreach ($group in $Groups) {
+        $count = if ($group.PSObject.Properties['help']) { @($group.help).Count } else { 0 }
+        $idText = Format-ErgePad -Text "$($group.id)" -Width $idWidth -Align Left
+        Write-Host ("  " + $Palette.link + $idText + $Palette.reset + '  ' + $Palette.text + "$($group.title)" + $Palette.reset + $Palette.muted + "  $count 条" + $Palette.reset)
+    }
+}
+
 function Show-ErgeHelp {
     <#
     .SYNOPSIS
-        erge：从 manifest 聚合渲染命令速查（不再维护 here-string 副本）。
+        erge：从合并后的 manifest 聚合渲染命令速查（支持关键词过滤与分类浏览）。
+    .PARAMETER Keyword
+        位置参数。匹配分组 id / title 与条目的 command / desc，不区分大小写。
+        恰好是 list 时等价于 -List（profile 前缀由 Invoke-ErgeFunction 优先路由到分组管理）。
+    .PARAMETER List
+        只列出已启用的帮助分类（id + 中文标题 + 条目数）。
     #>
     [CmdletBinding()]
-    param()
+    param(
+        [Parameter(Position = 0, ValueFromRemainingArguments)][string[]]$Keyword = @(),
+        [switch]$List
+    )
 
     $palette = Get-ErgeColors
     Clear-ErgeHost
@@ -456,41 +565,61 @@ function Show-ErgeHelp {
         return
     }
 
-    foreach ($group in $helpGroups) {
-        $entries = @($group.help)
-        if ($entries.Count -eq 0) { continue }
-        $color = $palette.link
-        if ($entries[0].PSObject.Properties['color'] -and $palette.Contains($entries[0].color)) {
-            $color = $palette[$entries[0].color]
-        }
-        Write-Host ("  " + $color + "$($group.title)" + $palette.reset)
+    $terms = @($Keyword | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    $hint = '提示：erge <关键词> 按关键词过滤 · erge list 看分类 · erge profile 管开关'
+
+    if ($List -or ($terms.Count -eq 1 -and $terms[0] -ieq 'list')) {
+        Write-Host ("  " + $palette.brand + '命令分类' + $palette.reset + $palette.muted + "  (已启用 $($helpGroups.Count) 类)" + $palette.reset)
         Write-Host ($palette.muted + '  ==========================================' + $palette.reset)
-        $width = ($entries | Measure-Object -Property { "$($_.command)".Length } -Maximum).Maximum
-        foreach ($entry in $entries) {
-            $cmd = "$($entry.command)"
-            $pad = ' ' * ([math]::Max(0, $width - $cmd.Length + 4))
-            Write-Host ("  " + $palette.link + $cmd + $palette.reset + $pad + $palette.text + "$($entry.desc)" + $palette.reset)
-        }
+        Write-ErgeHelpCategories -Palette $palette -Groups $helpGroups
         Write-Host ''
+        Write-Host ("  " + $palette.muted + $hint + $palette.reset)
+        Write-Host ''
+        return
     }
-    Write-Host ("  " + $palette.muted + '提示：erge profile 查看分组状态 · erge profile doctor 排查未生效的组' + $palette.reset)
+
+    if ($terms.Count -gt 0) {
+        $rows = @(Select-ErgeHelpEntries -Groups $helpGroups -Keyword $terms)
+        if ($rows.Count -eq 0) {
+            Write-Host ("  " + $palette.warn + "没有匹配「$($terms -join ' ')」的条目。" + $palette.reset)
+            Write-Host ($palette.muted + '  可用的分类：' + $palette.reset)
+            Write-ErgeHelpCategories -Palette $palette -Groups $helpGroups
+            Write-Host ''
+            Write-Host ("  " + $palette.muted + $hint + $palette.reset)
+            Write-Host ''
+            return
+        }
+        Write-Host ("  " + $palette.muted + "关键词「$($terms -join ' ')」匹配 $($rows.Count) 个分类" + $palette.reset)
+        Write-Host ''
+        Write-ErgeHelpRows -Palette $palette -Rows $rows
+        Write-Host ("  " + $palette.muted + $hint + $palette.reset)
+        Write-Host ''
+        return
+    }
+
+    Write-ErgeHelpRows -Palette $palette -Rows @(Select-ErgeHelpEntries -Groups $helpGroups)
+    Write-Host ("  " + $palette.muted + $hint + $palette.reset)
     Write-Host ''
 }
 
 function Get-ErgeManifest {
     <#
     .SYNOPSIS
-        读取分组清单（缓存）。供 erge / doctor 使用。
+        读取分组清单（缓存）。供 erge / doctor / 加载器使用。
+    .DESCRIPTION
+        help 组已拆到 tools/profile/help.json：这里把两份真源合并成一个 groups 数组，
+        后续 enabled/loaded/skipped 判定与 requires 语义保持不变（DEC-021）。
     #>
     [CmdletBinding()]
     param()
 
     if ($script:Manifest) { return $script:Manifest }
     $path = Join-Path $script:RepoRoot 'tools\profile\groups.json'
+    $helpPath = Join-Path $script:RepoRoot 'tools\profile\help.json'
     if (-not (Test-Path -LiteralPath $path)) {
         throw ("分组清单不存在：{0}（仓库根解析为 {1}；若经 junction 加载，检查 Documents\PowerShell 的链接目标）" -f $path, $script:RepoRoot)
     }
-    $script:Manifest = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:Manifest = Get-ProfileManifest -ManifestPath $path -HelpPath $helpPath
     return $script:Manifest
 }
 
@@ -982,4 +1111,4 @@ Export-ModuleMember -Function Invoke-ProfilePlan, Invoke-ProfileGroup, Invoke-Pr
     Register-ZoxidePredictor, Register-ErgeFunctionStub, Invoke-ErgeFunction, Invoke-InGlobalScope, Clear-ErgeHost,
     Resolve-ErgeRealPath, Find-ErgeRepoRoot,
     Get-ProfilePendingCode, Get-ZoxideCompleterCode, Get-ZoxidePredictorCode,
-    Show-ErgeHelp, Show-ErgeProfile, Get-ErgeManifest, Get-ErgeEnvStateMap, Get-GpuMemoryInfo
+    Show-ErgeHelp, Show-ErgeProfile, Get-ErgeManifest, Get-ErgeEnvStateMap, Get-GpuMemoryInfo, Select-ErgeHelpEntries
