@@ -2,6 +2,27 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-12-12
+
+### 新增
+- 新用户上手指南 `docs/getting-started.md`：只读体检 → 安装部署 → 新窗口验收 → 日常排错，命令、退出码与状态词均标注出处
+- README 首屏重构并按 shuxu 优化：3 步快速开始、核心功能速览、目录树与链接修正
+- 可选提示符引擎 `brand.prompt.starship`：无字体依赖的 ASCII 提示符，与 oh-my-posh 互斥，`erge profile enable` 一键切换，两端缓存自动刷新
+- 可选工具链（不装不影响默认配置）：eza 的 `ll/la/lt`、ripgrep、fd（fzf 默认文件来源）、delta（diff 着色参考）；`sysmon` / `vram-watch` 检测到 bottom / nvitop 时优先使用，否则回退并提示安装
+
+### 变更
+- 启动提速（同机多轮）：Git Bash 登录 p50 1515 → 711 ms；PowerShell 加载 p50 1011 → 755 ms
+- PowerShell 改为预生成启动产物（输入变化时自动重建），Bash 分组开关与配色改为生成物
+- `erge` 支持关键词过滤与 `erge list`；`erge profile` 支持按行号/区间/组 id 开关，互斥组自动切换并回退默认
+
+### 移除
+- 清理 6 个零引用第三方模块（Terminal-Icons、PowerToys.Configure、NerdFonts、Fonts、Admin、DynamicParams），仓库约减 1.3 MB
+
+### 修复
+- 关闭提示符分组后 Bash 仍加载 oh-my-posh
+- 无参数 `ll` / `la` / `lt` 输出为空
+- `groups.json` 尾逗号导致非 PowerShell 解析失败；新增严格 JSON 门禁
+
 ## 2026-12-02
 
 ### 新增
