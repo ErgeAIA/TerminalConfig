@@ -400,10 +400,19 @@ Describe '页面结构与离线性' {
         $script:Html | Should -Match 'bindings\.lua:'
     }
 
-    It '没有外部运行时引用，单文件离线可用' {
-        $script:Html | Should -Not -Match '(?i)(?:src|href)\s*=\s*["'']https?://'
+    It '没有外部运行时引用，单文件离线可用（允许 <a href> 出站导航）' {
+        $resourceScan = [regex]::Replace($script:Html, '(?is)<a\b[^>]*>', '<a>')
+        $resourceScan | Should -Not -Match '(?i)(?:src|href)\s*=\s*["'']https?://'
         $script:Html | Should -Not -Match '(?i)@import\s+url\(\s*["'']?https?://'
         $script:Html | Should -Not -Match '<script[^>]+src='
+    }
+
+    It '眉标署名带 B 站外链：新标签打开、rel 安全、中文名不跟 2px 字距' {
+        $script:Html | Should -Match '<a href="https://space\.bilibili\.com/67221461" target="_blank" rel="noopener noreferrer">B站·宝藏二哥AIA</a>'
+        $script:Html | Should -Match 'B站·宝藏二哥AIA</a> · TERMINALCONFIG'
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.eyebrow a\{color:inherit;text-decoration:none;letter-spacing:normal\}'
     }
 
     It '页面大小不超过 300 KB' {
@@ -595,7 +604,7 @@ Describe '颜色与对比度' {
         $large = @(); $small = @(); $mixed = @()
         foreach ($rule in $rules) {
             $body = $rule.Groups['body'].Value
-            $hasText = $body -match 'var\(--brand-text\)'
+            $hasText = $body -match 'var\(--(?:brand-text|nav-active-text)\)'
             $hasBrand = $body -match 'var\(--brand\)'
             if (-not $hasText -and -not $hasBrand) { continue }
             $selector = (@($rule.Groups['sel'].Value -split "`n") | Select-Object -Last 1).Trim()
@@ -616,6 +625,36 @@ Describe '颜色与对比度' {
         $mixed | Should -Contain '.jump a.active'
         $script:Html | Should -Match '--brand:'
         $script:Html | Should -Match '--brand-text:'
+    }
+
+    It '激活导航文字用 --nav-active-text：随主题取值、比 --brand-text 更浅/更醒目，四种表面均达 4.5:1' {
+        $theme = Get-PreviewThemeTokenSet -RepoRoot $script:RepoRoot
+        foreach ($id in @('dark', 'light')) {
+            $theme.Themes[$id].Tokens.Contains('nav-active-text') | Should -BeTrue -Because "$id 缺少 nav-active-text 令牌"
+        }
+        # 与 --brand-text 不同：夜灯更浅（G+B 更高）、晨光更醒目（R 更高）
+        $darkNav = $theme.Themes['dark'].Rgb['nav-active-text']
+        $darkBrand = $theme.Themes['dark'].Rgb['brand-text']
+        ($darkNav[1] + $darkNav[2]) | Should -BeGreaterThan ($darkBrand[1] + $darkBrand[2]) -Because '夜灯激活文字应比品牌小字更浅'
+        $lightNav = $theme.Themes['light'].Rgb['nav-active-text']
+        $lightBrand = $theme.Themes['light'].Rgb['brand-text']
+        $lightNav[0] | Should -BeGreaterThan $lightBrand[0] -Because '晨光激活文字应比品牌小字更醒目'
+
+        $rows = @($theme.Report | Where-Object { $_.Name -like 'nav-active-text /*' })
+        foreach ($id in @('dark', 'light')) {
+            $t = @($rows | Where-Object { $_.ThemeId -eq $id })
+            $t.Count | Should -Be 4 -Because "$id 的激活导航文字要覆盖四种表面"
+            foreach ($row in $t) {
+                $row.Min | Should -Be 4.5 -Because '激活导航文字是 13px 小字，门槛 4.5:1'
+                $row.Ratio | Should -BeGreaterOrEqual 4.5
+                $row.Pass | Should -BeTrue
+            }
+        }
+
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.jump a\.active\{color:var\(--nav-active-text\)'
+        $script:Html | Should -Match '--nav-active-text:'
     }
 }
 

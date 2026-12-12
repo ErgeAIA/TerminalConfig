@@ -53,7 +53,8 @@ web
 ## Brand Commitments
 
 - 名称：TerminalConfig；品牌字 ERGEAIA。
-- 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；品牌色分两档：大字/装饰用 `--brand`（夜灯 `#F2570F`、晨光 `#B84A14`），小字用 `--brand-text`（两套主题均为 `accent-secondary`）；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
+- 眉标（eyebrow）：`B站·宝藏二哥AIA · TERMINALCONFIG`；其中「B站·宝藏二哥AIA」链到 B 站空间（`https://space.bilibili.com/67221461`，新标签打开），继承眉标色、默认无下划线、hover / focus-visible 出现下划线；中文名不跟随 2px 字距。
+- 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；品牌色分两档：大字/装饰用 `--brand`（夜灯 `#F2570F`、晨光 `#B84A14`），小字用 `--brand-text`（两套主题均为 `accent-secondary`），激活导航文字另用 `--nav-active-text`（夜灯 `#FFC6A0`、晨光 `#B04610`）；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
 - 中文界面；等宽字体优先 JetBrainsMono NF，系统回退。
 - 视觉与终端保持同一套 ErgeAIA 品牌语言；页面不另造脱离品牌族的第二套设计，也不覆盖终端调色板。
 

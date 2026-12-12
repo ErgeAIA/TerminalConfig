@@ -121,11 +121,12 @@ description: >
 ## 5. 颜色与对比度口径
 
 - 页面 chrome 使用 ThemeVault `erge` 两套主题：夜灯（dark，默认）与晨光（light），本地快照为 `tools/preview/erge-theme.json`。Owner 2026-12-12 决定页面与终端分别取源；终端侧仍用 `TerminalConfig.Palette`，本页不读取也不改写它。
-- 语义令牌固定为 bg / bg-surface / bg-surface-2 / card / text / text-muted / text-dim / border / hairline / accent / accent-hover / accent-foreground / accent-text / brand / brand-text / focus / ok / warn / danger / info / pill-text。
+- 语义令牌固定为 bg / bg-surface / bg-surface-2 / card / text / text-muted / text-dim / border / hairline / accent / accent-hover / accent-foreground / accent-text / brand / brand-text / nav-active-text / focus / ok / warn / danger / info / pill-text。
 - 夜灯状态色使用主题的 `*-on-dark` 派生（ok 80% / warn 82% / danger 78% / info 74% 与白色混合）；晨光使用主题基础状态色。填充胶囊统一用 `pill-text`（夜灯近黑、晨光纸白），避免 ThemeVault 记录过的晨光浅底绿/红徽标 1.4:1 问题。
-- 品牌色分两档，取值写在 `tools/preview/erge-theme.json` 的 `brandLarge` / `brandText`：大字与装饰档 `--brand`（夜灯 `#F2570F` 主色、晨光 `#B84A14` 即 `accent-deep`，Owner 2026-12-12 拍板）用于标题强调词、eyebrow 圆点、顶栏渐变与激活导航下划线，门槛 3:1；小字档 `--brand-text`（两套主题均为 `accent-secondary`）用于 eyebrow 文本、导航激活文字、subhead、分组标题、速查标签、变更日期、列表符号、details 箭头与移动端序号，门槛 4.5:1。
+- 品牌色分两档，取值写在 `tools/preview/erge-theme.json` 的 `brandLarge` / `brandText`：大字与装饰档 `--brand`（夜灯 `#F2570F` 主色、晨光 `#B84A14` 即 `accent-deep`，Owner 2026-12-12 拍板）用于标题强调词、eyebrow 圆点、顶栏渐变与激活导航下划线，门槛 3:1；小字档 `--brand-text`（两套主题均为 `accent-secondary`）用于 eyebrow 文本、subhead、分组标题、速查标签、变更日期、列表符号、details 箭头与移动端序号，门槛 4.5:1。
+- 激活导航文字单独一档 `--nav-active-text`（`erge-theme.json` 的 `navActiveText`）：夜灯 `#FFC6A0`（`#FFB380` 与白 25% 混合，比小字档浅一档）、晨光 `#B04610`（比 `accent-secondary` 更醒目的品牌橙档），用于 13px 的激活 tab 文字；2px 激活下划线仍用 `--brand`。因 sticky 导航可能浮在任意表面之上，该档对 bg / bg-surface / bg-surface-2 / card 四种表面均断言 4.5:1。
 - 晨光不使用原始 accent `#FF6A2B` 作任何文字或装饰：对纸面仅 2.56:1（bg-surface 2.41 / bg-surface-2 2.34 / card 2.86），大字档改用同族 `accent-deep`（4.27–5.21:1），小字档用 `accent-secondary`（6.30–7.69:1）。
-- 生成器 `-Contrast` 逐套输出所有实际使用的组合与比值，并输出两套主题各自最低值；任一项不达标即失败。夜灯/晨光正文小字门槛 4.5:1，大字/非文字 3:1。品牌两档各自对 bg / bg-surface / bg-surface-2 / card 四种表面断言，故每套主题 36 组（原 28 组 + 品牌两档 8 组）。
+- 生成器 `-Contrast` 逐套输出所有实际使用的组合与比值，并输出两套主题各自最低值；任一项不达标即失败。夜灯/晨光正文小字门槛 4.5:1，大字/非文字 3:1。品牌两档 + 激活导航文字各对 bg / bg-surface / bg-surface-2 / card 四种表面断言，故每套主题 40 组（正文等 28 组 + 品牌两档 8 组 + 激活导航文字 4 组）。
 
 ## 5.5 稳定投影与 `-Check` 的边界
 

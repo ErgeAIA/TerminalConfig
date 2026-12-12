@@ -17,6 +17,7 @@ colors:
   night-accent-text: "rgb(255,179,128)"
   night-brand: "rgb(242,87,15)"
   night-brand-text: "rgb(255,179,128)"
+  night-nav-active-text: "rgb(255,198,160)"
   night-focus: "rgb(217,92,30)"
   night-ok: "rgb(81,145,117)"
   night-warn: "rgb(159,128,59)"
@@ -38,6 +39,7 @@ colors:
   dawn-accent-text: "rgb(140,58,18)"
   dawn-brand: "rgb(184,74,20)"
   dawn-brand-text: "rgb(140,58,18)"
+  dawn-nav-active-text: "rgb(176,70,16)"
   dawn-focus: "rgb(176,106,63)"
   dawn-ok: "rgb(37,117,82)"
   dawn-warn: "rgb(138,100,16)"
@@ -158,7 +160,8 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 
 ### Primary
 - **Brand, large tier** (`--brand`: 夜灯 `rgb(242,87,15)` / 晨光 `rgb(184,74,20)`): the title highlight, the eyebrow dot, the top gradient and the active navigation underline — anything ≥24px, bold ≥18.66px, or non-text decoration, measured against a 3:1 threshold. 晨光 uses `accent-deep` because the raw `#FF6A2B` is only 2.56:1 on paper and cannot clear that threshold; 夜灯 uses the raw accent.
-- **Brand, small tier** (`--brand-text`: 夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the readable brand tone for small text and links — eyebrow text, active navigation text, subheads, group headings, tags, dates, list markers, detail arrows. Measured against 4.5:1. 晨光 cannot use the raw `#FF6A2B` for small text either (2.41:1 on paper); it uses the theme's `accent-secondary` instead.
+- **Brand, small tier** (`--brand-text`: 夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the readable brand tone for small text and links — eyebrow text, subheads, group headings, tags, dates, list markers, detail arrows. Measured against 4.5:1. 晨光 cannot use the raw `#FF6A2B` for small text either (2.41:1 on paper); it uses the theme's `accent-secondary` instead.
+- **Nav Active Text** (`--nav-active-text`: 夜灯 `rgb(255,198,160)` / 晨光 `rgb(176,70,16)`): the active navigation tab label, one step lighter on the night lamp and one step more vivid on the morning paper than `--brand-text`; the 2px active underline still uses `--brand`. The sticky nav can float over any surface, so the 13px label is measured against all four surfaces at 4.5:1.
 - **Accent Ember** (夜灯 `rgb(242,87,15)` / 晨光 `rgb(255,106,43)`): brand fill — the active theme button, the current-theme pill — and the gradient partner on the top rule.
 - **Accent Hover** (夜灯 `rgb(194,70,11)` / 晨光 `rgb(209,87,35)`): gradient partner and hover fill.
 - **Accent Foreground** (`rgb(23,22,20)`): text on accent fills; also the night pill text.
@@ -204,6 +207,7 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 | `accent-text` | `#FFB380` | `#8C3A12` | accent small text/links |
 | `brand` | `#F2570F` | `#B84A14` | brand, large tier (≥24px, bold ≥18.66px, decoration) — 3:1 |
 | `brand-text` | `#FFB380` | `#8C3A12` | brand, small tier — 4.5:1 |
+| `nav-active-text` | `#FFC6A0` | `#B04610` | active nav tab label (13px) — 4.5:1 |
 | `focus` | `#D95C1E` | `#B06A3F` | focus ring |
 | `ok` | `#519175` | `#257552` | success |
 | `warn` | `#9F803B` | `#8A6410` | warning |
@@ -271,7 +275,7 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 ### Do:
 - **Do** keep every surface on one of the three tonal planes and separate them with the 1px hairline.
-- **Do** use the two brand tiers for wayfinding only: `--brand` for the title highlight, the eyebrow dot, the top gradient and the active nav underline; `--brand-text` for eyebrow text, active nav text, subheads, group headings, tags and dates.
+- **Do** use the two brand tiers for wayfinding only: `--brand` for the title highlight, the eyebrow dot, the top gradient and the active nav underline; `--brand-text` for eyebrow text, subheads, group headings, tags and dates; `--nav-active-text` for the active nav tab label.
 - **Do** give every status a word inside its pill; color is reinforcement, not the message.
 - **Do** keep body text at 15px/1.65 in text, with explanations at 13.5px in text muted.
 - **Do** use the mono family for everything, differentiating with weight and scale.

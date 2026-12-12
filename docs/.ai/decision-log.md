@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-032: 激活导航文字单独一档，眉标署名改为 B 站链接
+
+- **日期**：2026-12-12
+- **背景**：Owner 反馈激活 tab 的文字颜色「没变过来」，可以再浅一档；同时要求左上角眉标由 `ERGEAIA · TERMINALCONFIG` 改为 `B站·宝藏二哥AIA · TERMINALCONFIG`，其中中文名是指向 B 站空间的链接。
+- **决策**：
+  - `tools/preview/erge-theme.json` 每套主题新增 `navActiveText`：夜灯 `#FFC6A0`（`#FFB380` 与白 25% 混合，比小字品牌档浅一档）、晨光 `#B04610`（比 `accent-secondary` 更醒目的品牌橙档）。模板新增语义令牌 `--nav-active-text`，仅用于 `.jump a.active` 的 13px 文字；2px 激活下划线仍用 `--brand`，字号、间距、下划线粗细均未改。
+  - `-Contrast` 新增 `nav-active-text` 对 bg / bg-surface / bg-surface-2 / card 四种表面的断言（每套主题由 36 组增至 40 组），门槛 4.5:1。因 sticky 导航滚动时会浮在面板与卡片之上，故对四种表面都断言。
+  - Pester 新增一条用例锁定该档；品牌分档选择器扫描把 `--nav-active-text` 归入小字档，使 `.jump a.active` 仍按「文字小字档 + 下划线大字档」的混合规则校验。
+  - 眉标改为 `B站·宝藏二哥AIA · TERMINALCONFIG`；中文名链接到 `https://space.bilibili.com/67221461`，`target="_blank"` + `rel="noopener noreferrer"`，继承眉标色、默认无下划线、hover / focus-visible 出现下划线，焦点复用全局 `:focus-visible` 焦点环，不新增外链图标；链接 `letter-spacing:normal`，不跟随眉标 2px 字距，`·` 分隔保留。
+  - 离线守卫由「任意 `src`/`href` 外链」细化为「资源型外链」：扫描前先把 `<a ...>` 开标签剥成 `<a>`，允许出站导航链接，仍拦截 `<link>` / `<script>` / `<img>` / `<iframe>` 等外部资源；`Test-PreviewPage` 与 Pester 用例同步。
+  - `DESIGN.md`（调色板、Colors、Token Table、Do's）、`PRODUCT.md`（眉标文案与令牌）、`docs/design/config-preview-dashboard.md`（令牌清单、品牌档说明、组数）同步。
+- **取舍依据**：夜灯取「原小字档混白 25%」而不是一步拉到近白，既满足「浅一档」又保留暖橙可读性；晨光不选更浅的橙，因为浅色纸面上「更浅」会掉对比，Owner 的诉求是「变过来、更醒目」，故改用同一品牌橙家族里更深、更饱和且对 bg 仍达 5.05:1 的 `#B04610`。
+- **验证**：Pester **188/188**、PSScriptAnalyzer clean；`New-ConfigPreview -Check` 一致（250.1 KB，stable `895cba53a7ea`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1），其中 nav-active-text 夜灯 9.85–12.28:1、晨光 4.61–5.63:1；Playwright 实测计算样式——夜灯激活文字 `rgb(255,198,160)`、晨光 `rgb(176,70,16)`，两套下划线分别为 `rgb(242,87,15)` / `rgb(184,74,20)`（未变），眉标链接 `letter-spacing: normal`、焦点落点为该链接。
+- **未验证**：Owner 对「浅一档」观感与眉标文案的验收；GitHub Actions 未推送；文档截图中的 `.active` 由脚本在页首手动置位（页面滚动观察器只在滚动后激活 tab）。
+
 ## DEC-031: 配置总览页体积上限从 250 KB 提高到 300 KB
 
 - **日期**：2026-12-12

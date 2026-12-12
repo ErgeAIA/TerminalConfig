@@ -43,6 +43,8 @@ li{margin:.2em 0}
 .hero{max-width:1180px;margin:0 auto;padding:34px 24px 20px;display:flex;gap:28px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--brand-text);font-size:12.5px;letter-spacing:2px;font-weight:700}
 .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 10px color-mix(in srgb,var(--brand) 65%,transparent)}
+.eyebrow a{color:inherit;text-decoration:none;letter-spacing:normal}
+.eyebrow a:hover,.eyebrow a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .hero h1{margin:10px 0 6px;font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.5px}
 .hero h1 span{color:var(--brand)}
 .lede{color:var(--dim);max-width:min(100%,66em);font-size:14.5px;text-wrap:pretty}
@@ -66,7 +68,7 @@ li{margin:.2em 0}
 .jump-inner{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
 .jump a{display:block;padding:12px 12px;color:var(--dim);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover{color:var(--text);text-decoration:none}
-.jump a.active{color:var(--brand-text);border-bottom-color:var(--brand)}
+.jump a.active{color:var(--nav-active-text);border-bottom-color:var(--brand)}
 
 /* ---------- 通用 ---------- */
 main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
@@ -326,7 +328,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
 
 <header class="hero">
   <div class="hero-main">
-    <div class="eyebrow"><span class="dot" aria-hidden="true"></span> ERGEAIA · TERMINALCONFIG</div>
+    <div class="eyebrow"><span class="dot" aria-hidden="true"></span><span class="eyebrow-text"><a href="https://space.bilibili.com/67221461" target="_blank" rel="noopener noreferrer">B站·宝藏二哥AIA</a> · TERMINALCONFIG</span></div>
     <h1>终端配置<span>情境仪表盘</span></h1>
     <p class="lede">不打开终端，10 秒判断：现在健康吗、哪些要处理、配置是什么、下一步做什么。</p>
     <div class="theme-switch" role="group" aria-label="页面主题">

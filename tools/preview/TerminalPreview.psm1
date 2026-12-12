@@ -145,7 +145,7 @@ function Get-PreviewThemeTokenSet {
     $canonical = @(
         'bg', 'bg-surface', 'bg-surface-2', 'card', 'text', 'text-muted', 'text-dim',
         'border', 'hairline', 'accent', 'accent-hover', 'accent-foreground', 'accent-text',
-        'focus', 'ok', 'warn', 'danger', 'info', 'pill-text'
+        'focus', 'ok', 'warn', 'danger', 'info', 'pill-text', 'nav-active-text'
     )
     $themes = [ordered]@{}
     $allRows = [System.Collections.Generic.List[object]]::new()
@@ -171,6 +171,8 @@ function Get-PreviewThemeTokenSet {
         # 取值来自 erge-theme.json 的 brandLarge / brandText：主题自带的品牌色位，不在代码里写死。
         $brandLarge = ConvertFrom-HexColor -Hex "$($theme.brandLarge)"
         $brandText = ConvertFrom-HexColor -Hex "$($theme.brandText)"
+        # 激活导航文字档：夜灯取更浅的暖橙、晨光取更醒目的品牌橙；仅用于导航激活 tab 的 13px 文字。
+        $navActiveText = ConvertFrom-HexColor -Hex "$($theme.navActiveText)"
         $focus = ConvertFrom-HexColor -Hex "$($theme.focus)"
         $ok = Get-PreviewStatusRgb -Theme $theme -Role 'ok'
         $warn = Get-PreviewStatusRgb -Theme $theme -Role 'warn'
@@ -195,6 +197,7 @@ function Get-PreviewThemeTokenSet {
             'accent-text'      = $accentText
             'brand'            = $brandLarge
             'brand-text'       = $brandText
+            'nav-active-text'  = $navActiveText
             'focus'            = $focus
             'ok'               = $ok
             'warn'             = $warn
@@ -256,6 +259,11 @@ function Get-PreviewThemeTokenSet {
             @{ Name = 'brand-text / bg-surface · 小字品牌档'; Fg = $brandText; Bg = $surface; Min = 4.5; Scope = '小字' }
             @{ Name = 'brand-text / bg-surface-2 · 小字品牌档'; Fg = $brandText; Bg = $surface2; Min = 4.5; Scope = '小字' }
             @{ Name = 'brand-text / card · 小字品牌档'; Fg = $brandText; Bg = $card; Min = 4.5; Scope = '小字' }
+            # 激活导航文字：13px 小字，可能浮在任意表面之上（sticky 导航滚动叠加），四种表面均需 ≥4.5:1。
+            @{ Name = 'nav-active-text / bg · 激活导航文字'; Fg = $navActiveText; Bg = $bg; Min = 4.5; Scope = '小字' }
+            @{ Name = 'nav-active-text / bg-surface · 激活导航文字'; Fg = $navActiveText; Bg = $surface; Min = 4.5; Scope = '小字' }
+            @{ Name = 'nav-active-text / bg-surface-2 · 激活导航文字'; Fg = $navActiveText; Bg = $surface2; Min = 4.5; Scope = '小字' }
+            @{ Name = 'nav-active-text / card · 激活导航文字'; Fg = $navActiveText; Bg = $card; Min = 4.5; Scope = '小字' }
         )
 
         $report = foreach ($pair in $pairs) {
@@ -1797,7 +1805,7 @@ function Format-PreviewPaletteHtml {
     param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<p class="note">页面 chrome 取 ThemeVault <code>erge</code> 夜灯/晨光（本地快照 <code>tools/preview/erge-theme.json</code>）。终端主题的 ANSI 原色未改，终端侧仍使用 <code>TerminalConfig.Palette</code>；本页正文不再从终端调色板取色。</p>')
-    $showTokens = @('bg', 'bg-surface', 'bg-surface-2', 'text', 'text-muted', 'accent', 'accent-text', 'brand', 'brand-text', 'ok', 'warn', 'danger')
+    $showTokens = @('bg', 'bg-surface', 'bg-surface-2', 'text', 'text-muted', 'accent', 'accent-text', 'brand', 'brand-text', 'nav-active-text', 'ok', 'warn', 'danger')
     foreach ($id in @('dark', 'light')) {
         $theme = $Snapshot.Theme.Themes[$id]
         $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '（' + $id + '）· ' + (ConvertTo-HtmlText $theme.ThemeName) + '</h3><div class="swatches">')
@@ -2008,7 +2016,10 @@ function Test-PreviewPage {
     if ($size -gt 300KB) { $issues.Add("页面 $([math]::Round($size/1KB,1)) KB，超过 300 KB 上限") }
     $html = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
 
-    $external = [regex]::Matches($html, '(?i)(?:src|href)\s*=\s*["'']https?://')
+    # 离线性看的是「页面加载时拉取的外部资源」，不含 <a href> 出站导航（如眉标里指向 B 站的署名链接）。
+    # 先把 <a ...> 开标签剥成 <a>，再扫描残留的 src/href 外链；这样仍能拦住 <link>/<script>/<img>/<iframe> 等资源引用。
+    $resourceScan = [regex]::Replace($html, '(?is)<a\b[^>]*>', '<a>')
+    $external = [regex]::Matches($resourceScan, '(?i)(?:src|href)\s*=\s*["'']https?://')
     if ($external.Count -gt 0) { $issues.Add("页面包含 $($external.Count) 处外部运行时引用（要求离线可用）") }
     $import = [regex]::Matches($html, '(?i)@import\s+url\(\s*["'']?https?://')
     if ($import.Count -gt 0) { $issues.Add("CSS 包含 $($import.Count) 处外部 @import") }
