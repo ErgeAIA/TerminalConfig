@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-12-12
+updated: 2026-12-13
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-13 GitHub 徽章移到主题切换后并去胶囊（DEC-037）
+  - `.hero-controls` 改左流向：`justify-content:flex-start`、`gap:22px`；`.hero-meta`（徽章 + 版本）紧跟夜灯/晨光切换，组内 `gap:8px`，同一行垂直居中，不再靠右
+  - `.gh-badge` 去掉边框、底色、胶囊圆角与左右 padding，改为文本链接：16px 内联 SVG + 12.5px `--text-muted`；保留 `min-height:32px`（≤720px 40px）点击面积；hover/focus-visible 转 `--brand-text` + `--brand` 下划线，焦点环复用全局
+  - 版本号 `v0.1.0` 仍为 `--text-dim` / 12px，紧随徽章；链接与 aria-label 不变
+  - 测试：`Preview.Tests.ps1` 改写 2 条既有用例并新增 3 条负向断言（无 border/background/border-radius）
+  - 门禁：`New-ConfigPreview -Check` 一致（264.7 KB，stable `0a0cec653193`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **205/205**、PSScriptAnalyzer clean；Playwright 1440/390：间距 22px、垂直中心差 0、徽章高 32/40px、无胶囊样式、无横向滚动、无控制台错误
+  - 截图：`docs/assets/preview/badge-inline-{night,dawn}-1440.jpg`、`badge-inline-night-390.jpg`
 - **最后更新**：2026-12-12 主题预览联动「主题文件」+ `erge profile theme`（DEC-036）
   - 页面主题 pill 改为枚举 `PowerShell/themes/*.omp.json`（不硬编码），每个 pill 带真实文件路径与 `erge profile theme <id>` 命令；根目录历史主题 `erge-cyberpunk.omp.json` 不再进入 pill 列表
   - 点击 pill 只改预览：更新「主题文件」、显示「预览：<id>」与「返回当前」、更新可复制命令；「当前主题」标签由 `groups.json` 推导，点击不再改写；返回当前恢复文件/命令/预览态

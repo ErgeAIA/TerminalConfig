@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-12-12
+updated: 2026-12-13
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,19 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-037: GitHub 徽章改为紧跟主题切换的文本链接（去胶囊）
+
+- **日期**：2026-12-13
+- **背景**：Owner 反馈（item 45）：徽章靠左栏最右，视觉上落在页面中间，不好看；要求移到夜灯/晨光切换按钮之后，并去掉胶囊样式以示区别。
+- **决策**：
+  - 位置：`.hero-controls` 由 `justify-content:space-between` 改为 `justify-content:flex-start`、`gap:22px`；`.hero-meta`（徽章 + 版本）紧跟主题切换之后，组内 `gap:8px`；三者在同一行垂直居中，不再靠右对齐。
+  - 样式：`.gh-badge` 去掉 `border`、`background`、`border-radius:999px` 与左右 `padding`，改为低调文本链接——16px 内联 SVG GitHub 标记 + 12.5px `--text-muted` 文案；`min-height:32px`（≤720px 40px）保留点击面积；hover / focus-visible 文字与图标转 `--brand-text`、下划线用 `--brand`；focus-visible 仍复用全局 `:focus-visible` 焦点环。
+  - 版本号 `.gh-version` 不变：`--text-dim`、12px，紧随徽章之后。链接地址与 aria-label 不变；未改主题切换按钮、VERSION 逻辑与其它区域。
+  - 测试同步：`Preview.Tests.ps1` 两条既有用例改为断言 `flex-start`、`gap:22px`、`.gh-badge{min-height:40px}`，并在徽章用例内新增负向断言「`.gh-badge` 规则不含 `border:` / `background:` / `border-radius:`」。
+- **取舍依据**：不用透明边框伪装点击区（停止条件明令禁止）；改用 `min-height` 保证 ≥32/40px 命中高度，宽度由图标 + 文案自然提供。hover/focus 采用 `--brand-text`（小字品牌档 4.5:1）而非 `--brand`（大字档 3:1），保证 12.5px 文案可读；下划线颜色取 `--brand` 作点缀，并让该规则在「品牌两档」选择器审计里归为 mixed，不改变既有 12 项小字档计数。
+- **验证**：`New-ConfigPreview -Check` 一致（264.7 KB，stable `0a0cec653193`，≤300 KB）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **205/205**（改写 2 条既有用例 + 新增 3 条负向断言，未删减用例）、PSScriptAnalyzer clean；Playwright（Chrome channel）1440/390 实测：切换→徽章间距 22px、徽章与切换垂直中心差 0、徽章高 32px（390 为 40px）、`border:0px none`、`background:rgba(0,0,0,0)`、`border-radius:0px`、`justify-content:flex-start`、`scrollWidth==clientWidth`、无控制台错误。
+- **截图**：`docs/assets/preview/badge-inline-night-1440.jpg`、`badge-inline-dawn-1440.jpg`、`badge-inline-night-390.jpg`。
 
 ## DEC-036: 主题预览联动「主题文件」，新增 erge profile theme
 

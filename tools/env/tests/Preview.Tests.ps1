@@ -484,19 +484,25 @@ Describe '页面结构与离线性' {
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
         $template | Should -Match '\.gh-badge\{[^}]*min-height:32px'
-        $template | Should -Match '\.gh-badge\{min-height:40px;padding:0 14px\}'
+        $template | Should -Match '\.gh-badge\{min-height:40px\}'
+        # 去胶囊：无边框、无底色、无圆角按钮外观
+        $badgeRule = [regex]::Match($template, '\.gh-badge\{[^}]*\}').Value
+        $badgeRule | Should -Not -Match 'border:'
+        $badgeRule | Should -Not -Match 'background:'
+        $badgeRule | Should -Not -Match 'border-radius:'
     }
 
-    It 'GitHub 徽章与主题切换同一行：切换靠左、徽章+版本靠右' {
+    It 'GitHub 徽章紧跟在主题切换之后：左流向、垂直居中，间距 20–24px' {
         $script:Html | Should -Match '(?s)<div class="hero-controls">\s*<div class="theme-switch"[^>]*>.*?</div>\s*<div class="hero-meta">\s*<a class="gh-badge"'
         $script:Html | Should -Match '(?s)</a>\s*<span class="gh-version">v\d+\.\d+\.\d+</span>\s*</div>\s*</div>\s*<span id="theme-live"'
         $script:Html | Should -Not -Match '(?s)<div class="hero-side">\s*<a class="gh-badge"'
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
-        $template | Should -Match '\.hero-controls\{display:flex;align-items:center;justify-content:space-between'
+        $template | Should -Match '\.hero-controls\{display:flex;align-items:center;justify-content:flex-start;gap:2[0-4]px'
+        $template | Should -Not -Match '\.hero-controls\{display:flex;align-items:center;justify-content:space-between'
         $template | Should -Match '\.hero-meta\{display:flex;align-items:center;gap:8px\}'
         $template | Should -Match '\.gh-version\{color:var\(--text-dim\);font-size:12px'
-        $template | Should -Match '\.hero-controls\{flex-wrap:wrap;gap:10px\}'
+        $template | Should -Match '\.hero-controls\{flex-wrap:wrap\}'
     }
 
     It '版本号以仓库根 VERSION 为单源，缺失或格式非法时拒绝生成' {

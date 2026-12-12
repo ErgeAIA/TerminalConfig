@@ -52,12 +52,12 @@ li{margin:.2em 0}
 .theme-btn{appearance:none;border:0;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer;min-height:32px}
 .theme-btn:hover{color:var(--text)}
 .theme-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-foreground)}
-.hero-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.hero-controls{display:flex;align-items:center;justify-content:flex-start;gap:22px;margin-top:14px}
 .hero-meta{display:flex;align-items:center;gap:8px}
 .gh-version{color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;min-width:250px}
-.gh-badge{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-muted);font-size:12.5px;font-weight:700;text-decoration:none;transition:border-color .15s,color .15s}
-.gh-badge:hover{color:var(--brand-text);border-color:var(--brand);text-decoration:none}
+.gh-badge{display:inline-flex;align-items:center;gap:7px;min-height:32px;color:var(--text-muted);font-size:12.5px;font-weight:700;text-decoration:none;transition:color .15s}
+.gh-badge:hover,.gh-badge:focus-visible{color:var(--brand-text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brand)}
 .gh-badge svg{display:block;flex:0 0 auto}
 .stamp{display:grid;gap:4px;min-width:250px;border-left:1px solid var(--line);padding-left:18px;color:var(--dim);font-size:12.5px}
 .stamp div{display:flex;gap:8px;justify-content:space-between}
@@ -316,7 +316,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .runtime-grid{grid-template-columns:1fr}
   .qrow{grid-template-columns:54px minmax(0,1fr) auto;gap:6px 8px}
   .qmeta{display:none}
-  .gh-badge{min-height:40px;padding:0 14px}
+  .gh-badge{min-height:40px}
   .cmd-row{grid-template-columns:minmax(0,1fr) auto}
   .cmd-row span{grid-column:1/-1}
   .contrast-head,.contrast-row{grid-template-columns:minmax(0,1.2fr) 56px 58px 52px}
@@ -333,7 +333,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .qrow{grid-template-columns:minmax(0,1fr) auto}
   .qtag{display:none}
   .numbers{grid-template-columns:1fr 1fr}
-  .hero-controls{flex-wrap:wrap;gap:10px}
+  .hero-controls{flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
