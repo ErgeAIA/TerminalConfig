@@ -18,9 +18,17 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4–6 未开始
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5–8 未开始
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-12 终端优化 Phase 4：新用户上手指南 + README 第一屏（纯文档）
+  - 新增 `docs/getting-started.md`：按「前置准备 → 只读体检 → 安装与部署 → 新窗口 4 项验收 → 日常使用与排错」组织，每步含可直接复制命令、预期输出与失败处置；文末附「文档条目 → 文件:行」事实核对表
+  - `README.md` 第一屏改为「一句话定位 + 新用户 3 步快速开始 + 核心功能速览」，目录树、CI、维护者命令下移到「维护者视角」；维护者内容只下移、未删除
+  - 逐条核对后写入的事实：体检退出码以 `Get-TerminalEnvExitCode` 为准（0 健康 / 1 有必装项且至少一项可自动处理 / 2 仅剩人工项 / 3 非 Windows）；`Invoke-EnvSetup` 为 0 成功 / 1 执行失败 / 2 仍有必装项 / 3 环境不支持；`erge profile` 仅 list（默认）/ disable / enable / doctor / diff；`Ctrl+t` / `Ctrl+r` 仅 PowerShell 侧；主题切换需同时改 `groups.json` 与 `Bash/lib/60-prompt.sh`；PowerShell 侧没有独立缓存刷新命令
+  - 只读实跑（原始输出见 handoff）：`Invoke-EnvCheck` 14 项、本机 WT 设置 `配置漂移` + jq `可选未装`、退出码 1；`-Json` 四键且 `exitCode=1`；`Invoke-EnvSetup -WhatIf` 两项 WhatIf、退出 0 且未写日志；`erge profile list` 30 组（3 组关闭）；`erge list` 9 个已启用分类；`erge pnpm` 命中 2 个分类
+  - 门禁：Pester **88/88**、PSScriptAnalyzer clean；`Test-GroupManifest` 0 issue（groups=18 / help=12 / total=30）；`New-ProfileArtifact -Check` 一致
+  - `Bootstrap.ps1` / `Deploy.ps1` / 真实安装未实跑（不可逆）：仅静态核对参数、链接目标、备份/降级与退出码；本阶段未改任何脚本、模块、清单或配置
+  - 未验证：新用户按文档从零走一遍的真实体验、真实窗口字体/提示符观感，待 Owner / 用户验收
 - **最后更新**：2026-12-12 终端优化 Phase 3：erge 速查升级 + 拆分 help.json（DEC-021）
   - 修复既有缺陷：`Show-ErgeHelp` 声明为 `param()` 而 `Invoke-ErgeFunction` 已用 `@rest` 转发，`erge pnpm` 实测直接报「找不到接受自变量 'pnpm' 的位置参数」；现改为接受位置关键词与 `-List`
   - `erge <关键词>`：不区分大小写，匹配分组 id / title 与条目 command / desc；命中分组时展示整组，仅命中条目时只展示命中项；未命中给友好提示 + 可用分类；`erge list` 列出已启用分类（id + 标题 + 条目数）；无参输出底部固定提示行；`erge profile ...` 仍由 `Invoke-ErgeFunction` 优先路由到分组管理

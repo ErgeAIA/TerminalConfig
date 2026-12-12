@@ -1,10 +1,42 @@
 ﻿# TerminalConfig
 
-终端配置统一保存目录 —— 仓库即唯一真源，按终端分目录：`PowerShell/`、`Bash/`、`Wezterm/`。
+**一套终端配置，三个终端一致。** PowerShell、Git Bash、WezTerm 的真源都在这个仓库；运行态通过软链接指向这里，改仓库即改生效配置。
 
-> 本仓库承接原 `PSScript` 项目。运行态（`Documents\PowerShell`、`~/.bashrc`、`~/.config/wezterm/{config,events}`）均为指向本仓库的软链接，**改仓库即改生效配置**。
+> 本仓库承接原 `PSScript` 项目。`Documents\PowerShell`、`~/.bashrc`、`~/.bash_profile`、`~/.config/wezterm/{config,events}` 均为指向本仓库的链接。
 
-## 目录结构
+## 新用户视角
+
+### 3 步快速开始
+
+在仓库根目录执行（完整说明、预期输出与排错见 **[docs/getting-started.md](docs/getting-started.md)**）：
+
+```powershell
+# 1. 只读体检：看缺什么、准备做什么，不改系统
+pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1
+
+# 2. 一键引导：装依赖 → 建链接 → 写 Windows Terminal 设置 → 复检
+pwsh -NoProfile -File tools\Bootstrap.ps1
+
+# 3. 新开窗口验收：提示符 / z + TAB / Ctrl+t、Ctrl+r（PowerShell）/ erge
+erge
+```
+
+- 体检退出码：`0` 必装项全部就绪、`1` 有必装项待处理且至少一项可自动安装/修复、`2` 仍有必装项只能人工处理、`3` 当前不是 Windows。
+- 需要逐项挑选、预览或只装某几项时，用 `tools\Invoke-EnvSetup.ps1`（支持 `-WhatIf` / `-Only <id>` / `-Yes`）。
+- 只重建链接：`pwsh -NoProfile -File tools\Deploy.ps1`（幂等）。
+
+### 核心功能速览
+
+- **分组开关**：`erge profile list` 看当前开了哪些功能，`disable` / `enable` 按行号、区间或组 id 开关，`doctor` 解释某组为什么没生效，`diff` 只看生效项。选择写入 git 忽略的 `profile.local.json`，新开终端生效。
+- **命令速查**：`erge` 按分类列出常用命令；`erge <关键词>` 按分类/条目过滤（如 `erge pnpm`）；`erge list` 只列已启用的分类。
+- **提示符引擎**：oh-my-posh + unicorn 主题，Git 分支、路径、时间等段由主题渲染；需要 Nerd Font（`JetBrainsMono NF`）。
+- **快捷键（PowerShell）**：Tab 菜单补全、上下键历史片段搜索、`Ctrl+w` 按词删除、`Ctrl+d` 删字符不退会话、`Ctrl+t` 模糊选文件、`Ctrl+r` 模糊搜历史。
+- **智能跳转**：zoxide 的 `z` / `zi`，PowerShell 与 Git Bash 都有 TAB 补全。
+- **脚本入口**：`Invoke-EnvCheck.ps1`（只读体检）、`Bootstrap.ps1`（一键引导）、`Invoke-EnvSetup.ps1`（交互安装/修复）、`Deploy.ps1`（建立生效链接）。
+
+## 维护者视角
+
+### 目录结构
 
 ```
 TerminalConfig/
@@ -36,20 +68,21 @@ TerminalConfig/
 │   ├── Invoke-EnvCheck.ps1                # 环境体检：检测 + 计划（只读）
 │   ├── Snapshot-Env.ps1                   # 环境快照（等价性判据的采集端）
 │   ├── Compare-EnvSnapshot.ps1            # 两份快照的逐条比对
-│   ├── profile/                           # 分组真源：groups.json + 校验器 + 产物生成器
+│   ├── profile/                           # 分组真源：groups.json + help.json + 校验器 + 产物生成器
 │   ├── Invoke-EnvSetup.ps1                # 交互式安装 / 修复（默认全选）
 │   ├── env/                               # 声明式依赖清单、检测/执行模块与单测
 │   └── New-ConfigPreview.ps1              # 生成 config-preview.html 总览页
 ├── .github/workflows/ci.yml         # CI：环境模块单测 + 干净运行只读冒烟
 ├── docs/                            # 过程文档
 │   ├── .ai/                               # 进度 / 决策 / 调试 / 契约变更 / 经验库
+│   ├── getting-started.md                 # 新用户完整路径
 │   └── handoff/                           # 会话交接
 ├── .vscode/settings.json            # 集成终端字体（Nerd Font）
 ├── config-preview.html              # 生成产物（配置总览页）
 └── AGENTS.md  CHANGELOG.md  README.md
 ```
 
-## 部署方式
+### 部署方式
 
 运行 `tools/Deploy.ps1` 建立 live 软链接（幂等，可重复执行）：
 
@@ -92,7 +125,7 @@ pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1 -Json
 
 按 `tools/env/deps.json` 逐项检测（命令/版本、字体、模块、链接、Windows Terminal 设置），并做功能自检（oh-my-posh 渲染、zoxide init、PSFzf 导入），输出每项一句话用途与动作计划。**不安装、不修改任何宿主文件**。
 
-退出码：`0` 全部健康；`1` 有可自动修复的必装项；`2` 有项目需人工处理；`3` 环境不支持。脚本会先按注册表刷新当前会话 PATH，避免旧 shell 误判「已装为缺失」。
+退出码：`0` 必装项全部就绪（可选未装不影响）；`1` 有必装项未就绪，且至少一项带 winget ID 或修复方式；`2` 未就绪的必装项都没有自动处理路径，只能人工；`3` 当前不是 Windows。脚本会先按注册表刷新当前会话 PATH，避免旧 shell 误判「已装为缺失」。
 
 ### 交互式安装 / 修复
 
@@ -114,6 +147,13 @@ pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint
 ```
 
 需要 Pester 5+ 与 PSScriptAnalyzer。首次可用 `-Install` 自动下载；开发依赖落在 `%LOCALAPPDATA%\TerminalConfig\devmodules`，不进入仓库。
+
+清单与生成物门禁：
+
+```powershell
+pwsh -NoProfile -File tools\profile\Test-GroupManifest.ps1
+pwsh -NoProfile -File tools\profile\New-ProfileArtifact.ps1 -Check
+```
 
 ### 持续集成（CI）
 
