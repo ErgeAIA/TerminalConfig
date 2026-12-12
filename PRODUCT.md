@@ -1,0 +1,78 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- **主要用户：公开仓库的陌生 Windows 开发者。** 他们第一次 clone `TerminalConfig`、按 README/deploy 流程完成后打开 `config-preview.html`，用于判断「我的机器现在是什么状态、哪里要处理、下一步做什么」，再决定是否继续配置或排查。
+- **次要用户：仓库 Owner 本人。** 页面由本机生成，同时充当日常自检与速查面板。
+- 使用场景：新机初始化后、拉取仓库后、装完/升级依赖后、某个功能「没生效」时、需要临时查键位或命令时。
+
+## Product Purpose
+
+终端配置仓库（PowerShell / Git Bash / WezTerm 的单一真源）的**情境仪表盘**：在不打开终端、不读任何 Markdown 的前提下，用一个自包含 HTML 页面回答「健康与否、当前配置、下一步动作、常用速查、最近变更」。
+
+成功意味着：
+- 陌生用户在他人机器上也能读懂并行动（不依赖作者本机状态）；
+- 页面所示即真实状态（生成期从真源计算，可核验）；
+- 健康、速查、展示三类需求并列成立（当前「状态 → 配置 → 速查 → 变更 → 出处」分层即正确取舍）。
+
+## Positioning
+
+同类配置仓库通常只给 README 或脚本输出；本产品把「环境体检 + 分组计划 + live 链接 + 产物新鲜度 + 主题预览 + 变更摘要」在生成期合成一页可离线打开的仪表盘，且用 `-Check` 与 CI 保证页面不会落后于真源。一个邻居产品无法诚实复制的点：**页面与终端共用同一套品牌调色板与真源清单，二者不会漂移。**
+
+## Operating Context
+
+- Windows 10/11；PowerShell 7、Git Bash、WezTerm；依赖由 `tools/env/deps.json` 声明、`Invoke-EnvCheck.ps1` 检测。
+- 页面在仓库本机生成（`tools/New-ConfigPreview.ps1`），随仓库提交；用户直接以 `file://` 打开，离线可用。
+- 与本产品配套的日常动作：`Bootstrap.ps1` / `Deploy.ps1` / `Invoke-EnvSetup.ps1` / `erge`。
+- 生成时数据来源包括：`Invoke-EnvCheck.ps1 -Json`、`groups.json` + `help.json` + `profile.local.json` 的计划、五处 live 链接实况、`profile.generated.ps1` 指纹、`Measure-Startup`、`CHANGELOG.md`、git HEAD。
+
+## Capabilities and Constraints
+
+已确认的能力：
+- 健康区：EnvCheck 结论与退出码语义、缺失/漂移/可选未装、可复制修复命令。
+- 配置区：提示符引擎与主题（oh-my-posh / starship）、分组 on/off/skipped/ERR、live 链接状态、缓存新鲜度与启动耗时。
+- 速查区：键位、别名、命令、分组、WezTerm 键位一次搜索、可复制。
+- 变更与出处：CHANGELOG 要点、文件地图、数据出处表、对比度报告。
+
+约束（后续设计必须保留）：
+- **单文件离线**：单个 HTML/CSS/JS，无 CDN、无框架、无运行时网络请求。
+- **品牌色来自 Palette**：页面颜色只能取自 `PowerShell/Modules/TerminalConfig.Palette` 的 10 个语义色，对比度达标。
+- **生成期真实数据**：所有数字/状态在生成期从真源计算并写下出处；拿不到时标「未检测」，不得编造。
+- **不依赖 Markdown**：用户不需要读任何 `.md`，页面自己回答状态与做法。
+- 页面是本机生成时快照：`profile.local.json` 等机器专属状态会随生成者不同；必须明确标注，不能让陌生用户误以为是自己机器的状态。
+- `-Check` 稳定投影覆盖清单/主题/模板/条目；选择层不纳入投影（页面已标注边界）。
+
+## Brand Commitments
+
+- 名称：TerminalConfig；品牌字 ERGEAIA。
+- 配色：仓库唯一色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。
+- 中文界面；等宽字体优先 JetBrainsMono NF，系统回退。
+- 视觉与终端保持同一套品牌语言，不做脱离调色板的第二套设计。
+
+## Evidence on Hand
+
+- 生成器与数据/渲染模块：`tools/New-ConfigPreview.ps1`、`tools/preview/TerminalPreview.psm1`、`tools/preview/preview.template.html`
+- 产物：`config-preview.html`（约 210 KB）
+- 设计与审计：`docs/design/config-preview-dashboard.md`（问题清单、旧卡片审计、IA、出处表）
+- 验收截图：`docs/assets/preview/dashboard-{390,820,1440}.jpg` 与 `*-fold.jpg`
+- 门禁：`tools/env/tests/Preview.Tests.ps1`、CI「配置总览页数据一致性与对比度」步骤
+- 上游真源：`tools/env/deps.json`、`tools/profile/groups.json`、`tools/profile/help.json`、`CHANGELOG.md`、五处 live 链接与缓存目录
+
+## Product Principles
+
+1. **先判断，后证据**：先给状态结论与下一步动作，再给明细与出处；不把数据完整性当作目的。
+2. **真源生成，不手写**：页面上每个数字与状态都必须可追溯到生成期命令或 file:line。
+3. **陌生人可读**：不假设作者机器；机器专属状态明确标为「本机生成时快照」。
+4. **离线自足**：单文件、零外部请求；不能因为断网或缺依赖而失去核心判断。
+5. **门禁即承诺**：`-Check`、测试与 CI 是产品的一部分；页面落后于真源视为缺陷。
+
+## Accessibility & Inclusion
+
+- 正文与背景、状态色与面板组合达到 WCAG AA（正文 4.5:1，大字 3:1）；`-Contrast` 脚本断言并记录。
+- 键盘可达：跳转链接、焦点可见、速查搜索支持键盘操作；状态不只靠颜色表达（配文字标签）。
