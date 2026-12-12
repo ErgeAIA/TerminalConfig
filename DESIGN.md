@@ -15,6 +15,8 @@ colors:
   night-accent-hover: "rgb(194,70,11)"
   night-accent-foreground: "rgb(23,22,20)"
   night-accent-text: "rgb(255,179,128)"
+  night-brand: "rgb(242,87,15)"
+  night-brand-text: "rgb(255,179,128)"
   night-focus: "rgb(217,92,30)"
   night-ok: "rgb(81,145,117)"
   night-warn: "rgb(159,128,59)"
@@ -34,6 +36,8 @@ colors:
   dawn-accent-hover: "rgb(209,87,35)"
   dawn-accent-foreground: "rgb(23,22,20)"
   dawn-accent-text: "rgb(140,58,18)"
+  dawn-brand: "rgb(184,74,20)"
+  dawn-brand-text: "rgb(140,58,18)"
   dawn-focus: "rgb(176,106,63)"
   dawn-ok: "rgb(37,117,82)"
   dawn-warn: "rgb(138,100,16)"
@@ -153,10 +157,12 @@ Depth comes from tone, not shadow. Panels sit one step above the atrium floor, r
 A warm night-lamp atrium by default, with a paper-light morning variant; both share one semantic token set and one ember brand.
 
 ### Primary
-- **Accent Ember** (夜灯 `rgb(242,87,15)` / 晨光 `rgb(255,106,43)`): title highlight, eyebrow text and dot, active navigation underline, active theme button fill. It is the only color allowed to read as "brand".
+- **Brand, large tier** (`--brand`: 夜灯 `rgb(242,87,15)` / 晨光 `rgb(184,74,20)`): the title highlight, the eyebrow dot, the top gradient and the active navigation underline — anything ≥24px, bold ≥18.66px, or non-text decoration, measured against a 3:1 threshold. 晨光 uses `accent-deep` because the raw `#FF6A2B` is only 2.56:1 on paper and cannot clear that threshold; 夜灯 uses the raw accent.
+- **Brand, small tier** (`--brand-text`: 夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the readable brand tone for small text and links — eyebrow text, active navigation text, subheads, group headings, tags, dates, list markers, detail arrows. Measured against 4.5:1. 晨光 cannot use the raw `#FF6A2B` for small text either (2.41:1 on paper); it uses the theme's `accent-secondary` instead.
+- **Accent Ember** (夜灯 `rgb(242,87,15)` / 晨光 `rgb(255,106,43)`): brand fill — the active theme button, the current-theme pill — and the gradient partner on the top rule.
 - **Accent Hover** (夜灯 `rgb(194,70,11)` / 晨光 `rgb(209,87,35)`): gradient partner and hover fill.
 - **Accent Foreground** (`rgb(23,22,20)`): text on accent fills; also the night pill text.
-- **Accent Text** (夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the readable accent for small text and links. 晨光 cannot use the raw `#FF6A2B` for small text (2.41:1 on paper); it uses the theme's `accent-secondary` instead.
+- **Accent Text** (夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the same readable accent as the small brand tier; kept as a token name for links and hover text.
 
 ### Secondary
 - **Info** (夜灯 `rgb(116,128,202)` / 晨光 `rgb(67,83,184)`): informational state, active filter fill, hover tint. Night uses the theme's `info-on-dark` derivation.
@@ -196,6 +202,8 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 | `accent-hover` | `#C2460B` | `#D15723` | hover fill |
 | `accent-foreground` | `#171614` | `#171614` | text on accent |
 | `accent-text` | `#FFB380` | `#8C3A12` | accent small text/links |
+| `brand` | `#F2570F` | `#B84A14` | brand, large tier (≥24px, bold ≥18.66px, decoration) — 3:1 |
+| `brand-text` | `#FFB380` | `#8C3A12` | brand, small tier — 4.5:1 |
 | `focus` | `#D95C1E` | `#B06A3F` | focus ring |
 | `ok` | `#519175` | `#257552` | success |
 | `warn` | `#9F803B` | `#8A6410` | warning |
@@ -206,6 +214,8 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 ### Named Rules
 **The Signal-Only Rule.** OK, warn, and danger may appear only as state: values, pills, left borders, success fills. Using them as decoration is a defect.
 
+**The Two-Tier Brand Rule.** Brand color has two tiers and the size of the element picks the tier: large text and decoration use `--brand` (≥24px, bold ≥18.66px, borders, glyphs — 3:1), small text uses `--brand-text` (4.5:1). A single "brand" color for both tiers is the defect this rule exists to prevent.
+
 **The One Beam Rule.** Accent ember marks navigation and hierarchy, never large fills. A screen with more than a few ember highlights has lost the atrium.
 
 **The Theme Pair Rule.** Every color change must pass `-Contrast` in both 夜灯 and 晨光. Night status colors use the theme's `*-on-dark` derivation; dawn status colors use the theme's base values. A token that only works in one theme is not done.
@@ -215,7 +225,7 @@ A warm night-lamp atrium by default, with a paper-light morning variant; both sh
 **Display / Body / Label Fonts:** JetBrainsMono NF with CaskaydiaCove NF, FiraCode NF, Cascadia Code, Consolas, and Microsoft YaHei as fallbacks. One monospace family for the entire product; character comes from weight, scale, and tracking rather than from a second typeface.
 
 ### Hierarchy
-- **Display** (800, clamp 28–44px, line-height 1.25, tracking −0.5px): page title only; the highlighted word takes the accent text color.
+- **Display** (800, clamp 28–44px, line-height 1.25, tracking −0.5px): page title only; the highlighted word takes the large-tier brand color (`--brand`).
 - **Headline** (800, clamp 20–26px): section titles, paired with the numeric section index.
 - **Title** (700, 15px): panel and card headings.
 - **Body** (400, 15px, line-height 1.65): reading text; explanations step down to 13.5px in text muted.
@@ -247,7 +257,7 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 **Command rows + copy** pair a recessed card/code well (8px radius, 8px 10px padding, 12.5px mono, wrap-anywhere) with a raised copy button (7px radius, 5px 10px, 32px min height). Hover moves the button border to focus and text to accent text; success fills it with status OK and pill text.
 
-**Navigation** is a horizontal chip rail under the hero: 13px muted links, 2px transparent bottom border, active state in accent text with a matching underline and soft glow; the rail scrolls horizontally instead of wrapping.
+**Navigation** is a horizontal chip rail under the hero: 13px muted links, 2px transparent bottom border, active state text in the small-tier brand color with a matching 2px underline in the large-tier brand color and a soft glow; the rail scrolls horizontally instead of wrapping.
 
 **Search + filter chips** sit at the head of the quick-reference chamber: search field on surface fill with 12px radius and a focus ring; filter chips are 9px-radius pills on surface-2 with hairline borders.
 
@@ -259,7 +269,7 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 ### Do:
 - **Do** keep every surface on one of the three tonal planes and separate them with the 1px hairline.
-- **Do** use accent text for wayfinding only (eyebrow, section index, active nav, title highlight).
+- **Do** use the two brand tiers for wayfinding only: `--brand` for the title highlight, the eyebrow dot, the top gradient and the active nav underline; `--brand-text` for eyebrow text, active nav text, subheads, group headings, tags and dates.
 - **Do** give every status a word inside its pill; color is reinforcement, not the message.
 - **Do** keep body text at 15px/1.65 in text, with explanations at 13.5px in text muted.
 - **Do** use the mono family for everything, differentiating with weight and scale.

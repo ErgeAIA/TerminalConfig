@@ -53,7 +53,7 @@ web
 ## Brand Commitments
 
 - 名称：TerminalConfig；品牌字 ERGEAIA。
-- 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
+- 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；品牌色分两档：大字/装饰用 `--brand`（夜灯 `#F2570F`、晨光 `#B84A14`），小字用 `--brand-text`（两套主题均为 `accent-secondary`）；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
 - 中文界面；等宽字体优先 JetBrainsMono NF，系统回退。
 - 视觉与终端保持同一套 ErgeAIA 品牌语言；页面不另造脱离品牌族的第二套设计，也不覆盖终端调色板。
 
@@ -78,6 +78,6 @@ web
 
 ## Accessibility & Inclusion
 
-- 夜灯与晨光两套主题的正文与背景、状态色与面板组合都达到 WCAG AA（正文 4.5:1，大字/非文字 3:1）；`-Contrast` 脚本逐套断言并输出各自最低值。
+- 夜灯与晨光两套主题的正文与背景、状态色与面板组合、品牌两档都达到 WCAG AA（正文与小字品牌档 4.5:1，大字/装饰品牌档 3:1）；`-Contrast` 脚本逐套断言并输出各自最低值（现为 36 组/主题）。
 - 深底状态色使用主题的 `*-on-dark` 派生规则；浅底不使用会与晨光纸面冲突的低对比绿/红徽标（ThemeVault 记录过的 1.4:1 问题不复现）。
 - 键盘可达：夜灯/晨光切换按钮原生可聚焦、`aria-pressed` 同步；跳转链接、焦点可见、速查搜索支持键盘操作；状态不只靠颜色表达（配文字标签）。

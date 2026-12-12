@@ -567,6 +567,56 @@ Describe '颜色与对比度' {
         $names = (@($report) | ForEach-Object { $_.Name }) -join ' '
         $names | Should -Not -Match 'highlight'
     }
+
+    It '品牌分两档：--brand 用于大字/装饰，--brand-text 用于小字，两档各自达标' {
+        $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
+        $brandRows = @($report | Where-Object { $_.Name -like 'brand /*' })
+        $textRows = @($report | Where-Object { $_.Name -like 'brand-text /*' })
+        foreach ($id in @('dark', 'light')) {
+            $brand = @($brandRows | Where-Object { $_.ThemeId -eq $id })
+            $brand.Count | Should -Be 4 -Because "$id 的大字品牌档要覆盖四种表面"
+            foreach ($row in $brand) {
+                $row.Min | Should -Be 3.0 -Because '大字/装饰档门槛是 3:1'
+                $row.Ratio | Should -BeGreaterOrEqual 3.0
+                $row.Pass | Should -BeTrue
+            }
+            $text = @($textRows | Where-Object { $_.ThemeId -eq $id })
+            $text.Count | Should -Be 4 -Because "$id 的小字品牌档要覆盖四种表面"
+            foreach ($row in $text) {
+                $row.Min | Should -Be 4.5 -Because '小字档门槛是 4.5:1'
+                $row.Ratio | Should -BeGreaterOrEqual 4.5
+                $row.Pass | Should -BeTrue
+            }
+        }
+
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $rules = [regex]::Matches($template, '(?s)(?<sel>[^{}]+)\{(?<body>[^{}]*)\}')
+        $large = @(); $small = @(); $mixed = @()
+        foreach ($rule in $rules) {
+            $body = $rule.Groups['body'].Value
+            $hasText = $body -match 'var\(--brand-text\)'
+            $hasBrand = $body -match 'var\(--brand\)'
+            if (-not $hasText -and -not $hasBrand) { continue }
+            $selector = (@($rule.Groups['sel'].Value -split "`n") | Select-Object -Last 1).Trim()
+            if ($hasText -and $hasBrand) { $mixed += $selector; continue }
+            if ($hasBrand) { $large += $selector } else { $small += $selector }
+        }
+        # 大字/装饰档：顶栏渐变、eyebrow 圆点、标题强调词
+        $large.Count | Should -Be 3
+        foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
+            $large | Should -Contain $selector
+        }
+        # 小字档：eyebrow 文本、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号
+        $small.Count | Should -Be 10
+        foreach ($selector in @('.eyebrow', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx')) {
+            $small | Should -Contain $selector
+        }
+        # 激活导航：文字走小字档，2px 下划线走大字/装饰档
+        $mixed | Should -Contain '.jump a.active'
+        $script:Html | Should -Match '--brand:'
+        $script:Html | Should -Match '--brand-text:'
+    }
 }
 
 Describe '速查内容与运行态' {

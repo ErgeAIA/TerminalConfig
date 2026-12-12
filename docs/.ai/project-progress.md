@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 配置总览页品牌色分两档：大字用主色、小字用达标品牌文字色（DEC-029）
+  - `tools/preview/erge-theme.json` 每套主题新增 `brandLarge` / `brandText`：夜灯大字档 `#F2570F`（主色）、晨光大字档 `#B84A14`（`accent-deep`，Owner 拍板；晨光主色 `#FF6A2B` 对 bg 仅 2.56:1，达不到 3:1）；小字档两套主题均为 `accent-secondary`（夜灯 `#FFB380`、晨光 `#8C3A12`）
+  - 模板新增 `--brand` / `--brand-text` 两个语义令牌并按字号分档：`--brand` 用于 44px 标题强调词、eyebrow 圆点、顶栏渐变、激活导航下划线；`--brand-text` 用于 eyebrow 文本、导航激活文字、subhead、主题名、details 箭头、分组标题、速查标签、变更日期、列表符号、移动端序号
+  - `-Contrast` 原 28 组保留，新增两档各 4 组断言（大字 ≥3:1、小字 ≥4.5:1），共 36 组/主题，门槛数值未改；Pester 新增一条用例锁定分档与选择器归属
+  - 门禁：Pester **185/185**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致（stable `3bc3b530b645`）、`-Contrast` 夜灯/晨光各 36/36（最低 3.91:1 / 3.45:1）；页面 **248.5 KB**；Playwright 实测计算样式：夜灯标题 `rgb(242,87,15)`、晨光标题 `rgb(184,74,20)`
+  - 截图：`docs/assets/preview/brand-night-title.jpg`、`brand-dawn-title.jpg`、`brand-night-optional.jpg`；同步刷新 `theme-{night,dawn}-1440.jpg` 与 `dashboard-{390,820,1440}[-fold].jpg`
+  - 未验证：Owner 对晨光标题深橙的视觉验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 配置总览页新增「工具」章节（DEC-028）
   - `tools/env/deps.json` 21 项全部新增 `summary` / `why[2]` / `usage[2]` / `install`：定位、用途、真实命令与安装方式均由清单驱动；命令取自仓库现有用法或工具官方命令
   - 生成器新增 `Get-PreviewToolList` / `Format-PreviewToolsHtml`：新章节位于「当前配置」之后、「速查」之前，编号 03，导航同步；每个工具一个原生 `<details>`（默认折叠），summary 为工具名 `h3` + 必装/可选 + 状态 pill，正文含用途、命令与安装；命令复制复用既有 `data-copy` 交互

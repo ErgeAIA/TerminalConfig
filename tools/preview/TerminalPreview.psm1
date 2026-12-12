@@ -167,6 +167,10 @@ function Get-PreviewThemeTokenSet {
         $accentHover = ConvertFrom-HexColor -Hex "$($theme.accentHover)"
         $accentFg = ConvertFrom-HexColor -Hex "$($theme.accentForeground)"
         $accentText = ConvertFrom-HexColor -Hex "$($theme.accentSecondary)"
+        # 品牌两档：大字/装饰档（--brand，门槛 3:1）与小字档（--brand-text，门槛 4.5:1）。
+        # 取值来自 erge-theme.json 的 brandLarge / brandText：主题自带的品牌色位，不在代码里写死。
+        $brandLarge = ConvertFrom-HexColor -Hex "$($theme.brandLarge)"
+        $brandText = ConvertFrom-HexColor -Hex "$($theme.brandText)"
         $focus = ConvertFrom-HexColor -Hex "$($theme.focus)"
         $ok = Get-PreviewStatusRgb -Theme $theme -Role 'ok'
         $warn = Get-PreviewStatusRgb -Theme $theme -Role 'warn'
@@ -189,6 +193,8 @@ function Get-PreviewThemeTokenSet {
             'accent-hover'     = $accentHover
             'accent-foreground' = $accentFg
             'accent-text'      = $accentText
+            'brand'            = $brandLarge
+            'brand-text'       = $brandText
             'focus'            = $focus
             'ok'               = $ok
             'warn'             = $warn
@@ -206,7 +212,8 @@ function Get-PreviewThemeTokenSet {
         $tokens['code'] = $tokens['card']
         $tokens['dim'] = $tokens['text-muted']
         $tokens['muted'] = $tokens['text-dim']
-        $tokens['brand'] = $tokens['accent-text']
+        $tokens['brand'] = ConvertTo-RgbCss $brandLarge
+        $tokens['brand-text'] = ConvertTo-RgbCss $brandText
         $tokens['link'] = $tokens['accent-text']
         $tokens['high'] = ConvertTo-RgbCss (ConvertFrom-HexColor -Hex "$($theme.accentSecondary)")
 
@@ -240,6 +247,15 @@ function Get-PreviewThemeTokenSet {
             @{ Name = 'danger / bg-surface-2 · 行动卡边框'; Fg = $danger; Bg = $surface2; Min = 3.0; Scope = '非文字' }
             @{ Name = 'focus / bg · 焦点环'; Fg = $focus; Bg = $bg; Min = 3.0; Scope = '非文字' }
             @{ Name = 'focus / bg-surface-2 · 焦点环'; Fg = $focus; Bg = $surface2; Min = 3.0; Scope = '非文字' }
+            # 品牌两档：大字/装饰用 --brand（3:1），小字用 --brand-text（4.5:1）。
+            @{ Name = 'brand / bg · 标题强调（大字）'; Fg = $brandLarge; Bg = $bg; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'brand / bg-surface · 大字品牌档'; Fg = $brandLarge; Bg = $surface; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'brand / bg-surface-2 · 大字品牌档'; Fg = $brandLarge; Bg = $surface2; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'brand / card · 大字品牌档'; Fg = $brandLarge; Bg = $card; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'brand-text / bg · 小字品牌档'; Fg = $brandText; Bg = $bg; Min = 4.5; Scope = '小字' }
+            @{ Name = 'brand-text / bg-surface · 小字品牌档'; Fg = $brandText; Bg = $surface; Min = 4.5; Scope = '小字' }
+            @{ Name = 'brand-text / bg-surface-2 · 小字品牌档'; Fg = $brandText; Bg = $surface2; Min = 4.5; Scope = '小字' }
+            @{ Name = 'brand-text / card · 小字品牌档'; Fg = $brandText; Bg = $card; Min = 4.5; Scope = '小字' }
         )
 
         $report = foreach ($pair in $pairs) {
@@ -1781,7 +1797,7 @@ function Format-PreviewPaletteHtml {
     param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<p class="note">页面 chrome 取 ThemeVault <code>erge</code> 夜灯/晨光（本地快照 <code>tools/preview/erge-theme.json</code>）。终端主题的 ANSI 原色未改，终端侧仍使用 <code>TerminalConfig.Palette</code>；本页正文不再从终端调色板取色。</p>')
-    $showTokens = @('bg', 'bg-surface', 'bg-surface-2', 'text', 'text-muted', 'accent', 'accent-text', 'ok', 'warn', 'danger')
+    $showTokens = @('bg', 'bg-surface', 'bg-surface-2', 'text', 'text-muted', 'accent', 'accent-text', 'brand', 'brand-text', 'ok', 'warn', 'danger')
     foreach ($id in @('dark', 'light')) {
         $theme = $Snapshot.Theme.Themes[$id]
         $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '（' + $id + '）· ' + (ConvertTo-HtmlText $theme.ThemeName) + '</h3><div class="swatches">')
