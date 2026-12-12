@@ -160,6 +160,13 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .theme-head>div{min-width:110px}
 .theme-head strong{display:block;font-size:15px}
 .theme-head .theme-name{font-size:20px;color:var(--brand-text)}
+.theme-preview-state{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:7px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.theme-preview-state[hidden]{display:none}
+.theme-preview-state .kicker{margin:0}
+.theme-preview-state strong{font-size:13px;color:var(--brand-text)}
+.theme-reset{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text-muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;cursor:pointer;min-height:28px}
+.theme-reset:hover{color:var(--brand-text);border-color:var(--focus)}
+.theme-cmd-list{margin-top:10px}
 .prompt-preview{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;min-height:58px}
 .prompt-empty{color:var(--dim);font-size:13px}
 .theme-pills{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
@@ -588,21 +595,64 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     });
   });
 
-  // 主题预览
+  // 主题预览：只改本页（主题文件 / 预览标记 / 切换命令），不改 groups.json，
+  // 也不改「当前主题」标签——当前值始终由生成时的数据决定。
   var themePills = Array.prototype.slice.call(document.querySelectorAll('.theme-pill'));
-  themePills.forEach(function(pill){
-    pill.addEventListener('click', function(){
-      var name = pill.getAttribute('data-theme');
-      themePills.forEach(function(p){ var on = p === pill; p.classList.toggle('is-current', on); p.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-      document.querySelectorAll('.theme-preview').forEach(function(box){
-        box.hidden = box.getAttribute('data-theme') !== name;
-      });
-      var label = document.getElementById('curThemeLbl');
-      if (label) label.textContent = name;
-      var box = document.getElementById('promptBox');
-      if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+  var themeFileLbl = document.getElementById('themeFileLbl');
+  var previewState = document.getElementById('themePreviewState');
+  var previewLbl = document.getElementById('previewThemeLbl');
+  var resetBtn = document.getElementById('themeResetBtn');
+  var themeCmdText = document.getElementById('themeCmdText');
+  var themeCmdDesc = document.getElementById('themeCmdDesc');
+  var themeCmdCopy = document.getElementById('themeCmdCopy');
+  var initialThemeFile = themeFileLbl ? themeFileLbl.textContent : '';
+  var initialThemeCmd = themeCmdText ? themeCmdText.textContent : '';
+  var initialThemeDesc = themeCmdDesc ? themeCmdDesc.textContent : '';
+
+  function setThemeCommand(cmd, desc){
+    if (themeCmdText) themeCmdText.textContent = cmd;
+    if (themeCmdDesc) themeCmdDesc.textContent = desc;
+    if (themeCmdCopy) themeCmdCopy.setAttribute('data-copy', cmd);
+  }
+
+  function selectTheme(pill){
+    var name = pill.getAttribute('data-theme');
+    var file = pill.getAttribute('data-file') || '';
+    var command = pill.getAttribute('data-command') || '';
+    var isCurrent = pill.getAttribute('data-current') === 'true';
+    themePills.forEach(function(p){ var on = p === pill; p.classList.toggle('is-current', on); p.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('.theme-preview').forEach(function(box){
+      box.hidden = box.getAttribute('data-theme') !== name;
     });
+    if (themeFileLbl) themeFileLbl.textContent = isCurrent ? initialThemeFile : file;
+    if (isCurrent) {
+      if (previewState) previewState.hidden = true;
+      setThemeCommand(initialThemeCmd, initialThemeDesc);
+    } else {
+      if (previewState) previewState.hidden = false;
+      if (previewLbl) previewLbl.textContent = '预览：' + name;
+      setThemeCommand(command, '切到 ' + name + '；重启 shell 生效');
+    }
+    var box = document.getElementById('promptBox');
+    if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+  }
+
+  themePills.forEach(function(pill){
+    pill.addEventListener('click', function(){ selectTheme(pill); });
   });
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function(){
+      var currentPill = themePills.filter(function(p){ return p.getAttribute('data-current') === 'true'; })[0];
+      if (currentPill) { selectTheme(currentPill); return; }
+      // 当前引擎不是 oh-my-posh 主题（如 starship）时没有当前 pill：直接回到生成时状态。
+      themePills.forEach(function(p){ p.classList.remove('is-current'); p.setAttribute('aria-pressed','false'); });
+      document.querySelectorAll('.theme-preview').forEach(function(box){ box.hidden = true; });
+      if (themeFileLbl) themeFileLbl.textContent = initialThemeFile;
+      if (previewState) previewState.hidden = true;
+      setThemeCommand(initialThemeCmd, initialThemeDesc);
+    });
+  }
 
   // 速查搜索
   var input = document.getElementById('q');

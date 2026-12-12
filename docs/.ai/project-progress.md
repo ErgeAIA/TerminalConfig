@@ -21,6 +21,15 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 主题预览联动「主题文件」+ `erge profile theme`（DEC-036）
+  - 页面主题 pill 改为枚举 `PowerShell/themes/*.omp.json`（不硬编码），每个 pill 带真实文件路径与 `erge profile theme <id>` 命令；根目录历史主题 `erge-cyberpunk.omp.json` 不再进入 pill 列表
+  - 点击 pill 只改预览：更新「主题文件」、显示「预览：<id>」与「返回当前」、更新可复制命令；「当前主题」标签由 `groups.json` 推导，点击不再改写；返回当前恢复文件/命令/预览态
+  - 新命令 `erge profile theme [<id>]`：无参列出并标当前；带 id 校验存在后写 `groups.json` 的 `brand.prompt` → `poshTheme.theme`；写回保留 BOM/换行/缩进/末尾换行，除目标行外逐字不变；幂等不写；未知主题报错并列出可选值；改完重建 PowerShell 与 Bash 产物，输出「已切换，重启 shell 生效」
+  - 新增 `Get-ProfileThemeCatalog` / `Get-ProfilePoshTheme` / `Set-ProfilePoshTheme`（TerminalConfig.Groups）；`Show-ErgeProfile` 增加 `theme` 子命令与 `list` 提示
+  - 测试：新增 `Theme.Tests.ps1`（8 项：真源列表、当前值解析、未知主题不写、单行写回格式、幂等、命令输出/参数校验），`Preview.Tests.ps1` 新增 5 项主题联动；品牌小字档选择器计数 10 → 12（新增 `.theme-preview-state strong` / `.theme-reset:hover`）
+  - 门禁：`New-ConfigPreview -Check` 一致（264.8 KB，stable `85d6d3a1e712`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **205/205**、PSScriptAnalyzer clean；Playwright 1440 点击 `jandedobbeleer` 与「返回当前」联动通过、无控制台错误、无横向滚动
+  - 截图：`docs/assets/preview/theme-switch-{jandedobbeleer,reset,current}-night-1440.jpg`
+  - 未验证：Owner 验收；真实切换默认主题后的新 shell 观感；GitHub Actions 未推送
 - **最后更新**：2026-12-12 徽章与主题切换同排 + 版本号单源（DEC-035）
   - 仓库根新增 `VERSION`（`0.1.0`，SemVer）；生成器新增 `Get-PreviewVersion`，只读并校验 `^\d+\.\d+\.\d+$`，缺失/非法即拒绝生成；页面显示 `v0.1.0`，`v` 前缀由渲染层添加
   - 稳定投影 `schemaVersion` 4 → 5，新增 `version`；`-Check` 对 `VERSION` 变化敏感（改后未重新生成会因 stable 哈希不一致失败）；`Test-PreviewPage` 增加可选 `-VersionPath` 供测试注入

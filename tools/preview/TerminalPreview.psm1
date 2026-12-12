@@ -684,27 +684,41 @@ function Get-PreviewThemeSet {
         $engineReason = "brand.prompt 状态：$($promptGroup[0].Status)（$($promptGroup[0].Reason)）"
     }
 
+    # 主题列表的唯一真源是 PowerShell/themes/*.omp.json；不硬编码，也不把
+    # 仓库根的历史主题（erge-cyberpunk.omp.json）混进可切换列表——它不在
+    # groups.json 的 themes/<id>.omp.json 约定内，erge profile theme 无法选中。
     $themes = @()
     $themesDir = Join-Path $RepoRoot 'PowerShell\themes'
     if (Test-Path -LiteralPath $themesDir) {
-        foreach ($file in (Get-ChildItem -LiteralPath $themesDir -Filter '*.omp.json' | Sort-Object Name)) {
+        foreach ($file in @(Get-ChildItem -LiteralPath $themesDir -Filter '*.omp.json' -File | Sort-Object Name)) {
             $name = $file.BaseName -replace '\.omp$', ''
             $html = ''
             if ($RenderPrompt) {
                 $raw = Get-PreviewOmpPrompt -ConfigPath $file.FullName -RepoRoot $RepoRoot
                 if ($raw) { $html = Get-PreviewAnsiHtml $raw }
             }
-            $themes += [pscustomobject]@{ Name = $name; Path = $file.FullName; Html = $html; Current = ($name -eq $currentTheme) }
+            $themes += [pscustomobject]@{
+                Name    = $name
+                Path    = $file.FullName
+                File    = "PowerShell/themes/$($file.Name)"
+                Command = "erge profile theme $name"
+                Html    = $html
+                Current = ($name -eq $currentTheme)
+            }
         }
     }
-    $rootTheme = Join-Path $RepoRoot 'PowerShell\erge-cyberpunk.omp.json'
-    if (Test-Path -LiteralPath $rootTheme) {
-        $html = ''
-        if ($RenderPrompt) {
-            $raw = Get-PreviewOmpPrompt -ConfigPath $rootTheme -RepoRoot $RepoRoot
-            if ($raw) { $html = Get-PreviewAnsiHtml $raw }
-        }
-        $themes += [pscustomobject]@{ Name = 'erge-cyberpunk'; Path = $rootTheme; Html = $html; Current = ('erge-cyberpunk' -eq $currentTheme) }
+
+    $currentFile = ''
+    if ($configPath) {
+        $currentFile = $configPath -replace [regex]::Escape($RepoRoot + '\'), '' -replace '\\', '/'
+    }
+    $currentEntry = @($themes | Where-Object { $_.Current } | Select-Object -First 1)
+    $currentCommand = ''
+    if ($currentEntry.Count -gt 0) {
+        $currentCommand = "$($currentEntry[0].Command)"
+    }
+    elseif ($engine -eq 'starship') {
+        $currentCommand = 'erge profile enable brand.prompt.starship'
     }
 
     $currentHtml = ''
@@ -724,13 +738,15 @@ function Get-PreviewThemeSet {
     }
 
     return [pscustomobject]@{
-        Engine        = $engine
-        EngineReason  = $engineReason
-        CurrentTheme  = $currentTheme
-        ConfigPath    = $configPath
-        CurrentHtml   = $currentHtml
-        Themes        = @($themes)
-        RenderEnabled = $RenderPrompt
+        Engine         = $engine
+        EngineReason   = $engineReason
+        CurrentTheme   = $currentTheme
+        ConfigPath     = $configPath
+        CurrentFile    = $currentFile
+        CurrentCommand = $currentCommand
+        CurrentHtml    = $currentHtml
+        Themes         = @($themes)
+        RenderEnabled  = $RenderPrompt
     }
 }
 
@@ -1543,15 +1559,19 @@ function Format-PreviewThemePanelHtml {
         'none' { '未启用' }
         default { '未检测' }
     }
+    $currentFile = if ($prompt.PSObject.Properties['CurrentFile']) { "$($prompt.CurrentFile)" } else { '' }
+    if (-not $currentFile -and $prompt.PSObject.Properties['ConfigPath'] -and $prompt.ConfigPath) {
+        $currentFile = $prompt.ConfigPath -replace [regex]::Escape($Snapshot.RepoRoot + '\'), '' -replace '\\', '/'
+    }
+    $currentCommand = if ($prompt.PSObject.Properties['CurrentCommand']) { "$($prompt.CurrentCommand)" } else { '' }
+
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<div class="theme-head"><div><span class="kicker">当前引擎</span><strong>' + (ConvertTo-HtmlText $engineText) + '</strong></div>')
     $null = $html.Append('<div><span class="kicker">当前主题</span><strong class="theme-name" id="curThemeLbl">' + (ConvertTo-HtmlText $prompt.CurrentTheme) + '</strong></div>')
-    if ($prompt.ConfigPath) {
-        $rel = $prompt.ConfigPath -replace [regex]::Escape($Snapshot.RepoRoot + '\'), '' -replace '\\', '/'
-        $null = $html.Append('<div><span class="kicker">主题文件</span><code>' + (ConvertTo-HtmlText $rel) + '</code></div>')
-    }
+    $null = $html.Append('<div><span class="kicker">主题文件</span><code id="themeFileLbl">' + (ConvertTo-HtmlText $(if ($currentFile) { $currentFile } else { '—' })) + '</code></div>')
     $null = $html.Append('</div>')
-    $null = $html.Append('<p class="note">主题由 <code>tools/profile/groups.json</code> 的 <code>brand.prompt</code> 选择；文件本体在 <code>PowerShell/themes/</code>。改选择 → 改 groups.json；改外观 → 改主题文件。</p>')
+    $null = $html.Append('<p class="theme-preview-state" id="themePreviewState" hidden><span class="kicker">预览</span><strong id="previewThemeLbl"></strong><button type="button" class="theme-reset" id="themeResetBtn">返回当前</button></p>')
+    $null = $html.Append('<p class="note">主题由 <code>tools/profile/groups.json</code> 的 <code>brand.prompt</code> 选择；文件本体在 <code>PowerShell/themes/</code>。点击下方主题只在本页预览，不改配置；<code>erge profile theme &lt;id&gt;</code> 才是真正切换。</p>')
     if ($prompt.EngineReason) { $null = $html.Append('<p class="note">' + (ConvertTo-HtmlText $prompt.EngineReason) + '</p>') }
     $null = $html.Append('<div class="prompt-preview" id="promptBox">' + $prompt.CurrentHtml + '</div>')
 
@@ -1560,7 +1580,9 @@ function Format-PreviewThemePanelHtml {
         $null = $html.Append('<p class="kicker">主题预览（点击切换，只影响本页）</p><div class="theme-pills" role="group" aria-label="主题预览">')
         foreach ($theme in $renderable) {
             $current = if ($theme.Current) { ' is-current' } else { '' }
-            $null = $html.Append("<button type=""button"" class=""theme-pill$current"" data-theme=""$(ConvertTo-HtmlText $theme.Name)"" aria-pressed=""$(if ($theme.Current) { 'true' } else { 'false' })"">$(ConvertTo-HtmlText $theme.Name)</button>")
+            $file = if ($theme.PSObject.Properties['File']) { "$($theme.File)" } else { '' }
+            $command = if ($theme.PSObject.Properties['Command']) { "$($theme.Command)" } else { "erge profile theme $($theme.Name)" }
+            $null = $html.Append("<button type=""button"" class=""theme-pill$current"" data-theme=""$(ConvertTo-HtmlText $theme.Name)"" data-file=""$(ConvertTo-HtmlText $file)"" data-command=""$(ConvertTo-HtmlText $command)"" data-current=""$(if ($theme.Current) { 'true' } else { 'false' })"" aria-pressed=""$(if ($theme.Current) { 'true' } else { 'false' })"">$(ConvertTo-HtmlText $theme.Name)</button>")
         }
         $null = $html.Append('</div><div class="theme-previews">')
         foreach ($theme in $renderable) {
@@ -1574,11 +1596,19 @@ function Format-PreviewThemePanelHtml {
         $null = $html.Append('<p class="note">' + $reason + '</p>')
     }
 
+    $themeCmd = if ($currentCommand) { $currentCommand } else { 'erge profile theme <id>' }
+    $themeCmdDesc = if ($currentCommand) { '当前主题的切换命令；重启 shell 生效' } else { '把 <id> 换成上方任一同名主题' }
+    $null = $html.Append('<div class="cmd-list theme-cmd-list"><span class="kicker">切换命令</span>')
+    $null = $html.Append('<div class="cmd-row"><code id="themeCmdText">' + (ConvertTo-HtmlText $themeCmd) + '</code><span id="themeCmdDesc">' + (ConvertTo-HtmlText $themeCmdDesc) + '</span><button type="button" class="copy" id="themeCmdCopy" data-copy="' + (ConvertTo-HtmlText $themeCmd) + '">复制</button></div>')
+    $null = $html.Append('</div>')
+
     $null = $html.Append('<div class="cmd-list"><span class="kicker">怎么换</span>')
     foreach ($cmd in @(
+            @{ Text = 'erge profile theme'; Desc = '列出 PowerShell/themes 里的主题并标出当前值' }
+            @{ Text = 'erge profile theme <id>'; Desc = '切换 oh-my-posh 主题（id 见上方 pill），重启 shell 生效' }
             @{ Text = 'erge profile list'; Desc = '查看提示符组当前状态' }
             @{ Text = 'erge profile enable brand.prompt.starship'; Desc = '切到 starship（需已安装）' }
-            @{ Text = 'erge profile enable brand.prompt'; Desc = '切回 oh-my-posh + unicorn' }
+            @{ Text = 'erge profile enable brand.prompt'; Desc = '切回 oh-my-posh + 当前主题' }
             @{ Text = 'pwsh -NoProfile -File tools\profile\New-ProfileArtifact.ps1'; Desc = '改完 groups.json 后重建启动产物' }
         )) {
         $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $cmd.Text) + '</code><span>' + (ConvertTo-HtmlText $cmd.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $cmd.Text) + '">复制</button></div>')
@@ -2110,7 +2140,7 @@ Export-ModuleMember -Function @(
     'Get-PreviewChangelog', 'Get-PreviewWeztermKeyList', 'Get-PreviewLinkState', 'Get-PreviewArtifact',
     'Get-PreviewPlan', 'Get-PreviewGit', 'Get-PreviewQuickItemList', 'ConvertTo-PreviewActionList',
     'Get-PreviewStringHash', 'Get-PreviewFileHash', 'ConvertTo-PreviewJsonForHtml',
-    'Get-PreviewThemeSet', 'Get-PreviewToolList', 'Format-PreviewToolsHtml'
+    'Get-PreviewThemeSet', 'Format-PreviewThemePanelHtml', 'Get-PreviewToolList', 'Format-PreviewToolsHtml'
 )
 
 

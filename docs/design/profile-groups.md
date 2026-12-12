@@ -2,7 +2,7 @@
 title: 配置分组化设计（Phase 1）
 type: design
 project: TerminalConfig
-updated: 2026-12-02
+updated: 2026-12-12
 status: Phase 2a–2e 已落地（DEC-018），本文含实现期修正
 description: >
   把快捷键、别名/函数、品牌字、欢迎屏、erge 帮助、集成能力从「写死在入口文件」变成
@@ -82,7 +82,7 @@ Phase 0 的基线见 `tests/snapshots/README.md`。本文所有数字都来自�
 | `psreadline` | `chord` + `function` | `Set-PSReadLineKeyHandler` |
 | `alias` | `name` + `definition` | `Set-Alias -Scope Global` |
 | `function` | `name` + `module` + `export` | 从模块导出并注入全局 |
-| `poshTheme` | `theme` | `oh-my-posh init pwsh --config` |
+| `poshTheme` | `theme` | `oh-my-posh init pwsh --config`；`erge profile theme <id>` 从 `PowerShell/themes/*.omp.json` 选择 |
 | `zoxide` | — | `zoxide init powershell` + 补全器 + 预测器注册 |
 | `psfzf` | `chords` | `Import-Module PSFzf` + `Set-PsFzfOption`（onidle） |
 | `logo` | `art` | 渲染像素字 |
@@ -127,6 +127,8 @@ Phase 0 的基线见 `tests/snapshots/README.md`。本文所有数字都来自�
 | `welcome.hardware` | 硬件行（注册表 CPU + 显存最大独显） | — | true |
 
 注意 `brand.prompt` 与 `brand.logo` 是两处独立显示"ErgeAIA"：前者在 `themes/*.omp.json` 的 `template` 里，后者在像素字里。改品牌名必须同时改两处，故设为两个组而不是一个——否则用户关掉像素字会把提示符里的品牌名一起关掉。
+
+`brand.prompt` 的 `poshTheme.theme` 只接受 `themes/<id>.omp.json`。`<id>` 的可用值来自 `PowerShell/themes/*.omp.json` 的真实文件，不维护第二份列表。`erge profile theme` 无参时列出主题并标出当前值；带 `<id>` 时只改这一项（保留 BOM、换行风格与缩进，除目标行外逐字不变），切到当前主题不写文件；改完会重建 PowerShell 与 Bash 两侧启动产物，重启 shell 生效。
 
 ### 集成（kind=integration）
 

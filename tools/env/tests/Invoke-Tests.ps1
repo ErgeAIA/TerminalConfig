@@ -34,6 +34,7 @@ $result = Invoke-Pester -Path @(
     (Join-Path $PSScriptRoot 'TerminalEnv.Apply.Tests.ps1'),
     (Join-Path $PSScriptRoot 'ProfileGroups.Tests.ps1'),
     (Join-Path $PSScriptRoot 'ProfileArtifact.Tests.ps1'),
+    (Join-Path $PSScriptRoot 'Theme.Tests.ps1'),
     (Join-Path $PSScriptRoot 'PromptRuntime.Tests.ps1'),
     (Join-Path $PSScriptRoot 'Tools.Tests.ps1'),
     (Join-Path $PSScriptRoot 'ToolsRuntime.Tests.ps1'),

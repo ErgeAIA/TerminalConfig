@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-036: 主题预览联动「主题文件」，新增 erge profile theme
+
+- **日期**：2026-12-12
+- **背景**：Owner 截图指出「当前配置」里点击主题 pill 后提示符预览变了，但「主题文件」始终是 `PowerShell/themes/unicorn.omp.json`，也不告诉用户怎么真正切换，预览没有意义。仓库已有 11 套 `PowerShell/themes/*.omp.json`，但此前只能手改 `groups.json`，没有命令面。
+- **决策**：
+  - 页面主题列表的唯一真源是 `PowerShell/themes/*.omp.json`（生成时 `Get-ChildItem` 枚举），不再硬编码；每个 pill 带 `data-file`（`PowerShell/themes/<id>.omp.json`）与 `data-command`（`erge profile theme <id>`）。仓库根的历史文件 `erge-cyberpunk.omp.json` 不进入 pill 列表——它不在 `themes/<id>.omp.json` 约定内，命令无法选中；稳定投影仍覆盖它的内容。
+  - 当前与预览分离：当前主题仍由 `groups.json` 的 `brand.prompt` → `poshTheme.theme` 推导；点击 pill 只更新「主题文件」标签、`预览：<id>` 状态、`返回当前` 按钮与切换命令，**不再改写**「当前主题」标签（旧实现会把 `curThemeLbl` 改成所选主题）。`返回当前` 恢复文件路径、命令与当前提示符。
+  - 主题区新增一条可复制的切换命令行（`id=themeCmdText` / `themeCmdCopy`，复用全局 `data-copy`）；「怎么换」补 `erge profile theme` 与 `erge profile theme <id>` 两条说明。
+  - 新命令 `erge profile theme [<id>]`（`Show-ErgeProfile` 的子命令）：无参列出 `PowerShell/themes/*.omp.json` 并标出当前值；带 `<id>` 时校验文件存在，把 `groups.json` 中 `brand.prompt` 的 `poshTheme` item 的 `theme` 改为 `themes/<id>.omp.json`；写回保留 BOM、换行风格、缩进与末尾换行，`ConvertTo-Json -Depth 6` 往返后除目标行外逐字一致；切到当前主题直接返回、不写文件；未知主题报错并列出可选值，不写文件；改完按 `enable` / `disable` 的现有模式重建 PowerShell 与 Bash 产物，输出「已切换，重启 shell 生效」。
+  - 主题列表/读取/写回逻辑放在 `TerminalConfig.Groups`（`Get-ProfileThemeCatalog` / `Get-ProfilePoshTheme` / `Set-ProfilePoshTheme`），命令 UI 留在 `Show-ErgeProfile`，不改 CLI 入口。
+- **取舍依据**：写回没有采用「整文件重排」的自由格式，而是先验证 `ConvertTo-Json` 往返稳定性：实测原文件与往返结果仅差末尾换行（补回后完全一致），因此可安全使用结构化写回，并由测试锁定「除目标行外零差异」。主题列表只认 `themes/` 目录，是为了让页面上的每个 pill 都能对应一条真正可执行的 `erge profile theme <id>`；保留根目录历史主题但不展示，避免给出无效命令。当前值不由点击改写，是为了让「当前」始终是配置事实，预览只是预览。
+- **验证**：`New-ConfigPreview -Check` 一致（264.8 KB，stable `85d6d3a1e712`，≤300 KB）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **205/205**（新增 `Theme.Tests.ps1` 8 项 + `Preview.Tests.ps1` 5 项；原有用例未弱化，仅品牌小字档选择器计数随新增 `.theme-preview-state strong` / `.theme-reset:hover` 由 10 调整为 12）、PSScriptAnalyzer clean；Playwright 1440×900 实测：点击 `jandedobbeleer` 后文件变 `PowerShell/themes/jandedobbeleer.omp.json`、命令变 `erge profile theme jandedobbeleer`、预览态显示「预览：jandedobbeleer」、当前主题仍为 `unicorn`；点「返回当前」后文件/命令/预览态恢复，`scrollWidth == clientWidth`，无控制台错误。
+- **截图**：`docs/assets/preview/theme-switch-jandedobbeleer-night-1440.jpg`（点击后）、`theme-switch-reset-night-1440.jpg`（返回当前后）、`theme-switch-current-night-1440.jpg`（初始态）。
+- **未验证**：Owner 对主题区预览联动与命令文案的验收；真实运行 `erge profile theme <id>` 后新开 shell 的提示符观感（本机未切换默认主题，写回逻辑在临时副本上验证）；GitHub Actions 未推送。
+
 ## DEC-035: GitHub 徽章与主题切换同排，版本号以仓库根 VERSION 为单源
 
 - **日期**：2026-12-12

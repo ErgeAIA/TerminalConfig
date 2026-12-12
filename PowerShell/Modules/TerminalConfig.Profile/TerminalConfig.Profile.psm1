@@ -916,6 +916,8 @@ function Show-ErgeProfile {
     $manifest = Get-ErgeManifest
     $repoRoot = $script:RepoRoot
     $localPath = Join-Path $repoRoot 'profile.local.json'
+    $groupsPath = Join-Path $repoRoot 'tools\profile\groups.json'
+    $themesDir = Join-Path $repoRoot 'PowerShell\themes'
 
     $action = if ($Arguments -and $Arguments.Count -gt 0) { "$($Arguments[0])" } else { 'list' }
     # 选择器可以是多个：行号 / 行号区间 / 组 id，可混用并用逗号或空格分隔
@@ -946,6 +948,7 @@ function Show-ErgeProfile {
                 @{ Cmd = 'erge profile disable 3-6,9'; Desc = '一次关掉第 3 到 6 行和第 9 行' }
                 @{ Cmd = 'erge profile disable help.ollama'; Desc = '用组 id 关（适合写进脚本）' }
                 @{ Cmd = 'erge profile enable 3'; Desc = '重新打开第 3 行那组' }
+                @{ Cmd = 'erge profile theme'; Desc = '列出 oh-my-posh 主题，标出当前值' }
                 @{ Cmd = 'erge profile doctor'; Desc = '某组没生效？查原因并给安装/关闭命令' }
                 @{ Cmd = 'erge profile diff'; Desc = '只看当前生效了哪些' }
             )
@@ -1038,6 +1041,67 @@ function Show-ErgeProfile {
                 Write-Host ($palette.warn + '  Bash 产物重建失败，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
             }
         }
+        'theme' {
+            $catalog = @(Get-ProfileThemeCatalog -ThemesDir $themesDir)
+            $current = Get-ProfilePoshTheme -ManifestPath $groupsPath
+
+            if ($selector.Count -gt 1) {
+                Write-Host ($palette.warn + '  用法：erge profile theme [<id>]' + $palette.reset)
+                Write-Host ($palette.muted + '  例：erge profile theme · erge profile theme jandedobbeleer' + $palette.reset)
+                return
+            }
+
+            if ($selector.Count -eq 0) {
+                Write-Host ''
+                Write-Host ($palette.brand + '  oh-my-posh 主题' + $palette.reset + $palette.muted + '  (来源：PowerShell/themes/*.omp.json)' + $palette.reset)
+                Write-Host ''
+                foreach ($theme in $catalog) {
+                    $isCurrent = $current -and "$($theme.Id)" -eq "$($current.ThemeId)"
+                    $mark = if ($isCurrent) { $palette.ok + '●' + $palette.reset } else { ' ' }
+                    $name = if ($isCurrent) { $palette.ok + $theme.Id + $palette.reset } else { $theme.Id }
+                    $suffix = if ($isCurrent) { $palette.muted + '  当前' + $palette.reset } else { '' }
+                    Write-Host ('  ' + $mark + ' ' + $name + $suffix)
+                }
+                Write-Host ''
+                Write-Host ($palette.text + '  切换：erge profile theme <id>' + $palette.reset)
+                Write-Host ($palette.muted + '  例：erge profile theme jandedobbeleer；重启 shell 生效' + $palette.reset)
+                Write-Host ''
+                return
+            }
+
+            $themeId = "$($selector[0])"
+            $result = Set-ProfilePoshTheme -ManifestPath $groupsPath -ThemesDir $themesDir -ThemeId $themeId
+            if (-not $result.Ok) {
+                Write-Host ($palette.danger + "  $($result.Error)" + $palette.reset)
+                if ($result.Available.Count -gt 0) {
+                    Write-Host ($palette.muted + "  可选：$($result.Available -join ', ')" + $palette.reset)
+                }
+                return
+            }
+            if (-not $result.Changed) {
+                Write-Host ($palette.muted + "  已是当前主题：$themeId（未改动）" + $palette.reset)
+                return
+            }
+
+            Write-Host ($palette.ok + '  已切换，重启 shell 生效' + $palette.reset)
+            Write-Host ($palette.muted + "  $($result.Previous) → $themeId · $($result.ThemeFile)" + $palette.reset)
+            $brandEntry = @($listPlan.Groups | Where-Object { "$($_.Id)" -eq 'brand.prompt' } | Select-Object -First 1)
+            if ($brandEntry.Count -gt 0 -and "$($brandEntry[0].Status)" -ne 'loaded') {
+                Write-Host ($palette.warn + '  注意：当前提示符不是 oh-my-posh（brand.prompt 未生效）；先 erge profile enable brand.prompt' + $palette.reset)
+            }
+            if (Invoke-ProfileArtifactRegenerate -Target PowerShell) {
+                Write-Host ($palette.muted + '  已重建 PowerShell 启动产物' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  PowerShell 启动产物重建失败，新开终端会走旧加载路径' + $palette.reset)
+            }
+            if (Invoke-ProfileArtifactRegenerate -Target Bash) {
+                Write-Host ($palette.muted + '  已重建 Bash 产物（Bash/lib/00-colors.sh、05-groups.sh）' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  Bash 产物重建失败，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
+            }
+        }
         'doctor' {
             $envState = Get-ErgeEnvStateMap
             $plan = Get-ProfilePlan -Manifest $manifest -Selection $selection -EnvState $envState
@@ -1063,7 +1127,7 @@ function Show-ErgeProfile {
         }
         default {
             Write-Host ($palette.warn + "  未知子命令：$action" + $palette.reset)
-            Write-Host ($palette.muted + '  可用：list（默认）· disable <id> · enable <id> · doctor · diff' + $palette.reset)
+            Write-Host ($palette.muted + '  可用：list（默认）· disable <id> · enable <id> · theme [<id>] · doctor · diff' + $palette.reset)
         }
     }
 }

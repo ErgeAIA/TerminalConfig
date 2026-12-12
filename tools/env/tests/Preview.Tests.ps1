@@ -318,6 +318,65 @@ Describe '页面主题：夜灯 / 晨光' {
     }
 }
 
+Describe '主题预览与主题文件联动' {
+    It '主题 pill 来自 PowerShell/themes/*.omp.json 真源，带真实路径与切换命令' {
+        $expected = @(
+            Get-ChildItem -LiteralPath (Join-Path $script:RepoRoot 'PowerShell\themes') -Filter '*.omp.json' -File |
+                Sort-Object Name | ForEach-Object { $_.BaseName -replace '\.omp$', '' }
+        )
+        $actual = @($script:Snapshot.Prompt.Themes | ForEach-Object { "$($_.Name)" })
+        ($actual -join ',') | Should -Be ($expected -join ',')
+        foreach ($theme in @($script:Snapshot.Prompt.Themes)) {
+            "$($theme.File)" | Should -Be "PowerShell/themes/$($theme.Name).omp.json"
+            "$($theme.Command)" | Should -Be "erge profile theme $($theme.Name)"
+            "$($theme.Path)" | Should -Exist
+        }
+    }
+
+    It '当前主题、主题文件与切换命令都从 groups.json 当前选择推导' {
+        $brandDoc = @($script:Groups.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })[0]
+        $themeItem = @($brandDoc.items | Where-Object { "$($_.type)" -eq 'poshTheme' })[0]
+        $expectedId = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension("$($themeItem.theme)"))
+        "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be $expectedId
+        "$($script:Snapshot.Prompt.CurrentFile)" | Should -Be "PowerShell/themes/$expectedId.omp.json"
+        "$($script:Snapshot.Prompt.CurrentCommand)" | Should -Be "erge profile theme $expectedId"
+    }
+
+    It '页面主题区带主题文件标签、预览态、返回当前与可复制切换命令' {
+        $script:Html | Should -Match '<code id="themeFileLbl">PowerShell/themes/[^<]+\.omp\.json</code>'
+        $script:Html | Should -Match 'id="themePreviewState"[^>]*hidden'
+        $script:Html | Should -Match 'id="previewThemeLbl"'
+        $script:Html | Should -Match 'id="themeResetBtn"[^>]*>返回当前</button>'
+        $script:Html | Should -Match 'id="themeCmdText">erge profile theme '
+        $script:Html | Should -Match 'id="themeCmdCopy"[^>]*data-copy="erge profile theme '
+        $script:Html | Should -Match 'erge profile theme &lt;id&gt;'
+    }
+
+    It '主题 pill 带真实文件路径、切换命令与当前标记' {
+        # -SkipPrompt 时没有可渲染的主题 HTML，用带 Html 的假快照单独验证 pill 结构。
+        $fake = $script:Snapshot | Select-Object *
+        $prompt = $script:Snapshot.Prompt | Select-Object *
+        $prompt.Themes = @($script:Snapshot.Prompt.Themes | ForEach-Object {
+                $copy = $_ | Select-Object *
+                $copy.Html = 'x'
+                $copy
+            })
+        $fake.Prompt = $prompt
+        $panel = Format-PreviewThemePanelHtml -Snapshot $fake
+        $panel | Should -Match 'data-file="PowerShell/themes/[^"]+\.omp\.json"'
+        $panel | Should -Match 'data-command="erge profile theme [^"]+"'
+        $panel | Should -Match 'data-current="true"'
+        $panel | Should -Match 'class="theme-pill is-current"'
+    }
+
+    It '预览只改预览态，不再改写「当前主题」标签（回归）' {
+        $template = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+        $template | Should -Match 'previewThemeLbl'
+        $template | Should -Match 'themeResetBtn'
+        $template | Should -Not -Match "getElementById\('curThemeLbl'\)[\s\S]{0,80}textContent\s*="
+    }
+}
+
 Describe '工具章节与 deps.json 契约' {
     It '每个依赖都有 summary / why / usage / install 字段' {
         foreach ($dep in @($script:Deps.dependencies)) {
@@ -670,9 +729,9 @@ Describe '颜色与对比度' {
         foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
             $large | Should -Contain $selector
         }
-        # 小字档：eyebrow 文本、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号
-        $small.Count | Should -Be 10
-        foreach ($selector in @('.eyebrow', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx')) {
+        # 小字档：eyebrow 文本、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前
+        $small.Count | Should -Be 12
+        foreach ($selector in @('.eyebrow', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档

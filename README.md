@@ -30,6 +30,7 @@ erge
 - **分组开关**：`erge profile list` 看当前开了哪些功能，`disable` / `enable` 按行号、区间或组 id 开关，`doctor` 解释某组为什么没生效，`diff` 只看生效项。选择写入 git 忽略的 `profile.local.json`；`enable` / `disable` 会同时重建 PowerShell 与 Bash 产物，新开终端生效（Bash 产物重建失败时按提示运行 `Deploy.ps1` 同步）。
 - **命令速查**：`erge` 按分类列出常用命令；`erge <关键词>` 按分类/条目过滤（如 `erge pnpm`）；`erge list` 只列已启用的分类。
 - **提示符引擎**：默认 oh-my-posh + unicorn 主题（`PowerShell/themes/unicorn.omp.json`，Git 分支、路径、时间等段由主题渲染，需要 Nerd Font `JetBrainsMono NF`）；可选 `brand.prompt.starship`（`Shared/starship.toml`，输出字形只用 ASCII / 常见 Unicode，无字体依赖，需安装 starship），两者互斥，用 `erge profile enable brand.prompt.starship` / `erge profile enable brand.prompt` 切换。
+- **oh-my-posh 换主题**：`erge profile theme` 列出 `PowerShell/themes/*.omp.json` 并标出当前值，`erge profile theme <id>` 切换（只改 `groups.json` 的 `brand.prompt`，重建两侧产物，重启 shell 生效）；切到当前主题不产生 diff，未知主题会报错并列出可选值。
 - **快捷键（PowerShell）**：Tab 菜单补全、上下键历史片段搜索、`Ctrl+w` 按词删除、`Ctrl+d` 删字符不退会话、`Ctrl+t` 模糊选文件、`Ctrl+r` 模糊搜历史。
 - **智能跳转**：zoxide 的 `z` / `zi`，PowerShell 与 Git Bash 都有 TAB 补全。
 - **脚本入口**：`Invoke-EnvCheck.ps1`（只读体检）、`Bootstrap.ps1`（一键引导）、`Invoke-EnvSetup.ps1`（交互安装/修复）、`Deploy.ps1`（建立生效链接）。

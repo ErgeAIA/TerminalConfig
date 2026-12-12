@@ -126,6 +126,19 @@ components:
     rounded: "7px"
     padding: "5px 10px"
     height: "32px"
+  theme-pill:
+    backgroundColor: "{colors.night-surface-2}"
+    textColor: "{colors.night-text-dim}"
+    borderColor: "{colors.night-border}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+    height: "32px"
+  theme-pill-selected:
+    backgroundColor: "{colors.night-accent}"
+    textColor: "{colors.night-accent-foreground}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+    height: "32px"
   action-card:
     backgroundColor: "{colors.night-surface-2}"
     textColor: "{colors.night-text}"
@@ -278,6 +291,8 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 **Search + filter chips** sit at the head of the quick-reference chamber: search field on surface fill with 12px radius and a focus ring; filter chips are 9px-radius pills on surface-2 with hairline borders.
 
 **Tool blocks** are native `<details>` rows, collapsed by default: the summary carries the tool name as an `h3`, a 必装/可选 pill, and a state pill; the body carries a one-line summary, a 用途 list, 命令 rows, and one 安装 command. Every command reuses the same copy button and failure message as the rest of the page. State comes from the health detail — the block never re-detects.
+
+**Theme panel** states three facts up front — engine, current theme, and its real file path (`PowerShell/themes/<id>.omp.json`) — then renders one pill per file in that directory. Clicking a pill is preview-only: it swaps the prompt preview, rewrites the file-path label and the copyable `erge profile theme <id>` command, and reveals a `预览：<id>` state with a `返回当前` button. The `当前主题` label is data-derived and never changes on click; `返回当前` restores the file path, command, and current prompt. Theme commands reuse the page's copy interaction. The pill list is the filesystem truth, never a hardcoded array.
 
 **GitHub badge + version** is the hero's only outbound link: a full-pill card-surface anchor with a 1px border, a 16px inline SVG GitHub mark and a 12.5px muted `GitHub` label, 32px tall (40px below 720px). It shares the identity column's last row (`.hero-controls`) with the theme switch: switch left, badge + plain-text version label (`vX.Y.Z`, 12px `--text-dim`, not linked) right, the row vertically centered and its ends aligned to the identity column's edges. Below 430px the row may wrap with a 10px gap, but the badge and version label stay one group. It never enters the stamp column. Hover moves the border to `--brand` and the text to `--brand-text`; focus reuses the global focus ring. No underline by default, no shields, no external images.
 

@@ -202,7 +202,14 @@ pwsh -NoProfile -File tools\Deploy.ps1
   ```
 
   两个提示符组互斥；关闭当前唯一启用的成员会自动回退到默认组，提示符不会为空。新开窗口生效，PowerShell 与 Git Bash 两侧会同时重建产物。
-- 仓库自带 11 套 oh-my-posh 主题（`PowerShell\themes\`），但切换主题不在本指南范围内：当前提示符真源是 `tools\profile\groups.json` 的 `brand.prompt` 组，starship 配置在 `Shared\starship.toml`，Bash 侧经 `STARSHIP_CONFIG` 读取同一份 toml。
+- 仓库自带 11 套 oh-my-posh 主题（`PowerShell\themes\`）。当前提示符真源是 `tools\profile\groups.json` 的 `brand.prompt` 组，starship 配置在 `Shared\starship.toml`，Bash 侧经 `STARSHIP_CONFIG` 读取同一份 toml。换 oh-my-posh 主题：
+
+  ```powershell
+  erge profile theme                  # 列出 PowerShell/themes/*.omp.json，● 标出当前值
+  erge profile theme jandedobbeleer   # 切到该主题，重建两侧产物；重启 shell 生效
+  ```
+
+  主题 id 就是 `PowerShell\themes\` 下的文件名（去掉 `.omp.json`）。切到当前主题不会改动文件；未知主题会报错并列出可选值。
 
 ### 3.2 `z` 智能跳转 + TAB 补全
 
@@ -301,6 +308,8 @@ erge profile disable 3            # 按行号关
 erge profile disable 3-6,9        # 按行号区间关
 erge profile disable help.ollama  # 按组 id 关（适合写进脚本）
 erge profile enable 3             # 重新打开
+erge profile theme                # 列出 oh-my-posh 主题并标出当前值
+erge profile theme jandedobbeleer # 换 oh-my-posh 主题（重启 shell 生效）
 erge profile doctor               # 某组没生效？查原因并给安装/关闭建议
 erge profile diff                 # 只看当前生效了哪些组
 ```
@@ -383,7 +392,7 @@ erge profile diff                 # 只看当前生效了哪些组
 1. 用 `Invoke-EnvCheck.ps1` 判断环境缺什么，并读懂退出码；
 2. 用 `Bootstrap.ps1` 或 `Invoke-EnvSetup.ps1` 完成安装，用 `Deploy.ps1` 建立链接；
 3. 在新窗口确认提示符、`z` + TAB、`Ctrl+t` / `Ctrl+r`（PowerShell）、`erge` 四类功能；
-4. 用 `erge profile list|disable|enable|doctor|diff` 开关功能，知道该改仓库哪个文件；
+4. 用 `erge profile list|disable|enable|theme|doctor|diff` 开关功能或换主题，知道该改仓库哪个文件；
 5. 知道缓存放在哪、怎么让某一份缓存失效重建，以及 OneDrive / 管理员 / 集成终端字体的处理方式；
 6. 能打开 `config-preview.html` 在 10 秒内判断健康、待处理、当前配置与下一步命令。
 
@@ -420,7 +429,7 @@ erge profile diff                 # 只看当前生效了哪些组
 | `erge` 子命令与关键词过滤 | `PowerShell/Modules/TerminalConfig.Profile/TerminalConfig.Profile.psm1:379-395`、`530-603` |
 | `erge list` 输出 | `...TerminalConfig.Profile.psm1:571-579` |
 | 未命中提示与可用分类 | `...TerminalConfig.Profile.psm1:581-591` |
-| `erge profile` 五个子命令 | `...TerminalConfig.Profile.psm1:751-894` |
+| `erge profile` 子命令（list / disable / enable / theme / doctor / diff） | `...TerminalConfig.Profile.psm1:907-1129` |
 | 改完新开终端生效、Bash 需 Deploy 同步 | `...TerminalConfig.Profile.psm1:820-827`、`857-864` |
 | 选择器支持行号/区间/组 id | `...TerminalConfig.Profile.psm1:764-767`、`788-795` |
 | 用户选择写入 `profile.local.json` 且不入库 | `...TerminalConfig.Profile.psm1:762`、`.gitignore:18` |

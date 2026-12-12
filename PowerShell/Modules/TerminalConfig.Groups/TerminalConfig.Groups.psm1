@@ -661,6 +661,136 @@ function New-ProfileLocalSelection {
     return [pscustomobject]$doc
 }
 
+function Get-ProfileThemeCatalog {
+    <#
+    .SYNOPSIS
+        列出 PowerShell/themes/*.omp.json 的可用主题（真源，不硬编码）。
+    .OUTPUTS
+        PSCustomObject[]: Id / File（绝对路径）/ Relative（仓库相对路径，正斜杠）
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ThemesDir)
+
+    if (-not (Test-Path -LiteralPath $ThemesDir)) { return @() }
+    $items = foreach ($file in @(Get-ChildItem -LiteralPath $ThemesDir -Filter '*.omp.json' -File | Sort-Object Name)) {
+        $id = $file.BaseName -replace '\.omp$', ''
+        [pscustomobject]@{
+            Id       = $id
+            File     = $file.FullName
+            Relative = "PowerShell/themes/$($file.Name)"
+        }
+    }
+    return @($items)
+}
+
+function Get-ProfilePoshTheme {
+    <#
+    .SYNOPSIS
+        读取 groups.json 中 brand.prompt 的 poshTheme 选择。
+    .OUTPUTS
+        PSCustomObject: GroupId / Theme（清单里的相对值）/ ThemeId；找不到时 $null
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ManifestPath)
+
+    if (-not (Test-Path -LiteralPath $ManifestPath)) { throw "分组清单不存在：$ManifestPath" }
+    $doc = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $group = @($doc.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' } | Select-Object -First 1)
+    if ($group.Count -eq 0) { return $null }
+    $item = @($group[0].items | Where-Object { "$($_.type)" -eq 'poshTheme' } | Select-Object -First 1)
+    if ($item.Count -eq 0) { return $null }
+
+    $relative = "$($item[0].theme)" -replace '\\', '/'
+    $id = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension($relative))
+    return [pscustomobject]@{
+        GroupId = 'brand.prompt'
+        Theme   = $relative
+        ThemeId = $id
+    }
+}
+
+function Set-ProfilePoshTheme {
+    <#
+    .SYNOPSIS
+        把 groups.json 中 brand.prompt 的 poshTheme 切到指定主题。
+    .DESCRIPTION
+        只改一个字段，但保持文件格式稳定：保留 BOM、换行风格与末尾换行。
+        ConvertTo-Json 往返后除目标行外逐字一致（有回归测试锁定）。
+        主题必须存在于 ThemesDir（PowerShell/themes/*.omp.json），未知主题不写文件。
+        切到当前主题时直接返回 Changed=$false，文件字节不变（幂等）。
+    .OUTPUTS
+        PSCustomObject: Ok / Changed / Error / Previous / Theme / ThemeFile / Available[]
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)][string]$ManifestPath,
+        [Parameter(Mandatory)][string]$ThemesDir,
+        [Parameter(Mandatory)][string]$ThemeId
+    )
+
+    $result = [pscustomobject]@{
+        Ok        = $false
+        Changed   = $false
+        Error     = ''
+        Previous  = ''
+        Theme     = $ThemeId
+        ThemeFile = ''
+        Available = @()
+    }
+
+    $catalog = @(Get-ProfileThemeCatalog -ThemesDir $ThemesDir)
+    $result.Available = @($catalog | ForEach-Object { "$($_.Id)" })
+    $match = @($catalog | Where-Object { "$($_.Id)" -eq $ThemeId } | Select-Object -First 1)
+    if ($match.Count -eq 0) {
+        $result.Error = "未知主题：$ThemeId"
+        return $result
+    }
+    $result.ThemeFile = "$($match[0].Relative)"
+
+    $current = Get-ProfilePoshTheme -ManifestPath $ManifestPath
+    if (-not $current) {
+        $result.Error = 'groups.json 中找不到 brand.prompt 的 poshTheme item'
+        return $result
+    }
+    $result.Previous = "$($current.ThemeId)"
+
+    $desired = "themes/$ThemeId.omp.json"
+    if ($current.Theme -eq $desired) {
+        $result.Ok = $true
+        return $result
+    }
+
+    # 读原始字节：保留 BOM 与换行风格，避免切换主题时产生无关 diff。
+    $bytes = [System.IO.File]::ReadAllBytes($ManifestPath)
+    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+    if ($text.Length -gt 0 -and $text[0] -eq [char]0xFEFF) { $text = $text.Substring(1) }
+    $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $hadTrailingNewline = $text.EndsWith("`n")
+
+    $doc = $text | ConvertFrom-Json
+    $group = @($doc.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' } | Select-Object -First 1)
+    $item = @($group[0].items | Where-Object { "$($_.type)" -eq 'poshTheme' } | Select-Object -First 1)
+    $item[0].theme = $desired
+
+    $json = ($doc | ConvertTo-Json -Depth 6)
+    $json = $json -replace "`r`n", "`n"
+    if ($newline -eq "`r`n") { $json = $json -replace "`n", "`r`n" }
+    if ($hadTrailingNewline) {
+        if (-not $json.EndsWith("`n")) { $json += $newline }
+    }
+    else {
+        $json = $json.TrimEnd([char]0x0D, [char]0x0A)
+    }
+
+    if ($PSCmdlet.ShouldProcess($ManifestPath, "切换 oh-my-posh 主题到 $ThemeId")) {
+        [System.IO.File]::WriteAllText($ManifestPath, $json, [System.Text.UTF8Encoding]::new($hasBom))
+    }
+    $result.Ok = $true
+    $result.Changed = $true
+    return $result
+}
+
 function Test-ProfileGroupSelected {
     <#
     .SYNOPSIS
@@ -783,4 +913,4 @@ function Resolve-ProfileSelectionChange {
     }
 }
 
-Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfileManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection, Resolve-ProfileSelectionChange
+Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfileManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection, Get-ProfileThemeCatalog, Get-ProfilePoshTheme, Set-ProfilePoshTheme, Resolve-ProfileSelectionChange
