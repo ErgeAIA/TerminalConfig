@@ -21,6 +21,14 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 配置总览页 chrome 改用 ThemeVault 夜灯/晨光（DEC-027）
+  - 新增 `tools/preview/erge-theme.json`：ThemeVault `themes/erge/{dark,light}/palette.md` 的本地令牌快照，`default=dark`；不依赖外部 ThemeVault 仓库，CI 干净 runner 可复现
+  - 生成器 `Get-PreviewThemeTokenSet` 改为输出双主题令牌与各自 28 组对比度；夜灯状态色按主题 `*-on-dark` 公式派生（ok 80% / warn 82% / danger 78% / info 74% 混白），晨光用基础状态色；胶囊文字 `pill-text` 夜灯近黑、晨光纸白；晨光小字强调用 `accent-secondary`（`#8C3A12`），避免原始 accent 2.41:1
+  - 模板：`:root` 夜灯 + `html[data-theme="light"]` 晨光；hero 新增夜灯/晨光切换按钮（原生 button、`aria-pressed`、`localStorage tc-preview-theme`、首次固定夜灯不跟随系统）；焦点/悬停改用 `focus`/`accent-text`；健康详情改 `text-muted` + danger 左边框，避免深底小号 danger 在 panel2 仅 4.01:1
+  - 稳定投影升级 schemaVersion 4，新增 `pageTheme` 文件哈希；`-Check` 与测试覆盖双主题令牌、默认主题、切换持久化、两套对比度；既有测试未跳过或弱化
+  - 门禁：Pester **177/177**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致、`-Contrast` 夜灯 28/28（最低 3.91:1）/ 晨光 28/28（最低 3.45:1）；页面 **228.2 KB**；Playwright 1440×900 两套首屏无横向滚动、无控制台错误、无 U+FFFD
+  - 截图：`docs/assets/preview/theme-night-1440.jpg`、`theme-dawn-1440.jpg`
+  - 未验证：Owner 对两套主题的视觉验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 CI 干净 runner 兼容修复：5 个既有失败 + 2 个 Preview 用例 + templateHash 换行
   - 新增 `.gitattributes`：`Bash/** text eol=lf`。runner 默认 `core.autocrlf=true` 会把 `00-colors.sh` 检出成 CRLF，逐字比对失败，后续 `New-ProfileArtifact -Check` 也会 STALE
   - `ProfileGroups.Tests.ps1` 三条 live 测试前置条件改为「路径存在且 `LinkType` 非空」：runner 上 pwsh 自动创建普通 `Documents\PowerShell`，旧 `Test-Path` 守卫误判前置满足；改为缺 junction 时 `Set-ItResult -Skipped`，本机 junction 仍执行原断言

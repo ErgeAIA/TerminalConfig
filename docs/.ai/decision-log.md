@@ -16,6 +16,20 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-027: 配置总览页 chrome 改用 ThemeVault erge 夜灯/晨光
+
+- **日期**：2026-12-12
+- **背景**：Owner 要求生成的 `config-preview.html` 页面 chrome 使用品牌主题——夜灯（默认，深色）与晨光（浅色），并提供显式切换；终端本体侧的 `TerminalConfig.Palette` 与 DEC-015 不动。页面原先把 10 个 Palette 语义色按黑底混合推导，只有一套深色外观。
+- **决策**：
+  - 新增 `tools/preview/erge-theme.json`：ThemeVault `themes/erge/{dark,light}/palette.md` 的本地令牌快照，`default=dark`。不运行时读取 ThemeVault 仓库，保证干净 CI runner 可复现；`-Check` 的稳定投影 schemaVersion 升到 4，新增 `pageTheme` 文件哈希。
+  - 页面语义令牌固定为 bg / bg-surface / bg-surface-2 / card / text / text-muted / text-dim / border / hairline / accent / accent-hover / accent-foreground / accent-text / focus / ok / warn / danger / info / pill-text；模板保留旧变量名作为别名，新规则优先用语义名。
+  - 夜灯状态色按主题 `*-on-dark` 公式派生（ok 80% / warn 82% / danger 78% / info 74% 与白色混合），晨光使用基础状态色；填充胶囊统一用 `pill-text`（夜灯 `#171614`、晨光 `#FAF1E9`），避免 ThemeVault 记录过的晨光浅底绿/红徽标 1.4:1 问题。晨光小字强调使用 `accent-secondary` `#8C3A12`，原始 accent `#FF6A2B` 仅用于填充。
+  - 夜灯为默认，hero 新增两个原生 button（夜灯/晨光），`aria-pressed` 同步，`localStorage['tc-preview-theme']` 记忆；首次访问固定夜灯，不跟随 `prefers-color-scheme`。切换只改 `html[data-theme]`，不刷新。
+  - `-Contrast` 扩展为两套主题逐组输出，并分别输出最低值；`-Check`、`tc-snapshot` 与测试覆盖双主题令牌、默认主题、切换持久化与两套对比度。终端侧 `TerminalConfig.Palette`、`groups.json`、`deps.json` 与终端产物均未改。
+- **取舍依据**：把 ThemeVault 色值快照进仓库而不是运行时跨仓库读取，避免 CI 与陌生用户机器缺 ThemeVault 时门禁失真；页面与终端分别取源是 Owner 明确决定，二者同属 ErgeAIA 品牌族但互不覆盖。晨光不使用原始 accent 作小字，是因为 `#FF6A2B` 对纸面仅 2.41:1，ThemeVault 的 `accent-text` 规则要求对表面 ≥4.5:1；夜灯不使用基础 ok/warn 作小字，是因为它们在 panel2 上仅约 4.0:1，而 `*-on-dark` 是主题自带的深底适配规则。
+- **验证**：Pester **177/177**、PSScriptAnalyzer clean；`New-ConfigPreview -Check` 一致；`-Contrast` 夜灯 28/28（最低 3.91:1，焦点环）、晨光 28/28（最低 3.45:1，焦点环），正文小字均 ≥4.5:1；页面 228.2 KB；Playwright 1440×900 两套首屏 `scrollWidth == clientWidth`、无控制台错误、无 U+FFFD；切换后刷新仍保持晨光，再点夜灯恢复默认。
+- **未验证**：Owner 对两套主题的视觉验收；GitHub Actions 复跑（未推送）。
+
 ## DEC-026: 配置总览页复审修复：CI 阻断、-Check 覆盖与边界收紧
 
 - **日期**：2026-12-12

@@ -2,22 +2,44 @@
 name: TerminalConfig
 description: 终端配置情境仪表盘——离线单文件，状态、配置与速查一页读完
 colors:
-  atrium-bg: "rgb(12,12,11)"
-  panel: "rgb(19,18,17)"
-  panel-raised: "rgb(25,25,24)"
-  hairline: "rgb(48,47,45)"
-  code-well: "rgb(9,9,8)"
-  ink: "rgb(219,215,205)"
-  ink-dim: "rgb(173,170,162)"
-  ink-muted: "rgb(102,105,111)"
-  brand-iris: "rgb(193,137,252)"
-  accent-rose: "rgb(251,108,160)"
-  signal-info: "rgb(0,188,197)"
-  link-blue: "rgb(59,156,246)"
-  status-ok: "rgb(17,188,109)"
-  status-warn: "rgb(230,152,37)"
-  status-danger: "rgb(233,110,80)"
-  highlight-lime: "rgb(183,184,64)"
+  night-bg: "rgb(22,18,14)"
+  night-surface: "rgb(32,26,21)"
+  night-surface-2: "rgb(44,38,32)"
+  night-card: "rgb(36,31,27)"
+  night-hairline: "rgb(46,40,35)"
+  night-border: "rgb(58,52,45)"
+  night-text: "rgb(237,228,216)"
+  night-text-muted: "rgb(192,183,169)"
+  night-text-dim: "rgb(163,157,147)"
+  night-accent: "rgb(242,87,15)"
+  night-accent-hover: "rgb(194,70,11)"
+  night-accent-foreground: "rgb(23,22,20)"
+  night-accent-text: "rgb(255,179,128)"
+  night-focus: "rgb(217,92,30)"
+  night-ok: "rgb(81,145,117)"
+  night-warn: "rgb(159,128,59)"
+  night-danger: "rgb(207,100,92)"
+  night-info: "rgb(116,128,202)"
+  night-pill-text: "rgb(23,22,20)"
+  dawn-bg: "rgb(250,241,233)"
+  dawn-surface: "rgb(251,232,221)"
+  dawn-surface-2: "rgb(237,232,222)"
+  dawn-card: "rgb(255,255,255)"
+  dawn-hairline: "rgb(242,233,224)"
+  dawn-border: "rgb(226,221,211)"
+  dawn-text: "rgb(23,22,20)"
+  dawn-text-muted: "rgb(85,82,76)"
+  dawn-text-dim: "rgb(112,110,105)"
+  dawn-accent: "rgb(255,106,43)"
+  dawn-accent-hover: "rgb(209,87,35)"
+  dawn-accent-foreground: "rgb(23,22,20)"
+  dawn-accent-text: "rgb(140,58,18)"
+  dawn-focus: "rgb(176,106,63)"
+  dawn-ok: "rgb(37,117,82)"
+  dawn-warn: "rgb(138,100,16)"
+  dawn-danger: "rgb(194,56,46)"
+  dawn-info: "rgb(67,83,184)"
+  dawn-pill-text: "rgb(250,241,233)"
 typography:
   display:
     fontFamily: "JetBrainsMono NF, CaskaydiaCove NF, FiraCode NF, Cascadia Code, Consolas, Microsoft YaHei, monospace"
@@ -60,47 +82,47 @@ spacing:
   xl: "34px"
 components:
   panel:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.night-surface}"
+    textColor: "{colors.night-text}"
     rounded: "{rounded.xl}"
     padding: "18px 20px"
   panel-raised:
-    backgroundColor: "{colors.panel-raised}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.night-surface-2}"
+    textColor: "{colors.night-text}"
     rounded: "{rounded.lg}"
     padding: "12px"
   status-pill-ok:
-    backgroundColor: "{colors.status-ok}"
-    textColor: "{colors.atrium-bg}"
+    backgroundColor: "{colors.night-ok}"
+    textColor: "{colors.night-pill-text}"
     rounded: "{rounded.pill}"
     padding: "2px 9px"
     size: "11.5px"
   status-pill-warn:
-    backgroundColor: "{colors.status-warn}"
-    textColor: "{colors.atrium-bg}"
+    backgroundColor: "{colors.night-warn}"
+    textColor: "{colors.night-pill-text}"
     rounded: "{rounded.pill}"
     padding: "2px 9px"
     size: "11.5px"
   status-pill-danger:
-    backgroundColor: "{colors.status-danger}"
-    textColor: "{colors.atrium-bg}"
+    backgroundColor: "{colors.night-danger}"
+    textColor: "{colors.night-pill-text}"
     rounded: "{rounded.pill}"
     padding: "2px 9px"
     size: "11.5px"
   command-row:
-    backgroundColor: "{colors.code-well}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.night-card}"
+    textColor: "{colors.night-text}"
     rounded: "{rounded.md}"
     padding: "8px 10px"
   copy-button:
-    backgroundColor: "{colors.panel-raised}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.night-surface-2}"
+    textColor: "{colors.night-text}"
     rounded: "7px"
     padding: "5px 10px"
     height: "32px"
   action-card:
-    backgroundColor: "{colors.panel-raised}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.night-surface-2}"
+    textColor: "{colors.night-text}"
     rounded: "{rounded.lg}"
     padding: "12px 14px"
 ---
@@ -111,60 +133,92 @@ components:
 
 **Creative North Star: "Terminal Atrium"**
 
-The page behaves like a dark atrium: a narrow beam of brand light marks the way in, then the space opens into stacked levels — verdict first, configuration beneath it, reference chambers after that. Nothing is hidden behind a menu; the whole building is visible at once, but each level has its own light and depth.
+The page behaves like a warm-lit atrium: a narrow beam of ember light marks the way in, then the space opens into stacked levels — verdict first, configuration beneath it, reference chambers after that. Nothing is hidden behind a menu; the whole building is visible at once, but each level has its own light and depth. The same building has two lighting states: **夜灯** (night lamp, default dark) and **晨光** (morning light).
 
-The voice is cold, exact, slightly cybernetic. Information density is high, yet the surface stays quiet: ink text carries the reading, brand color appears only where it has a job — the eyebrow, the section index, the active navigation underline, the highlighted word in the title. State colors are even more restrained: green, amber, and red exist only to say whether something is OK, needs attention, or is broken.
+The voice is exact, warm, slightly cybernetic. Information density is high, yet the surface stays quiet: text carries the reading, accent color appears only where it has a job — the eyebrow, the section index, the active navigation underline, the highlighted word in the title. State colors are even more restrained: green, amber, and red exist only to say whether something is OK, needs attention, or is broken.
 
 Depth comes from tone, not shadow. Panels sit one step above the atrium floor, raised panels one step above that, and a single hairline defines every edge. The only light effects are the focus ring, the glowing eyebrow dot, and the active-tab glow — each tied to interaction or status, never decoration.
 
+**Theme source.** Page chrome comes from ThemeVault `erge` — 夜灯 (`themes/erge/dark`) and 晨光 (`themes/erge/light`) — with a local snapshot in `tools/preview/erge-theme.json`. The terminal side still uses `PowerShell/Modules/TerminalConfig.Palette`; the page does not read or override it (Owner decision, 2026-12-12).
+
 **Key Characteristics:**
-- Dark tonal atrium: three near-black levels plus one hairline, no ambient shadows.
-- Brand iris light as wayfinding; rose, teal, blue, lime used as secondary signals only.
+- Two complete themes: 夜灯 (default dark) and 晨光 (light), switched in-page with no reload; first visit is always 夜灯.
+- Warm tonal planes: three surface levels plus a hairline, no ambient shadows.
+- Ember accent as wayfinding; status colors kept on a short leash.
 - Pills for state, left-border action cards for work, mono type everywhere.
 - Flat by philosophy: elevation is color difference, not blur.
 
 ## Colors
 
-A near-black atrium lit by one violet beam, with a full status palette kept on a short leash.
+A warm night-lamp atrium by default, with a paper-light morning variant; both share one semantic token set and one ember brand.
 
 ### Primary
-- **Brand Iris** (`rgb(193,137,252)`): title highlight, eyebrow text and dot, active section index, navigation active underline, focus-adjacent accents. It is the only color allowed to read as "brand".
-- **Accent Rose** (`rgb(251,108,160)`): secondary emphasis, gradient partner of the iris in the top hairline, occasional headline pairing. Never used for status.
+- **Accent Ember** (夜灯 `rgb(242,87,15)` / 晨光 `rgb(255,106,43)`): title highlight, eyebrow text and dot, active navigation underline, active theme button fill. It is the only color allowed to read as "brand".
+- **Accent Hover** (夜灯 `rgb(194,70,11)` / 晨光 `rgb(209,87,35)`): gradient partner and hover fill.
+- **Accent Foreground** (`rgb(23,22,20)`): text on accent fills; also the night pill text.
+- **Accent Text** (夜灯 `rgb(255,179,128)` / 晨光 `rgb(140,58,18)`): the readable accent for small text and links. 晨光 cannot use the raw `#FF6A2B` for small text (2.41:1 on paper); it uses the theme's `accent-secondary` instead.
 
 ### Secondary
-- **Signal Teal** (`rgb(0,188,197)`): interactive focus (search focus border), hover on copy buttons, informational emphasis.
-- **Link Blue** (`rgb(59,156,246)`): inline hyperlinks only.
+- **Info** (夜灯 `rgb(116,128,202)` / 晨光 `rgb(67,83,184)`): informational state, active filter fill, hover tint. Night uses the theme's `info-on-dark` derivation.
+- **Focus** (夜灯 `rgb(217,92,30)` / 晨光 `rgb(176,106,63)`): focus ring, search focus border, hover borders. Non-text, ≥3:1 on both themes.
 
 ### Status
-- **Status OK** (`rgb(17,188,109)`): healthy counts, resolved states, copy-success fill.
-- **Status Warn** (`rgb(230,152,37)`): action cards that can be auto-fixed, drift notes, "needs you" pills.
-- **Status Danger** (`rgb(233,110,80)`): hard failures, danger action cards, destructive notes.
-- **Highlight Lime** (`rgb(183,184,64)`): reserved highlight token in the palette; no active usage in the dashboard yet.
+- **Status OK** (夜灯 `rgb(81,145,117)` / 晨光 `rgb(37,117,82)`): healthy counts, resolved states, copy-success fill.
+- **Status Warn** (夜灯 `rgb(159,128,59)` / 晨光 `rgb(138,100,16)`): action cards that can be auto-fixed, drift notes, "needs you" pills.
+- **Status Danger** (夜灯 `rgb(207,100,92)` / 晨光 `rgb(194,56,46)`): hard failures, danger action cards, destructive notes.
+- Night values are derived with the theme's `*-on-dark` rule (base color mixed with white: ok 80%, warn 82%, danger 78%, info 74%); dawn uses the theme's base values. Filled pills use **Pill Text** (夜灯 `rgb(23,22,20)` / 晨光 `rgb(250,241,233)`), never a fixed green/red text on paper — this is the ThemeVault-recorded 1.4:1 badge failure that must not return.
 
 ### Neutral
-- **Atrium BG** (`rgb(12,12,11)`): page floor.
-- **Panel** (`rgb(19,18,17)`): primary sections and cards.
-- **Panel Raised** (`rgb(25,25,24)`): secondary cards, buttons, code chrome.
-- **Hairline** (`rgb(48,47,45)`): every border, table rule, and divider.
-- **Code Well** (`rgb(9,9,8)`): command rows and code surfaces — one step darker than the floor.
-- **Ink** (`rgb(219,215,205)`): body text and values.
-- **Ink Dim** (`rgb(173,170,162)`): explanatory copy, metadata.
-- **Ink Muted** (`rgb(102,105,111)`): decorative large numerals and disabled-feeling labels only; never small body text.
+- **BG** (夜灯 `rgb(22,18,14)` / 晨光 `rgb(250,241,233)`): page floor.
+- **Surface** (夜灯 `rgb(32,26,21)` / 晨光 `rgb(251,232,221)`): primary panels.
+- **Surface 2** (夜灯 `rgb(44,38,32)` / 晨光 `rgb(237,232,222)`): raised rows, cards, buttons.
+- **Card** (夜灯 `rgb(36,31,27)` / 晨光 `rgb(255,255,255)`): command rows and code wells.
+- **Hairline** (夜灯 `rgb(46,40,35)` / 晨光 `rgb(242,233,224)`): faint dividers.
+- **Border** (夜灯 `rgb(58,52,45)` / 晨光 `rgb(226,221,211)`): every structural border.
+- **Text** (夜灯 `rgb(237,228,216)` / 晨光 `rgb(23,22,20)`): body text and values.
+- **Text Muted** (夜灯 `rgb(192,183,169)` / 晨光 `rgb(85,82,76)`): explanatory copy, metadata, small labels.
+- **Text Dim** (夜灯 `rgb(163,157,147)` / 晨光 `rgb(112,110,105)`): decorative large numerals and unknown-state borders only; never small body text.
+
+### Token Table
+
+| Token | 夜灯 (default) | 晨光 | Use |
+| --- | --- | --- | --- |
+| `bg` | `#16120E` | `#FAF1E9` | page floor |
+| `bg-surface` | `#201A15` | `#FBE8DD` | panels |
+| `bg-surface-2` | `#2C2620` | `#EDE8DE` | raised rows |
+| `card` | `#241F1B` | `#FFFFFF` | code wells |
+| `text` | `#EDE4D8` | `#171614` | body |
+| `text-muted` | `#C0B7A9` | `#55524C` | small copy |
+| `text-dim` | `#A39D93` | `#706E69` | large/decorative |
+| `border` | `#3A342D` | `#E2DDD3` | structural border |
+| `hairline` | `#2E2823` | `#F2E9E0` | faint divider |
+| `accent` | `#F2570F` | `#FF6A2B` | brand fill |
+| `accent-hover` | `#C2460B` | `#D15723` | hover fill |
+| `accent-foreground` | `#171614` | `#171614` | text on accent |
+| `accent-text` | `#FFB380` | `#8C3A12` | accent small text/links |
+| `focus` | `#D95C1E` | `#B06A3F` | focus ring |
+| `ok` | `#519175` | `#257552` | success |
+| `warn` | `#9F803B` | `#8A6410` | warning |
+| `danger` | `#CF645C` | `#C2382E` | danger |
+| `info` | `#7480CA` | `#4353B8` | information |
+| `pill-text` | `#171614` | `#FAF1E9` | text on filled status pills |
 
 ### Named Rules
 **The Signal-Only Rule.** OK, warn, and danger may appear only as state: values, pills, left borders, success fills. Using them as decoration is a defect.
 
-**The One Beam Rule.** Brand iris marks navigation and hierarchy, never large fills. A screen with more than a few iris highlights has lost the atrium.
+**The One Beam Rule.** Accent ember marks navigation and hierarchy, never large fills. A screen with more than a few ember highlights has lost the atrium.
+
+**The Theme Pair Rule.** Every color change must pass `-Contrast` in both 夜灯 and 晨光. Night status colors use the theme's `*-on-dark` derivation; dawn status colors use the theme's base values. A token that only works in one theme is not done.
 
 ## Typography
 
 **Display / Body / Label Fonts:** JetBrainsMono NF with CaskaydiaCove NF, FiraCode NF, Cascadia Code, Consolas, and Microsoft YaHei as fallbacks. One monospace family for the entire product; character comes from weight, scale, and tracking rather than from a second typeface.
 
 ### Hierarchy
-- **Display** (800, clamp 28–44px, line-height 1.25, tracking −0.5px): page title only; the highlighted word takes the brand iris.
+- **Display** (800, clamp 28–44px, line-height 1.25, tracking −0.5px): page title only; the highlighted word takes the accent text color.
 - **Headline** (800, clamp 20–26px): section titles, paired with the numeric section index.
 - **Title** (700, 15px): panel and card headings.
-- **Body** (400, 15px, line-height 1.65): reading text; explanations step down to 13.5px in ink dim.
+- **Body** (400, 15px, line-height 1.65): reading text; explanations step down to 13.5px in text muted.
 - **Label** (700, 10.5–12.5px, letter-spacing 0.4px): eyebrows, pills, tags, table headers, keyboard hints.
 
 ## Layout
@@ -173,11 +227,11 @@ A single 1180px column centered on the floor, with 20–24px side padding and se
 
 ## Elevation & Depth
 
-Flat by philosophy. There are no ambient shadows; depth is expressed as three tonal planes (atrium BG → panel → panel raised) separated by a 1px hairline, plus the code well as a recessed fourth plane. The only box-shadows in the system are functional: a 3px teal ring at 18% opacity around focused inputs, and a brand glow on the eyebrow dot and active brand underline.
+Flat by philosophy. There are no ambient shadows; depth is expressed as three tonal planes (BG → surface → surface 2) separated by a 1px hairline, plus the card/code well as a distinct fourth plane. The only box-shadows in the system are functional: a 3px focus ring at 18% opacity around focused inputs, and an accent glow on the eyebrow dot and active accent underline.
 
 **Shadow Vocabulary**
-- `0 0 0 3px color-mix(in srgb, var(--info) 18%, transparent)` — focus ring only.
-- `0 0 10px color-mix(in srgb, var(--brand) 65%, transparent)` — brand signal glow (eyebrow dot, active tab).
+- `0 0 0 3px color-mix(in srgb, var(--focus) 18%, transparent)` — focus ring only.
+- `0 0 10px color-mix(in srgb, var(--accent-text) 65%, transparent)` — accent signal glow (eyebrow dot, active tab).
 
 ## Shapes
 
@@ -185,17 +239,17 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 ## Components
 
-**Panels** carry the atrium's main rooms: panel background, 14px radius, 18–20px padding, hairline border, headings at 15px/700. Raised panels (12px radius, panel-raised fill) hold secondary readings such as runtime metrics.
+**Panels** carry the atrium's main rooms: surface background, 14px radius, 18–20px padding, hairline border, headings at 15px/700. Raised panels (12px radius, surface-2 fill) hold secondary readings such as runtime metrics.
 
-**Status pills** are the state vocabulary: full pill radius, 2px 9px padding, 700 weight at 11.5px, filled with OK/warn/danger and using atrium BG as text for contrast. They always carry a word, never color alone.
+**Status pills** are the state vocabulary: full pill radius, 2px 9px padding, 700 weight at 11.5px, filled with OK/warn/danger/info and using `pill-text` as text for contrast. They always carry a word, never color alone.
 
-**Action cards** are the only components with a colored edge: panel-raised fill, 10px radius, 3px left border in warn by default and danger when hard-blocking. Each carries a head row (icon + label + pill), an explanation, an optional command row, and a provenance line.
+**Action cards** are the only components with a colored edge: surface-2 fill, 10px radius, 3px left border in warn by default and danger when hard-blocking. Each carries a head row (icon + label + pill), an explanation, an optional command row, and a provenance line.
 
-**Command rows + copy** pair a recessed code well (8px radius, 8px 10px padding, 12.5px mono, wrap-anywhere) with a raised copy button (7px radius, 5px 10px, 32px min height). Hover moves the button border and text to signal teal; success fills it with status OK.
+**Command rows + copy** pair a recessed card/code well (8px radius, 8px 10px padding, 12.5px mono, wrap-anywhere) with a raised copy button (7px radius, 5px 10px, 32px min height). Hover moves the button border to focus and text to accent text; success fills it with status OK and pill text.
 
-**Navigation** is a horizontal chip rail under the hero: 13px dim links, 2px transparent bottom border, active state in brand iris with a matching underline and soft glow; the rail scrolls horizontally instead of wrapping.
+**Navigation** is a horizontal chip rail under the hero: 13px muted links, 2px transparent bottom border, active state in accent text with a matching underline and soft glow; the rail scrolls horizontally instead of wrapping.
 
-**Search + filter chips** sit at the head of the quick-reference chamber: search field on panel fill with 12px radius and a teal focus ring; filter chips are 9px-radius pills on panel-raised with hairline borders.
+**Search + filter chips** sit at the head of the quick-reference chamber: search field on surface fill with 12px radius and a focus ring; filter chips are 9px-radius pills on surface-2 with hairline borders.
 
 **Keys** (`kbd`) are raised 6px chips with a 2px bottom border to read as physical keys; inline `code` uses the code well with a 6px radius.
 
@@ -203,16 +257,19 @@ Generous but geometric radii: 6px for inline code and keys, 7–8px for compact 
 
 ### Do:
 - **Do** keep every surface on one of the three tonal planes and separate them with the 1px hairline.
-- **Do** use brand iris for wayfinding only (eyebrow, section index, active nav, title highlight).
+- **Do** use accent text for wayfinding only (eyebrow, section index, active nav, title highlight).
 - **Do** give every status a word inside its pill; color is reinforcement, not the message.
-- **Do** keep body text at 15px/1.65 in ink, with explanations at 13.5px in ink dim.
+- **Do** keep body text at 15px/1.65 in text, with explanations at 13.5px in text muted.
 - **Do** use the mono family for everything, differentiating with weight and scale.
-- **Do** preserve AA contrast: `-Contrast` must pass before any color token changes.
+- **Do** preserve AA contrast in both themes: `-Contrast` must pass 夜灯 and 晨光 before any color token changes.
+- **Do** derive night status colors with the theme's `*-on-dark` rule and use `pill-text` on filled pills.
 
 ### Don't:
 - **Don't** add ambient or structural shadows; depth is tonal.
 - **Don't** use OK/warn/danger as decoration or gradients.
-- **Don't** set small body text in ink muted; it is reserved for large decorative numerals.
+- **Don't** set small body text in text dim; it is reserved for large decorative numerals.
+- **Don't** put a fixed green/red text badge on the dawn paper background; that is the ThemeVault 1.4:1 failure.
+- **Don't** follow `prefers-color-scheme`; first visit is always 夜灯, and the stored choice is the only override.
 - **Don't** introduce a second typeface, icon font, or icon package.
 - **Don't** soften radii beyond 14px for panels or square off pills.
 - **Don't** add external fonts, CDNs, or runtime network requests to the single file.

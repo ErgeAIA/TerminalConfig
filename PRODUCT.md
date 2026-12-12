@@ -23,7 +23,7 @@ web
 
 ## Positioning
 
-同类配置仓库通常只给 README 或脚本输出；本产品把「环境体检 + 分组计划 + live 链接 + 产物新鲜度 + 主题预览 + 变更摘要」在生成期合成一页可离线打开的仪表盘，且用 `-Check` 与 CI 保证页面不会落后于真源。一个邻居产品无法诚实复制的点：**页面与终端共用同一套品牌调色板与真源清单，二者不会漂移。**
+同类配置仓库通常只给 README 或脚本输出；本产品把「环境体检 + 分组计划 + live 链接 + 产物新鲜度 + 主题预览 + 变更摘要」在生成期合成一页可离线打开的仪表盘，且用 `-Check` 与 CI 保证页面不会落后于真源。一个邻居产品无法诚实复制的点：**页面 chrome 与终端侧同属 ErgeAIA 品牌色族，页面取 ThemeVault `erge` 夜灯/晨光，终端侧仍取 `TerminalConfig.Palette`，两套色值各自有真源、互不覆盖。**
 
 ## Operating Context
 
@@ -42,7 +42,7 @@ web
 
 约束（后续设计必须保留）：
 - **单文件离线**：单个 HTML/CSS/JS，无 CDN、无框架、无运行时网络请求。
-- **品牌色来自 Palette**：页面颜色只能取自 `PowerShell/Modules/TerminalConfig.Palette` 的 10 个语义色，对比度达标。
+- **页面 chrome 用 ThemeVault 夜灯/晨光**：页面颜色取自 `tools/preview/erge-theme.json`（ThemeVault `themes/erge/{dark,light}/palette.md` 的本地快照），夜灯为默认、晨光可显式切换，两套主题都过 WCAG AA。终端侧仍用 `PowerShell/Modules/TerminalConfig.Palette`，页面不直接读取终端调色板。
 - **生成期真实数据**：所有数字/状态在生成期从真源计算并写下出处；拿不到时标「未检测」，不得编造。
 - **不依赖 Markdown**：用户不需要读任何 `.md`，页面自己回答状态与做法。
 - 页面是本机生成时快照：`profile.local.json` 等机器专属状态会随生成者不同；必须明确标注，不能让陌生用户误以为是自己机器的状态。
@@ -51,13 +51,14 @@ web
 ## Brand Commitments
 
 - 名称：TerminalConfig；品牌字 ERGEAIA。
-- 配色：仓库唯一色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。
+- 配色：页面 chrome 使用 ThemeVault `erge` 主题——夜灯（dark，默认）与晨光（light），语义令牌见 `tools/preview/erge-theme.json`；终端侧仍使用仓库色源 `TerminalConfig.Palette`（brand / accent / info / link / ok / warn / danger / highlight / text / muted）。Owner 2026-12-12 决定页面与终端分别取源。
 - 中文界面；等宽字体优先 JetBrainsMono NF，系统回退。
-- 视觉与终端保持同一套品牌语言，不做脱离调色板的第二套设计。
+- 视觉与终端保持同一套 ErgeAIA 品牌语言；页面不另造脱离品牌族的第二套设计，也不覆盖终端调色板。
 
 ## Evidence on Hand
 
 - 生成器与数据/渲染模块：`tools/New-ConfigPreview.ps1`、`tools/preview/TerminalPreview.psm1`、`tools/preview/preview.template.html`
+- 页面主题令牌：`tools/preview/erge-theme.json`（ThemeVault `erge` 夜灯/晨光快照）
 - 产物：`config-preview.html`（约 210 KB）
 - 设计与审计：`docs/design/config-preview-dashboard.md`（问题清单、旧卡片审计、IA、出处表）
 - 验收截图：`docs/assets/preview/dashboard-{390,820,1440}.jpg` 与 `*-fold.jpg`
@@ -74,5 +75,6 @@ web
 
 ## Accessibility & Inclusion
 
-- 正文与背景、状态色与面板组合达到 WCAG AA（正文 4.5:1，大字 3:1）；`-Contrast` 脚本断言并记录。
-- 键盘可达：跳转链接、焦点可见、速查搜索支持键盘操作；状态不只靠颜色表达（配文字标签）。
+- 夜灯与晨光两套主题的正文与背景、状态色与面板组合都达到 WCAG AA（正文 4.5:1，大字/非文字 3:1）；`-Contrast` 脚本逐套断言并输出各自最低值。
+- 深底状态色使用主题的 `*-on-dark` 派生规则；浅底不使用会与晨光纸面冲突的低对比绿/红徽标（ThemeVault 记录过的 1.4:1 问题不复现）。
+- 键盘可达：夜灯/晨光切换按钮原生可聚焦、`aria-pressed` 同步；跳转链接、焦点可见、速查搜索支持键盘操作；状态不只靠颜色表达（配文字标签）。

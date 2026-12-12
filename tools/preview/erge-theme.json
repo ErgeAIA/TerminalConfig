@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "family": "erge",
+  "default": "dark",
+  "source": {
+    "dark": {
+      "label": "夜灯",
+      "theme": "erge/dark",
+      "ref": "ThemeVault/themes/erge/dark/palette.md",
+      "pin": "2026-12-12"
+    },
+    "light": {
+      "label": "晨光",
+      "theme": "erge/light",
+      "ref": "ThemeVault/themes/erge/light/palette.md",
+      "pin": "2026-12-12"
+    }
+  },
+  "themes": {
+    "dark": {
+      "label": "夜灯",
+      "statusSource": "on-dark",
+      "onDarkMix": {
+        "ok": 0.80,
+        "warn": 0.82,
+        "danger": 0.78,
+        "info": 0.74
+      },
+      "bg": "#16120E",
+      "bgSurface": "#201A15",
+      "bgSurface2": "#2C2620",
+      "bgElevated": "#2E2823",
+      "bgHover": "#322A24",
+      "card": "#241F1B",
+      "text": "#EDE4D8",
+      "textMuted": "#C0B7A9",
+      "textDim": "#A39D93",
+      "border": "#3A342D",
+      "borderStrong": "#4A4339",
+      "hairline": "#2E2823",
+      "accent": "#F2570F",
+      "accentHover": "#C2460B",
+      "accentDeep": "#9E3A08",
+      "accentSecondary": "#FFB380",
+      "accentForeground": "#171614",
+      "focus": "#D95C1E",
+      "ok": "#257552",
+      "okFill": "#2E8A5F",
+      "warn": "#8A6410",
+      "warnFill": "#B2820B",
+      "danger": "#C2382E",
+      "dangerFill": "#E0564A",
+      "info": "#4353B8",
+      "infoFill": "#6478D9",
+      "queued": "#8D73E3",
+      "queuedFill": "#8B6FE0"
+    },
+    "light": {
+      "label": "晨光",
+      "statusSource": "base",
+      "bg": "#FAF1E9",
+      "bgSurface": "#FBE8DD",
+      "bgSurface2": "#EDE8DE",
+      "bgElevated": "#FFFFFF",
+      "bgHover": "#F3E5DB",
+      "card": "#FFFFFF",
+      "text": "#171614",
+      "textMuted": "#55524C",
+      "textDim": "#706E69",
+      "border": "#E2DDD3",
+      "borderStrong": "#D2CCBE",
+      "hairline": "#F2E9E0",
+      "accent": "#FF6A2B",
+      "accentHover": "#D15723",
+      "accentDeep": "#B84A14",
+      "accentSecondary": "#8C3A12",
+      "accentForeground": "#171614",
+      "focus": "#B06A3F",
+      "ok": "#257552",
+      "okFill": "#2E8A5F",
+      "warn": "#8A6410",
+      "warnFill": "#B2820B",
+      "danger": "#C2382E",
+      "dangerFill": "#E0564A",
+      "info": "#4353B8",
+      "infoFill": "#6478D9",
+      "queued": "#8D73E3",
+      "queuedFill": "#8B6FE0"
+    }
+  }
+}

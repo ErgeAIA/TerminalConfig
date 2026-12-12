@@ -124,6 +124,10 @@ Describe '页面数据与真源一致' {
         @($stable.Data.palette).Count | Should -Be 10
         $stable.Hash | Should -Match '^[0-9a-f]{64}$'
         @($stable.Data.Keys) | Should -Contain 'templateHash'
+        @($stable.Data.Keys) | Should -Contain 'pageTheme'
+        $stable.Data.schemaVersion | Should -Be 4
+        $stable.Data.pageTheme.file | Should -Be 'tools/preview/erge-theme.json'
+        $stable.Data.pageTheme.hash | Should -Match '^[0-9a-f]{64}$'
         @($stable.Data.themeFiles).Count | Should -Be (@(Get-ChildItem (Join-Path $script:RepoRoot 'PowerShell\themes') -Filter '*.omp.json').Count + $(if (Test-Path (Join-Path $script:RepoRoot 'PowerShell\erge-cyberpunk.omp.json')) { 1 } else { 0 }))
     }
 
@@ -223,6 +227,16 @@ Describe '复审阻断项：I2 稳定投影覆盖真实漂移' {
         $alt.Hash | Should -Not -Be $base.Hash
     }
 
+    It '改变页面主题数据会改变稳定投影哈希' {
+        $base = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $themePath = Join-Path $TestDrive 'erge-theme-alt.json'
+        $raw = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\erge-theme.json') -Raw -Encoding UTF8
+        $raw = $raw -replace '"accent": "#F2570F"', '"accent": "#F2570E"'
+        Set-Content -LiteralPath $themePath -Value $raw -Encoding utf8NoBOM
+        $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -PageThemePath $themePath
+        $alt.Hash | Should -Not -Be $base.Hash
+    }
+
     It '文件哈希对检出换行不敏感：LF / CRLF 同值，内容变化仍变' {
         $lfPath = Join-Path $TestDrive 'eol-lf.json'
         $crlfPath = Join-Path $TestDrive 'eol-crlf.json'
@@ -240,6 +254,57 @@ Describe '复审阻断项：I3 本机快照标注' {
         $script:Html | Should -Match '本机生成时快照'
         $script:Html | Should -Match 'profile\.local\.json 不入库'
         $script:Html | Should -Match '本机生成时 · EnvCheck'
+    }
+}
+
+Describe '页面主题：夜灯 / 晨光' {
+    It '默认夜灯，两套主题都有完整的语义令牌' {
+        $theme = Get-PreviewThemeTokenSet -RepoRoot $script:RepoRoot
+        $theme.Default | Should -Be 'dark'
+        @($theme.Themes.Keys) | Should -Be @('dark', 'light')
+        $theme.Themes['dark'].Label | Should -Be '夜灯'
+        $theme.Themes['light'].Label | Should -Be '晨光'
+        $required = @('bg', 'bg-surface', 'bg-surface-2', 'card', 'text', 'text-muted', 'text-dim', 'border', 'hairline', 'accent', 'accent-hover', 'accent-foreground', 'focus', 'ok', 'warn', 'danger', 'info')
+        foreach ($id in @('dark', 'light')) {
+            foreach ($name in $required) { $theme.Themes[$id].Tokens.Contains($name) | Should -BeTrue -Because "$id 缺少 $name" }
+        }
+    }
+
+    It '深底状态色使用主题 on-dark 派生，浅底使用基础色' {
+        $theme = Get-PreviewThemeTokenSet -RepoRoot $script:RepoRoot
+        $theme.Themes['dark'].StatusMode | Should -Be 'on-dark'
+        $theme.Themes['light'].StatusMode | Should -Be 'base'
+        # 夜灯：ok #257552 80% + 白 20% = #519175；warn #8A6410 82% + 白 18% = #9F803B
+        $theme.Themes['dark'].Tokens['ok'] | Should -Be 'rgb(81,145,117)'
+        $theme.Themes['dark'].Tokens['warn'] | Should -Be 'rgb(159,128,59)'
+        $theme.Themes['dark'].Tokens['danger'] | Should -Be 'rgb(207,100,92)'
+        $theme.Themes['dark'].Tokens['info'] | Should -Be 'rgb(116,128,202)'
+        # 晨光：直接使用主题基础状态色
+        $theme.Themes['light'].Tokens['ok'] | Should -Be 'rgb(37,117,82)'
+        $theme.Themes['light'].Tokens['warn'] | Should -Be 'rgb(138,100,16)'
+        $theme.Themes['light'].Tokens['danger'] | Should -Be 'rgb(194,56,46)'
+        $theme.Themes['light'].Tokens['info'] | Should -Be 'rgb(67,83,184)'
+    }
+
+    It '两套主题都渲染出变量块、切换按钮与持久化键' {
+        $script:Html | Should -Match 'html\[data-theme="light"\]\{'
+        $script:Html | Should -Match ':root\{color-scheme:dark;'
+        $script:Html | Should -Match 'data-page-theme="dark"[^>]*aria-pressed="true"'
+        $script:Html | Should -Match 'data-page-theme="light"[^>]*aria-pressed="false"'
+        $script:Html | Should -Match "tc-preview-theme"
+        $script:Html | Should -Match '页面主题'
+    }
+
+    It 'tc-snapshot 记录两套主题的对比度结果' {
+        $snapshot = [regex]::Match($script:Html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
+        $snapshot.Success | Should -BeTrue
+        $data = $snapshot.Groups[1].Value | ConvertFrom-Json
+        $data.contrast.allPass | Should -BeTrue
+        $data.contrast.default | Should -Be 'dark'
+        $data.contrast.themes.dark.allPass | Should -BeTrue
+        $data.contrast.themes.light.allPass | Should -BeTrue
+        $data.contrast.themes.dark.min | Should -BeGreaterOrEqual 3.0
+        $data.contrast.themes.light.min | Should -BeGreaterOrEqual 3.0
     }
 }
 
@@ -277,6 +342,8 @@ Describe '页面结构与离线性' {
         @($data.env.items).Count | Should -Be @($script:Snapshot.EnvItems).Count
         @($data.plan.groups).Count | Should -Be @($script:Snapshot.Plan.Groups).Count
         $data.contrast.allPass | Should -BeTrue
+        $data.contrast.themes.dark.allPass | Should -BeTrue
+        $data.contrast.themes.light.allPass | Should -BeTrue
         $data.quickCount | Should -Be @($script:Snapshot.Quick).Count
     }
 
@@ -396,21 +463,28 @@ Describe '启动产物边界（M8 / M10）' {
 }
 
 Describe '颜色与对比度' {
-    It '所有前景/背景组合达到 WCAG AA 门槛，并包含实际使用的组合' {
+    It '两套主题的前景/背景组合都达到 WCAG AA 门槛，并包含实际使用的组合' {
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
-        @($report).Count | Should -BeGreaterThan 15
+        @($report).Count | Should -BeGreaterThan 30
         foreach ($row in @($report)) {
-            $row.Pass | Should -BeTrue -Because "$($row.Name) 比值 $($row.Ratio):1 应不低于 $($row.Min):1"
+            $row.Pass | Should -BeTrue -Because "$($row.Theme) $($row.Name) 比值 $($row.Ratio):1 应不低于 $($row.Min):1"
             $row.Ratio | Should -BeGreaterOrEqual $row.Min
             $row.FgCss | Should -Match '^rgb\('
             $row.BgCss | Should -Match '^rgb\('
         }
+        foreach ($id in @('dark', 'light')) {
+            $rows = @($report | Where-Object { $_.ThemeId -eq $id })
+            $rows.Count | Should -BeGreaterThan 15
+            $min = ($rows | Measure-Object -Property Ratio -Minimum).Minimum
+            $min | Should -BeGreaterOrEqual 3.0
+            $names = ($rows | ForEach-Object { $_.Name }) -join ' '
+            $names | Should -Match 'text / card'
+            $names | Should -Match 'accent-text / bg'
+            $names | Should -Match 'danger / bg-surface'
+            $names | Should -Match 'accent-foreground / accent'
+            $names | Should -Match 'pill-text / ok'
+        }
         $names = (@($report) | ForEach-Object { $_.Name }) -join ' '
-        $names | Should -Match 'code / code-bg'
-        $names | Should -Match 'brand / bg'
-        $names | Should -Match 'danger / panel2'
-        $names | Should -Match 'pill bg / brand'
-        $names | Should -Not -Match 'accent'
         $names | Should -Not -Match 'highlight'
     }
 }

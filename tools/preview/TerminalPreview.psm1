@@ -108,85 +108,180 @@ function Get-ContrastRatio {
     return [math]::Round(($light + 0.05) / ($dark + 0.05), 2)
 }
 
-function Get-PreviewThemeTokenSet {
-    param([string]$RepoRoot)
-    $palette = Get-PreviewPalette -RepoRoot $RepoRoot
-    $text = $palette['text'].Rgb
-    $black = @(0, 0, 0)
-    $bg = Get-MixedRgb -A $text -B $black -WeightA 0.055
-    $panel = Get-MixedRgb -A $text -B $black -WeightA 0.085
-    $panel2 = Get-MixedRgb -A $text -B $black -WeightA 0.115
-    $line = Get-MixedRgb -A $text -B $black -WeightA 0.22
-    $code = Get-MixedRgb -A $text -B $black -WeightA 0.04
-    $dim = Get-MixedRgb -A $text -B $bg -WeightA 0.78
-
-    $tokens = [ordered]@{
-        bg     = ConvertTo-RgbCss $bg
-        panel  = ConvertTo-RgbCss $panel
-        panel2 = ConvertTo-RgbCss $panel2
-        line   = ConvertTo-RgbCss $line
-        code   = ConvertTo-RgbCss $code
-        text   = $palette['text'].Css
-        dim    = ConvertTo-RgbCss $dim
-        muted  = $palette['muted'].Css
-        brand  = $palette['brand'].Css
-        accent = $palette['accent'].Css
-        info   = $palette['info'].Css
-        link   = $palette['link'].Css
-        ok     = $palette['ok'].Css
-        warn   = $palette['warn'].Css
-        danger = $palette['danger'].Css
-        high   = $palette['highlight'].Css
-    }
-
-    # 只列模板实际使用的组合（选择器 → 前景/背景）。改模板配色时同步改这里。
-    $pairs = @(
-        @{ Name = 'body / bg · 正文'; Fg = $palette['text'].Rgb; Bg = $bg; Min = 4.5; Scope = '正文' }
-        @{ Name = 'panel / panel · 正文'; Fg = $palette['text'].Rgb; Bg = $panel; Min = 4.5; Scope = '正文' }
-        @{ Name = 'panel2 / panel2 · 正文'; Fg = $palette['text'].Rgb; Bg = $panel2; Min = 4.5; Scope = '正文' }
-        @{ Name = 'code / code-bg · 正文'; Fg = $palette['text'].Rgb; Bg = $code; Min = 4.5; Scope = '正文' }
-        @{ Name = 'dim / bg · 小字'; Fg = $dim; Bg = $bg; Min = 4.5; Scope = '小字' }
-        @{ Name = 'dim / panel · 小字'; Fg = $dim; Bg = $panel; Min = 4.5; Scope = '小字' }
-        @{ Name = 'dim / panel2 · 小字'; Fg = $dim; Bg = $panel2; Min = 4.5; Scope = '小字' }
-        @{ Name = 'dim / code-bg · 小字'; Fg = $dim; Bg = $code; Min = 4.5; Scope = '小字' }
-        @{ Name = 'a / bg · 链接'; Fg = $palette['link'].Rgb; Bg = $bg; Min = 4.5; Scope = '链接' }
-        @{ Name = 'a / panel · 链接'; Fg = $palette['link'].Rgb; Bg = $panel; Min = 4.5; Scope = '链接' }
-        @{ Name = 'brand / bg · 标题'; Fg = $palette['brand'].Rgb; Bg = $bg; Min = 4.5; Scope = '大字/强调' }
-        @{ Name = 'brand / panel · 标题'; Fg = $palette['brand'].Rgb; Bg = $panel; Min = 4.5; Scope = '大字/强调' }
-        @{ Name = 'info / panel2 · hover'; Fg = $palette['info'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'ok / panel2 · 大数字'; Fg = $palette['ok'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'danger / panel · 状态文字'; Fg = $palette['danger'].Rgb; Bg = $panel; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'danger / panel2 · 漂移详情'; Fg = $palette['danger'].Rgb; Bg = $panel2; Min = 4.5; Scope = '状态文字' }
-        @{ Name = 'pill bg / ok · 状态胶囊'; Fg = $bg; Bg = $palette['ok'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'pill bg / warn · 状态胶囊'; Fg = $bg; Bg = $palette['warn'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'pill bg / danger · 状态胶囊'; Fg = $bg; Bg = $palette['danger'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'pill bg / info · 状态胶囊'; Fg = $bg; Bg = $palette['info'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'pill bg / brand · 主题胶囊'; Fg = $bg; Bg = $palette['brand'].Rgb; Min = 4.5; Scope = '胶囊' }
-        @{ Name = 'muted / bg · 仅大字/装饰'; Fg = $palette['muted'].Rgb; Bg = $bg; Min = 3.0; Scope = '大字/装饰' }
+function ConvertFrom-HexColor {
+    param([Parameter(Mandatory)][string]$Hex)
+    $clean = $Hex.Trim().TrimStart('#')
+    if ($clean.Length -ne 6) { throw "颜色格式不支持（需要 6 位 hex）：$Hex" }
+    return @(
+        [Convert]::ToInt32($clean.Substring(0, 2), 16)
+        [Convert]::ToInt32($clean.Substring(2, 2), 16)
+        [Convert]::ToInt32($clean.Substring(4, 2), 16)
     )
+}
 
-    $report = foreach ($pair in $pairs) {
-        $ratio = Get-ContrastRatio -Foreground $pair.Fg -Background $pair.Bg
-        [pscustomobject]@{
-            Name  = $pair.Name
-            FgCss = ConvertTo-RgbCss $pair.Fg
-            BgCss = ConvertTo-RgbCss $pair.Bg
-            Ratio = $ratio
-            Min   = $pair.Min
-            Scope = $pair.Scope
-            Pass  = $ratio -ge $pair.Min
+function Get-PreviewPageThemePath {
+    param([string]$RepoRoot)
+    return (Join-Path (Get-PreviewRepoRoot -RepoRoot $RepoRoot) 'tools\preview\erge-theme.json')
+}
+
+function Get-PreviewStatusRgb {
+    param($Theme, [string]$Role)
+    $base = ConvertFrom-HexColor -Hex "$($Theme.$Role)"
+    if ("$($Theme.statusSource)" -eq 'on-dark') {
+        $mix = [double]$Theme.onDarkMix.$Role
+        return Get-MixedRgb -A $base -B @(255, 255, 255) -WeightA $mix
+    }
+    return $base
+}
+
+function Get-PreviewThemeTokenSet {
+    param([string]$RepoRoot, [string]$ThemePath)
+    $path = if ($ThemePath) { $ThemePath } else { Get-PreviewPageThemePath -RepoRoot $RepoRoot }
+    if (-not (Test-Path -LiteralPath $path)) { throw "页面主题数据不存在：$path" }
+    $doc = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $default = "$($doc.default)"
+    if ($default -notin @('dark', 'light')) { throw "页面主题默认值非法：$default" }
+
+    $canonical = @(
+        'bg', 'bg-surface', 'bg-surface-2', 'card', 'text', 'text-muted', 'text-dim',
+        'border', 'hairline', 'accent', 'accent-hover', 'accent-foreground', 'accent-text',
+        'focus', 'ok', 'warn', 'danger', 'info', 'pill-text'
+    )
+    $themes = [ordered]@{}
+    $allRows = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($id in @('dark', 'light')) {
+        $theme = $doc.themes.$id
+        if (-not $theme) { throw "页面主题缺少 $id 定义" }
+        $label = "$($theme.label)"
+        $bg = ConvertFrom-HexColor -Hex "$($theme.bg)"
+        $surface = ConvertFrom-HexColor -Hex "$($theme.bgSurface)"
+        $surface2 = ConvertFrom-HexColor -Hex "$($theme.bgSurface2)"
+        $card = ConvertFrom-HexColor -Hex "$($theme.card)"
+        $text = ConvertFrom-HexColor -Hex "$($theme.text)"
+        $textMuted = ConvertFrom-HexColor -Hex "$($theme.textMuted)"
+        $textDim = ConvertFrom-HexColor -Hex "$($theme.textDim)"
+        $border = ConvertFrom-HexColor -Hex "$($theme.border)"
+        $hairline = ConvertFrom-HexColor -Hex "$($theme.hairline)"
+        $accent = ConvertFrom-HexColor -Hex "$($theme.accent)"
+        $accentHover = ConvertFrom-HexColor -Hex "$($theme.accentHover)"
+        $accentFg = ConvertFrom-HexColor -Hex "$($theme.accentForeground)"
+        $accentText = ConvertFrom-HexColor -Hex "$($theme.accentSecondary)"
+        $focus = ConvertFrom-HexColor -Hex "$($theme.focus)"
+        $ok = Get-PreviewStatusRgb -Theme $theme -Role 'ok'
+        $warn = Get-PreviewStatusRgb -Theme $theme -Role 'warn'
+        $danger = Get-PreviewStatusRgb -Theme $theme -Role 'danger'
+        $info = Get-PreviewStatusRgb -Theme $theme -Role 'info'
+        # 填充状态色的文字：深色主题用主题的 accent-foreground（近黑），浅色主题用 bg（暖纸白）。
+        $pillText = if ($id -eq 'dark') { $accentFg } else { $bg }
+
+        $rgb = [ordered]@{
+            'bg'               = $bg
+            'bg-surface'       = $surface
+            'bg-surface-2'     = $surface2
+            'card'             = $card
+            'text'             = $text
+            'text-muted'       = $textMuted
+            'text-dim'         = $textDim
+            'border'           = $border
+            'hairline'         = $hairline
+            'accent'           = $accent
+            'accent-hover'     = $accentHover
+            'accent-foreground' = $accentFg
+            'accent-text'      = $accentText
+            'focus'            = $focus
+            'ok'               = $ok
+            'warn'             = $warn
+            'danger'           = $danger
+            'info'             = $info
+            'pill-text'        = $pillText
+        }
+
+        $tokens = [ordered]@{}
+        foreach ($name in $canonical) { $tokens[$name] = ConvertTo-RgbCss $rgb[$name] }
+        # 兼容模板既有变量名；新增规则优先使用上面的语义名。
+        $tokens['panel'] = $tokens['bg-surface']
+        $tokens['panel2'] = $tokens['bg-surface-2']
+        $tokens['line'] = $tokens['border']
+        $tokens['code'] = $tokens['card']
+        $tokens['dim'] = $tokens['text-muted']
+        $tokens['muted'] = $tokens['text-dim']
+        $tokens['brand'] = $tokens['accent-text']
+        $tokens['link'] = $tokens['accent-text']
+        $tokens['high'] = ConvertTo-RgbCss (ConvertFrom-HexColor -Hex "$($theme.accentSecondary)")
+
+        # 只列模板实际使用的组合（选择器 → 前景/背景）。改模板配色时同步改这里。
+        $pairs = @(
+            @{ Name = 'text / bg · 正文'; Fg = $text; Bg = $bg; Min = 4.5; Scope = '正文' }
+            @{ Name = 'text / bg-surface · 正文'; Fg = $text; Bg = $surface; Min = 4.5; Scope = '正文' }
+            @{ Name = 'text / bg-surface-2 · 正文'; Fg = $text; Bg = $surface2; Min = 4.5; Scope = '正文' }
+            @{ Name = 'text / card · 正文'; Fg = $text; Bg = $card; Min = 4.5; Scope = '正文' }
+            @{ Name = 'text-muted / bg · 小字'; Fg = $textMuted; Bg = $bg; Min = 4.5; Scope = '小字' }
+            @{ Name = 'text-muted / bg-surface · 小字'; Fg = $textMuted; Bg = $surface; Min = 4.5; Scope = '小字' }
+            @{ Name = 'text-muted / bg-surface-2 · 小字'; Fg = $textMuted; Bg = $surface2; Min = 4.5; Scope = '小字' }
+            @{ Name = 'text-muted / card · 小字'; Fg = $textMuted; Bg = $card; Min = 4.5; Scope = '小字' }
+            @{ Name = 'accent-text / bg · 链接与强调'; Fg = $accentText; Bg = $bg; Min = 4.5; Scope = '链接' }
+            @{ Name = 'accent-text / bg-surface · 链接与强调'; Fg = $accentText; Bg = $surface; Min = 4.5; Scope = '链接' }
+            @{ Name = 'accent-text / bg-surface-2 · 链接与强调'; Fg = $accentText; Bg = $surface2; Min = 4.5; Scope = '链接' }
+            @{ Name = 'accent-text / card · 链接与强调'; Fg = $accentText; Bg = $card; Min = 4.5; Scope = '链接' }
+            @{ Name = 'danger / bg-surface · 漂移提示'; Fg = $danger; Bg = $surface; Min = 4.5; Scope = '状态文字' }
+            @{ Name = 'pill-text / ok · 状态胶囊'; Fg = $pillText; Bg = $ok; Min = 4.5; Scope = '胶囊' }
+            @{ Name = 'pill-text / warn · 状态胶囊'; Fg = $pillText; Bg = $warn; Min = 4.5; Scope = '胶囊' }
+            @{ Name = 'pill-text / danger · 状态胶囊'; Fg = $pillText; Bg = $danger; Min = 4.5; Scope = '胶囊' }
+            @{ Name = 'pill-text / info · 状态胶囊'; Fg = $pillText; Bg = $info; Min = 4.5; Scope = '胶囊' }
+            @{ Name = 'accent-foreground / accent · 主题按钮'; Fg = $accentFg; Bg = $accent; Min = 4.5; Scope = '胶囊' }
+            @{ Name = 'text-dim / bg · 仅大字/装饰'; Fg = $textDim; Bg = $bg; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'text-dim / bg-surface · 未知状态边框'; Fg = $textDim; Bg = $surface; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'ok / bg-surface-2 · 大数字'; Fg = $ok; Bg = $surface2; Min = 3.0; Scope = '大字/装饰' }
+            @{ Name = 'ok / bg · 判决边框'; Fg = $ok; Bg = $bg; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'warn / bg · 判决边框'; Fg = $warn; Bg = $bg; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'danger / bg · 判决边框'; Fg = $danger; Bg = $bg; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'warn / bg-surface-2 · 行动卡边框'; Fg = $warn; Bg = $surface2; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'danger / bg-surface-2 · 行动卡边框'; Fg = $danger; Bg = $surface2; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'focus / bg · 焦点环'; Fg = $focus; Bg = $bg; Min = 3.0; Scope = '非文字' }
+            @{ Name = 'focus / bg-surface-2 · 焦点环'; Fg = $focus; Bg = $surface2; Min = 3.0; Scope = '非文字' }
+        )
+
+        $report = foreach ($pair in $pairs) {
+            $ratio = Get-ContrastRatio -Foreground $pair.Fg -Background $pair.Bg
+            $row = [pscustomobject]@{
+                Theme   = $label
+                ThemeId = $id
+                Name    = $pair.Name
+                FgCss   = ConvertTo-RgbCss $pair.Fg
+                BgCss   = ConvertTo-RgbCss $pair.Bg
+                Ratio   = $ratio
+                Min     = $pair.Min
+                Scope   = $pair.Scope
+                Pass    = $ratio -ge $pair.Min
+            }
+            $allRows.Add($row)
+            $row
+        }
+
+        $themes[$id] = [pscustomobject]@{
+            Id         = $id
+            Label      = $label
+            Source     = "$($doc.source.$id.ref)"
+            ThemeName  = "$($doc.source.$id.theme)"
+            StatusMode = "$($theme.statusSource)"
+            Tokens     = $tokens
+            Rgb        = $rgb
+            TokenNames = $canonical
+            Report     = @($report)
         }
     }
 
     return [pscustomobject]@{
-        Tokens = $tokens
-        Report = @($report)
+        Default = $default
+        Themes  = $themes
+        Report  = @($allRows)
     }
 }
 
 function Get-PreviewContrastReport {
-    param([string]$RepoRoot)
-    $theme = Get-PreviewThemeTokenSet -RepoRoot $RepoRoot
+    param([string]$RepoRoot, [string]$ThemePath)
+    $theme = Get-PreviewThemeTokenSet -RepoRoot $RepoRoot -ThemePath $ThemePath
     return $theme.Report
 }
 
@@ -814,13 +909,15 @@ function Get-PreviewStableProjection {
         [string]$GroupsPath,
         [string]$HelpPath,
         [string]$ThemesDir,
-        [string]$TemplatePath
+        [string]$TemplatePath,
+        [string]$PageThemePath
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $groupsPath = if ($GroupsPath) { $GroupsPath } else { Join-Path $root 'tools\profile\groups.json' }
     $helpPath = if ($HelpPath) { $HelpPath } else { Join-Path $root 'tools\profile\help.json' }
     $themesDir = if ($ThemesDir) { $ThemesDir } else { Join-Path $root 'PowerShell\themes' }
     $templatePath = if ($TemplatePath) { $TemplatePath } else { Join-Path $root 'tools\preview\preview.template.html' }
+    $pageThemePath = if ($PageThemePath) { $PageThemePath } else { Get-PreviewPageThemePath -RepoRoot $root }
     $palette = Get-PreviewPalette -RepoRoot $root
     $deps = Get-Content -LiteralPath (Join-Path $root 'tools\env\deps.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $groupsDoc = Get-Content -LiteralPath $groupsPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -883,12 +980,16 @@ function Get-PreviewStableProjection {
     }
 
     $projection = [ordered]@{
-        schemaVersion = 3
+        schemaVersion = 4
         palette       = @($paletteRows)
         deps          = @($depRows)
         groups        = @($groupRows)
         help          = @($helpRows)
         themeFiles    = @($themeFiles)
+        pageTheme     = [ordered]@{
+            file = 'tools/preview/erge-theme.json'
+            hash = Get-PreviewFileHash -Path $pageThemePath
+        }
         templateHash  = Get-PreviewFileHash -Path $templatePath
     }
     $canonical = ConvertTo-SafeJson $projection
@@ -1555,7 +1656,7 @@ function Format-PreviewProvenanceHtml {
         @{ Data = '最近变更'; Source = 'CHANGELOG.md'; Value = if ($Snapshot.Changelog.Available) { $Snapshot.Changelog.Dates[0].Date } else { '未检测' } }
         @{ Data = '最近提交'; Source = 'git log -1'; Value = $Snapshot.Git.Short }
         @{ Data = 'WezTerm 键位'; Source = 'Wezterm/config/bindings.lua'; Value = "$(@($Snapshot.Quick | Where-Object { $_.Type -eq 'wez' }).Count) 条" }
-        @{ Data = '配色'; Source = 'TerminalConfig.Palette.psm1'; Value = "$(@($Snapshot.Theme.Report).Count) 组对比度" }
+        @{ Data = '页面配色'; Source = 'tools/preview/erge-theme.json（ThemeVault erge 夜灯/晨光）'; Value = "两套主题 · $(@($Snapshot.Theme.Report).Count) 组对比度" }
     )
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<p class="note">生成时快照；环境变化后需重新生成。拿不到的数据写「未检测」。</p><div class="provenance">')
@@ -1569,20 +1670,24 @@ function Format-PreviewProvenanceHtml {
 function Format-PreviewPaletteHtml {
     param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
-    $null = $html.Append('<p class="note">颜色 100% 取自调色板模块；背景/面板/边框由 <code>text</code> 与黑色按比例推导，<code>dim</code> 由 <code>text</code> 与背景混合以保证小字对比度。</p><div class="swatches">')
-    $palette = Get-PreviewPalette -RepoRoot $Snapshot.RepoRoot
-    foreach ($name in $palette.Keys) {
-        $entry = $palette[$name]
-        $null = $html.Append('<div class="swatch"><span class="chip" style="background:' + $entry.Css + '"></span><div><code>' + $name + '</code><span class="rgb">' + $entry.Css + ' · ' + $entry.Hex + '</span></div></div>')
-    }
-    $null = $html.Append('</div>')
+    $null = $html.Append('<p class="note">页面 chrome 取 ThemeVault <code>erge</code> 夜灯/晨光（本地快照 <code>tools/preview/erge-theme.json</code>）。终端主题的 ANSI 原色未改，终端侧仍使用 <code>TerminalConfig.Palette</code>；本页正文不再从终端调色板取色。</p>')
+    foreach ($id in @('dark', 'light')) {
+        $theme = $Snapshot.Theme.Themes[$id]
+        $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '（' + $id + '）· ' + (ConvertTo-HtmlText $theme.ThemeName) + '</h3><div class="swatches">')
+        foreach ($name in @($theme.TokenNames)) {
+            $css = $theme.Tokens[$name]
+            $hex = '#{0:X2}{1:X2}{2:X2}' -f $theme.Rgb[$name][0], $theme.Rgb[$name][1], $theme.Rgb[$name][2]
+            $null = $html.Append('<div class="swatch"><span class="chip" style="background:' + $css + '"></span><div><code>' + (ConvertTo-HtmlText $name) + '</code><span class="rgb">' + $css + ' · ' + $hex + '</span></div></div>')
+        }
+        $null = $html.Append('</div>')
 
-    $null = $html.Append('<h3 class="subhead">对比度报告（WCAG AA）</h3><div class="contrast-table" role="table" aria-label="对比度报告">')
-    $null = $html.Append('<div class="contrast-head" role="row"><span role="columnheader">组合</span><span role="columnheader">用途</span><span role="columnheader">比值</span><span role="columnheader">门槛</span><span role="columnheader">结果</span></div>')
-    foreach ($row in @($Snapshot.Theme.Report)) {
-        $null = $html.Append('<div class="contrast-row" role="row"><span role="cell">' + (ConvertTo-HtmlText $row.Name) + '</span><span role="cell">' + (ConvertTo-HtmlText $row.Scope) + '</span><span role="cell"><b>' + $row.Ratio + ':1</b></span><span role="cell">≥' + $row.Min + ':1</span><span role="cell">' + $(if ($row.Pass) { '<span class="pill pill-ok">通过</span>' } else { '<span class="pill pill-danger">未过</span>' }) + '</span></div>')
+        $null = $html.Append('<h3 class="subhead">' + (ConvertTo-HtmlText $theme.Label) + '对比度报告（WCAG AA）</h3><div class="contrast-table" role="table" aria-label="' + (ConvertTo-HtmlText $theme.Label) + '对比度报告">')
+        $null = $html.Append('<div class="contrast-head" role="row"><span role="columnheader">组合</span><span role="columnheader">用途</span><span role="columnheader">比值</span><span role="columnheader">门槛</span><span role="columnheader">结果</span></div>')
+        foreach ($row in @($theme.Report)) {
+            $null = $html.Append('<div class="contrast-row" role="row"><span role="cell">' + (ConvertTo-HtmlText $row.Name) + '</span><span role="cell">' + (ConvertTo-HtmlText $row.Scope) + '</span><span role="cell"><b>' + $row.Ratio + ':1</b></span><span role="cell">≥' + $row.Min + ':1</span><span role="cell">' + $(if ($row.Pass) { '<span class="pill pill-ok">通过</span>' } else { '<span class="pill pill-danger">未过</span>' }) + '</span></div>')
+        }
+        $null = $html.Append('</div>')
     }
-    $null = $html.Append('</div>')
     return $html.ToString()
 }
 
@@ -1620,7 +1725,7 @@ function Format-PreviewFooterHtml {
     param($Snapshot)
     $head = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
     $dirty = if (-not $Snapshot.Git.Available) { ' · git 状态未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
-    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。</p>"
+    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。页面配色：ThemeVault erge 夜灯/晨光（tools/preview/erge-theme.json）；终端侧仍用 TerminalConfig.Palette。</p>"
 }
 
 function ConvertTo-PreviewSnapshotJson {
@@ -1648,7 +1753,25 @@ function ConvertTo-PreviewSnapshotJson {
         artifact      = [ordered]@{ state = "$($Snapshot.Artifact.State)"; inputs = $Snapshot.Artifact.Inputs; staleInputs = @($Snapshot.Artifact.StaleInputs) }
         startup       = [ordered]@{ available = $Snapshot.Startup.Available; p50 = $Snapshot.Startup.P50; p95 = $Snapshot.Startup.P95; rounds = $Snapshot.Startup.Rounds }
         prompt        = [ordered]@{ engine = "$($Snapshot.Prompt.Engine)"; theme = "$($Snapshot.Prompt.CurrentTheme)"; rendered = ($Snapshot.Prompt.CurrentHtml -notmatch 'prompt-empty') }
-        contrast      = [ordered]@{ allPass = (@($Snapshot.Theme.Report | Where-Object { -not $_.Pass }).Count -eq 0); pairs = @($Snapshot.Theme.Report).Count }
+        contrast      = [ordered]@{
+            allPass = (@($Snapshot.Theme.Report | Where-Object { -not $_.Pass }).Count -eq 0)
+            default = "$($Snapshot.Theme.Default)"
+            pairs   = @($Snapshot.Theme.Report).Count
+            themes  = [ordered]@{
+                dark  = [ordered]@{
+                    label   = "$($Snapshot.Theme.Themes['dark'].Label)"
+                    allPass = (@($Snapshot.Theme.Themes['dark'].Report | Where-Object { -not $_.Pass }).Count -eq 0)
+                    pairs   = @($Snapshot.Theme.Themes['dark'].Report).Count
+                    min     = ($Snapshot.Theme.Themes['dark'].Report | Measure-Object -Property Ratio -Minimum).Minimum
+                }
+                light = [ordered]@{
+                    label   = "$($Snapshot.Theme.Themes['light'].Label)"
+                    allPass = (@($Snapshot.Theme.Themes['light'].Report | Where-Object { -not $_.Pass }).Count -eq 0)
+                    pairs   = @($Snapshot.Theme.Themes['light'].Report).Count
+                    min     = ($Snapshot.Theme.Themes['light'].Report | Measure-Object -Property Ratio -Minimum).Minimum
+                }
+            }
+        }
         stableHash    = $Snapshot.StableHash
         quickCount    = @($Snapshot.Quick).Count
     }
@@ -1660,9 +1783,13 @@ function Format-PreviewHtml {
     $templatePath = Join-Path $PSScriptRoot 'preview.template.html'
     if (-not (Test-Path -LiteralPath $templatePath)) { throw "模板不存在：$templatePath" }
     $template = Get-Content -LiteralPath $templatePath -Raw -Encoding UTF8
-    $theme = $Snapshot.Theme
-    $vars = foreach ($key in $theme.Tokens.Keys) { "--${key}: $($theme.Tokens[$key]);" }
-    $cssVars = ':root{' + ($vars -join ' ') + '}'
+    $themeSet = $Snapshot.Theme
+    $dark = $themeSet.Themes['dark']
+    $light = $themeSet.Themes['light']
+    $darkVars = foreach ($key in $dark.Tokens.Keys) { "--${key}: $($dark.Tokens[$key]);" }
+    $lightVars = foreach ($key in $light.Tokens.Keys) { "--${key}: $($light.Tokens[$key]);" }
+    $cssVars = ":root{color-scheme:dark;" + ($darkVars -join ' ') + "}`n" +
+        'html[data-theme="light"]{color-scheme:light;' + ($lightVars -join ' ') + '}'
     $fontStack = "'JetBrainsMono NF','CaskaydiaCove NF','FiraCode NF','Cascadia Code',Consolas,'Microsoft YaHei',monospace"
 
     $envTime = ''
@@ -1679,6 +1806,13 @@ function Format-PreviewHtml {
         default { '未检测' }
     }
     $dirty = if (-not $Snapshot.Git.Available) { '生成时 git 未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { "生成时 $($Snapshot.Git.Dirty) 处未提交" } else { '生成时干净' }
+    $themeSummary = foreach ($id in @('dark', 'light')) {
+        $entry = $themeSet.Themes[$id]
+        $min = ($entry.Report | Measure-Object -Property Ratio -Minimum).Minimum
+        "$($entry.Label) $(@($entry.Report | Where-Object { $_.Pass }).Count)/$(@($entry.Report).Count)（最低 $min`:1）"
+    }
+    $contrastSummary = $themeSummary -join ' · '
+    $allMin = ($themeSet.Report | Measure-Object -Property Ratio -Minimum).Minimum
 
     $replacements = [ordered]@{
         '{{CSS_VARS}}'          = $cssVars
@@ -1717,8 +1851,8 @@ function Format-PreviewHtml {
         '{{FOOTER}}'            = Format-PreviewFooterHtml -Snapshot $Snapshot
         '{{STABLE_JSON}}'       = ConvertTo-PreviewJsonForHtml -Value (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot).Data
         '{{SNAPSHOT_JSON}}'     = ConvertTo-PreviewJsonForHtml -Value (ConvertTo-PreviewSnapshotJson -Snapshot $Snapshot)
-        '{{MIN_CONTRAST}}'      = ($Snapshot.Theme.Report | Measure-Object -Property Ratio -Minimum).Minimum
-        '{{CONTRAST_SUMMARY}}'  = "$(@($Snapshot.Theme.Report | Where-Object { $_.Pass }).Count)/$(@($Snapshot.Theme.Report).Count) 达标"
+        '{{MIN_CONTRAST}}'      = $allMin
+        '{{CONTRAST_SUMMARY}}'  = $contrastSummary
     }
     $html = $template
     foreach ($key in $replacements.Keys) { $html = $html.Replace($key, [string]$replacements[$key]) }
@@ -1774,6 +1908,14 @@ function Test-PreviewPage {
             elseif (-not $snapshotData.contrast.allPass) {
                 $issues.Add('tc-snapshot 标记对比度未全部通过')
             }
+            elseif (-not $snapshotData.contrast.PSObject.Properties['themes'] -or
+                -not $snapshotData.contrast.themes.PSObject.Properties['dark'] -or
+                -not $snapshotData.contrast.themes.PSObject.Properties['light']) {
+                $issues.Add('tc-snapshot.contrast 缺少 dark / light 两套主题')
+            }
+            elseif (-not $snapshotData.contrast.themes.dark.allPass -or -not $snapshotData.contrast.themes.light.allPass) {
+                $issues.Add('tc-snapshot 标记某套页面主题对比度未通过')
+            }
         }
         catch { $issues.Add('tc-snapshot 不是合法 JSON') }
     }
@@ -1781,6 +1923,15 @@ function Test-PreviewPage {
         if ($html -notmatch ('id="' + [regex]::Escape($anchor) + '"')) {
             $issues.Add("页面缺少 #$anchor 锚点")
         }
+    }
+    if ($html -notmatch 'html\[data-theme="light"\]\{') {
+        $issues.Add('页面缺少晨光（light）主题变量块')
+    }
+    if ($html -notmatch 'data-page-theme="dark"' -or $html -notmatch 'data-page-theme="light"') {
+        $issues.Add('页面缺少夜灯/晨光主题切换按钮')
+    }
+    if ($html -notmatch 'tc-preview-theme') {
+        $issues.Add('页面缺少主题持久化键 tc-preview-theme')
     }
     return [pscustomobject]@{
         Ok         = ($issues.Count -eq 0)

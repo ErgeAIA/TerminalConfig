@@ -106,26 +106,27 @@ description: >
 | 最近变更 | `CHANGELOG.md` 的 `## YYYY-MM-DD` / `### 分类` / `- 条目`；`git log -1 --format=%s` |
 | 键位/别名/函数/命令 | `groups.json` 的 `items[]`（`psreadline` / `alias` / `function`）与 `help[]`；Bash 别名解析 `Bash/lib/40-aliases.sh`、`Bash/lib/45-tools.sh` |
 | WezTerm 键位 | `Wezterm/config/bindings.lua`，解析 `key` / `mods` / `action` 与行号 |
-| 配色 | `PowerShell/Modules/TerminalConfig.Palette/TerminalConfig.Palette.psm1` 的 `$script:PaletteDefinition` |
+| 页面配色 | `tools/preview/erge-theme.json`（ThemeVault `themes/erge/{dark,light}/palette.md` 的本地快照）；终端侧仍为 `PowerShell/Modules/TerminalConfig.Palette/TerminalConfig.Palette.psm1` |
 | 生成时间 / HEAD | 生成时 `Get-Date`；`git rev-parse --short HEAD` / `git status --porcelain` |
 
 不可得的数据一律写“未检测”，不写成事实。
 
 ## 5. 颜色与对比度口径
 
-- 语义色全部取自调色板模块：brand / accent / info / link / ok / warn / danger / highlight / text / muted。
-- 背景、面板、边框、正文暗色由 `text` 与黑色按比例混合推导；`--dim` 由 `text` 与背景混合，保证小字 ≥ 4.5:1。
-- `muted` 原值只用于大字/装饰（≥3:1），不用于小号正文。
-- 生成器 `-Contrast` 输出所有实际使用的组合与比值；任一项不达标即失败。
+- 页面 chrome 使用 ThemeVault `erge` 两套主题：夜灯（dark，默认）与晨光（light），本地快照为 `tools/preview/erge-theme.json`。Owner 2026-12-12 决定页面与终端分别取源；终端侧仍用 `TerminalConfig.Palette`，本页不读取也不改写它。
+- 语义令牌固定为 bg / bg-surface / bg-surface-2 / card / text / text-muted / text-dim / border / hairline / accent / accent-hover / accent-foreground / accent-text / focus / ok / warn / danger / info / pill-text。
+- 夜灯状态色使用主题的 `*-on-dark` 派生（ok 80% / warn 82% / danger 78% / info 74% 与白色混合）；晨光使用主题基础状态色。填充胶囊统一用 `pill-text`（夜灯近黑、晨光纸白），避免 ThemeVault 记录过的晨光浅底绿/红徽标 1.4:1 问题。
+- 晨光的小号强调文字使用主题 `accent-secondary`（`#8C3A12`），不使用对纸面仅 2.41:1 的原始 accent。
+- 生成器 `-Contrast` 逐套输出所有实际使用的组合与比值，并输出两套主题各自最低值；任一项不达标即失败。夜灯/晨光正文小字门槛 4.5:1，大字/非文字 3:1。
 
 ## 5.5 稳定投影与 `-Check` 的边界
 
 `-Check` 比对的是**稳定投影**（页面内嵌 `tc-stable` 的规范化 JSON 哈希），不是整页字节：
 
-- 纳入：`tools/env/deps.json`、`groups.json`、`help.json`（含每组 `items[]` 的实际键位/别名/函数/主题声明）、调色板、主题文件内容哈希、`tools/preview/preview.template.html` 内容哈希。
+- 纳入：`tools/env/deps.json`、`groups.json`、`help.json`（含每组 `items[]` 的实际键位/别名/函数/主题声明）、`tools/preview/erge-theme.json` 内容哈希、主题文件内容哈希、`tools/preview/preview.template.html` 内容哈希。
 - 不纳入：机器实况（EnvCheck 结果、live 链接、启动耗时、缓存状态）与 `profile.local.json` 用户选择层。前者是生成时快照；后者被 gitignore，CI 干净 runner 没有该文件，纳入会让门禁必然失败。
 - 因此 `-Check` 保证「提交页面的仓库真源投影没漂移」，不保证「别人的机器与作者机器状态一致」。页面在 stamp、分组区和页脚均标注「本机生成时快照」；环境变化后需重新生成。
-- 若改动了 `groups.json` 的 items、任何主题文件内容或模板，`-Check` 必须失败；`Preview.Tests.ps1` 对这三类改动各有回归用例。
+- 若改动了 `groups.json` 的 items、`erge-theme.json`、任何终端主题文件内容或模板，`-Check` 必须失败；`Preview.Tests.ps1` 对这四类改动各有回归用例。
 
 ## 6. 验收映射
 

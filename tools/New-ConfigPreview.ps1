@@ -31,14 +31,18 @@ Import-Module $modulePath -Force
 
 if ($Contrast) {
     $report = Get-PreviewContrastReport -RepoRoot $repoRoot
-    $report | Format-Table -AutoSize Name, FgCss, BgCss, Ratio, Min, Pass | Out-String -Width 240 | Write-Host
+    $report | Format-Table -AutoSize Theme, Name, FgCss, BgCss, Ratio, Min, Pass | Out-String -Width 260 | Write-Host
     $failed = @($report | Where-Object { -not $_.Pass })
     if ($failed.Count -gt 0) {
         Write-Host "FAIL: $($failed.Count) 组对比度未达 AA" -ForegroundColor Red
         exit 1
     }
-    $min = ($report | Measure-Object -Property Ratio -Minimum).Minimum
-    Write-Host "OK: $($report.Count) 组对比度全部达标（最低 $min`:1）" -ForegroundColor Green
+    foreach ($id in @('dark', 'light')) {
+        $rows = @($report | Where-Object { $_.ThemeId -eq $id })
+        $min = ($rows | Measure-Object -Property Ratio -Minimum).Minimum
+        $label = if ($rows.Count -gt 0) { $rows[0].Theme } else { $id }
+        Write-Host "OK: $label $($rows.Count) 组全部达标（最低 $min`:1）" -ForegroundColor Green
+    }
     exit 0
 }
 
@@ -62,14 +66,15 @@ $target = if ($OutFile) { $OutFile } else { $pagePath }
 Set-Content -LiteralPath $target -Value $html -Encoding utf8NoBOM
 
 $size = (Get-Item -LiteralPath $target).Length
-$min = ($snapshot.Theme.Report | Measure-Object -Property Ratio -Minimum).Minimum
+$minDark = ($snapshot.Theme.Themes['dark'].Report | Measure-Object -Property Ratio -Minimum).Minimum
+$minLight = ($snapshot.Theme.Themes['light'].Report | Measure-Object -Property Ratio -Minimum).Minimum
 $verdict = $snapshot.Verdict.Label
 $actions = @($snapshot.Actions).Count
 $envCode = if ($null -ne $snapshot.Env.ExitCode) { $snapshot.Env.ExitCode } else { '未检测' }
 $promptState = if ($snapshot.Prompt.CurrentHtml -match 'prompt-empty') { '未渲染' } else { "$($snapshot.Prompt.Engine)/$($snapshot.Prompt.CurrentTheme)" }
 
 Write-Host "OK: 已生成 $target ($([math]::Round($size / 1KB, 1)) KB)" -ForegroundColor Green
-Write-Host "  状态=$verdict · 体检退出码=$envCode · 待处理=$actions · 对比度最低=$min`:1"
+Write-Host "  状态=$verdict · 体检退出码=$envCode · 待处理=$actions · 对比度最低=夜灯 $minDark`:1 / 晨光 $minLight`:1"
 Write-Host "  主题=$promptState · 分组 on/off/skip=$($snapshot.Plan.Counts.loaded)/$($snapshot.Plan.Counts.disabled)/$($snapshot.Plan.Counts.skipped) · HEAD=$($snapshot.Git.Short)"
 exit 0
 
