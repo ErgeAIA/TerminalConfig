@@ -14,6 +14,7 @@
 - 可选工具链（不装不影响默认配置）：eza 的 `ll/la/lt`、ripgrep、fd（fzf 默认文件来源）、delta（diff 着色参考）；`sysmon` / `vram-watch` 检测到 bottom / nvitop 时优先使用，否则回退并提示安装
 
 ### 变更
+- 配置总览页工具章节常用命令由每项 2 条扩充到 3–5 条（共 82 条，DEC-033）：保留仓库原有命令，补充日常高频用法并在描述中标注 PowerShell / Git Bash 差异；调研来源记入决策日志，不显示在页面上
 - 配置总览页 chrome 配色从 `TerminalConfig.Palette` 改为 ThemeVault `erge` 夜灯/晨光（DEC-027）；终端侧配色仍由 `TerminalConfig.Palette` 提供，DEC-015 不变
 - `tools/env/deps.json` 新增 `summary` / `why` / `usage` / `install` 字段；`-Check` 稳定投影以 `guideHash` 覆盖工具文案，改文案会使校验失败
 - 配置总览页「调色板与对比度」附录改为两套主题各一行摘要，逐组明细仍由 `-Contrast` 输出（为新增工具章节保留 250 KB 页面上限）

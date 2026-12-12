@@ -21,6 +21,14 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 工具章节常用命令扩充到 3–5 条（DEC-033）
+  - `tools/env/deps.json` 现有 21 项的 `usage[]` 由每项 2 条扩到 3–5 条，合计 **82 条**；保留原有好命令（`Invoke-EnvCheck` / `Deploy` / `Invoke-EnvSetup -Only wt-settings` 等），去掉 `nvitop --help` 等低价值项，补 `z -`、`bat -n`、`rg -l`、`fd -e`、`nvitop -1`、`jq` 字段提取等高频命令；未新增工具、未改必装/可选与检测逻辑
+  - 平台差异写进 `desc`：`bash` 在 PowerShell 可能指向 WSL、`cygpath` 仅 Git Bash、PSFzf 仅 PowerShell、TUI 需交互式终端；`jq` 路径统一用 `/`；调研中 `jq` 的 `.[]` 示例对 `deps.json` 对象结构不成立，改为 `.dependencies[] | select(.required == true) | .id`
+  - 调研来源不进页面；「工具 → 来源 URL」逐项留在 DEC-033 供审计
+  - `Preview.Tests.ps1` usage 断言由 2–4 条改为 3–5 条（下限收紧），仍逐条校验 `command` / `desc`
+  - 门禁：Pester **188/188**、PSScriptAnalyzer clean、`New-ConfigPreview -Check` 一致（**258.8 KB**，stable `d029da8d6661`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；Playwright 1440×900 两套主题各展开 ripgrep / bat / nvidia-smi，82 条命令行无横向溢出、无控制台错误
+  - 截图：`docs/assets/preview/tools-usage-{night,dawn}-1440.jpg`
+  - 未验证：Owner 对命令取舍与密度的验收；GitHub Actions 未推送
 - **最后更新**：2026-12-12 激活导航文字单独一档 + 眉标署名链接（DEC-032）
   - `tools/preview/erge-theme.json` 每套主题新增 `navActiveText`：夜灯 `#FFC6A0`（`#FFB380` 混白 25%，浅一档）、晨光 `#B04610`（更醒目的品牌橙档，对 bg 5.05:1）；模板新增 `--nav-active-text`，仅用于 `.jump a.active` 的 13px 文字，2px 下划线仍用 `--brand`，字号/间距/下划线粗细未改
   - 眉标改为 `B站·宝藏二哥AIA · TERMINALCONFIG`；中文名链到 `https://space.bilibili.com/67221461`（`target="_blank"` + `rel="noopener noreferrer"`），继承眉标色、默认无下划线、hover / focus-visible 出现下划线，复用全局焦点环，无外链图标；链接 `letter-spacing:normal` 不跟随 2px 字距

@@ -14,11 +14,19 @@
       "usage": [
         {
           "command": "pwsh -NoProfile -File tools\\Invoke-EnvCheck.ps1",
-          "desc": "只读体检"
+          "desc": "只读体检，不加载 profile"
         },
         {
           "command": "pwsh -NoProfile -File tools\\Deploy.ps1",
           "desc": "部署/修复 live 链接"
+        },
+        {
+          "command": "pwsh -Command \"Get-ChildItem | Sort-Object Length -Descending | Select-Object -First 5\"",
+          "desc": "不进入交互，直接执行一条命令"
+        },
+        {
+          "command": "$PSVersionTable",
+          "desc": "查看 PowerShell 与 .NET 版本"
         }
       ],
       "install": "winget install --id Microsoft.PowerShell --exact",
@@ -52,7 +60,15 @@
         },
         {
           "command": "oh-my-posh init pwsh --config PowerShell\\themes\\unicorn.omp.json | Invoke-Expression",
-          "desc": "手动初始化"
+          "desc": "手动初始化（PowerShell）"
+        },
+        {
+          "command": "oh-my-posh debug",
+          "desc": "输出提示符性能与配置诊断"
+        },
+        {
+          "command": "oh-my-posh config export --config unicorn --output .\\unicorn.omp.json",
+          "desc": "把内置主题导出为配置文件"
         }
       ],
       "install": "winget install --id JanDeDobbeleer.OhMyPosh --exact",
@@ -96,6 +112,14 @@
         {
           "command": "starship init powershell",
           "desc": "生成 PowerShell 初始化脚本"
+        },
+        {
+          "command": "starship explain",
+          "desc": "解释当前提示符由哪些模块组成"
+        },
+        {
+          "command": "starship timings",
+          "desc": "显示各模块的渲染耗时"
         }
       ],
       "install": "winget install --id Starship.Starship --exact",
@@ -128,7 +152,15 @@
         },
         {
           "command": "zi",
-          "desc": "交互式选择目录"
+          "desc": "交互式选择目录（依赖 fzf）"
+        },
+        {
+          "command": "z <关键词1> <关键词2>",
+          "desc": "多关键词缩小匹配范围"
+        },
+        {
+          "command": "z -",
+          "desc": "回到上一个目录"
         }
       ],
       "install": "winget install --id ajeetdsouza.zoxide --exact",
@@ -165,11 +197,19 @@
       "usage": [
         {
           "command": "Get-ChildItem | fzf",
-          "desc": "模糊选择文件"
+          "desc": "模糊选择文件（Git Bash 用 ls | fzf）"
         },
         {
           "command": "git ls-files | fzf",
           "desc": "从 Git 文件列表中选择"
+        },
+        {
+          "command": "fzf --preview 'bat --color=always {}'",
+          "desc": "带文件预览的模糊选择（需 bat）"
+        },
+        {
+          "command": "Get-Content .\\file.txt | fzf -m",
+          "desc": "从文本内容中多选"
         }
       ],
       "install": "winget install --id junegunn.fzf --exact",
@@ -202,7 +242,15 @@
         },
         {
           "command": "bat --plain --color=never <文件>",
-          "desc": "纯文本输出"
+          "desc": "纯文本输出，适合管道/脚本"
+        },
+        {
+          "command": "bat -n <文件>",
+          "desc": "只显示行号，不显示文件头"
+        },
+        {
+          "command": "bat --list-themes",
+          "desc": "列出可用主题"
         }
       ],
       "install": "winget install --id sharkdp.bat --exact",
@@ -231,11 +279,15 @@
       "usage": [
         {
           "command": "winget install --id DEVCOM.JetBrainsMonoNerdFont --exact",
-          "desc": "安装字体"
+          "desc": "安装字体（需管理员）"
         },
         {
           "command": "winget list --id DEVCOM.JetBrainsMonoNerdFont",
           "desc": "检查安装状态"
+        },
+        {
+          "command": "oh-my-posh font list",
+          "desc": "列出可安装的 Nerd Font 名称"
         }
       ],
       "install": "winget install --id DEVCOM.JetBrainsMonoNerdFont --exact",
@@ -260,11 +312,19 @@
       "usage": [
         {
           "command": "bash --login -i",
-          "desc": "启动 Git Bash 登录 shell"
+          "desc": "启动 Git Bash 登录 shell（在 Git Bash 内）"
         },
         {
           "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" --login -i",
-          "desc": "明确使用 Git Bash"
+          "desc": "明确使用 Git Bash（PowerShell 里 bash 可能指向 WSL）"
+        },
+        {
+          "command": "bash -lc \"git status\"",
+          "desc": "以登录 shell 执行单条命令（PowerShell 里用上面的完整路径）"
+        },
+        {
+          "command": "cygpath -w /c/Users",
+          "desc": "MSYS 路径转 Windows 路径（仅 Git Bash）"
         }
       ],
       "install": "winget install --id Git.Git --exact",
@@ -289,11 +349,19 @@
       "usage": [
         {
           "command": "Import-Module PSFzf",
-          "desc": "手动导入模块"
+          "desc": "手动导入模块（仅 PowerShell）"
         },
         {
           "command": "Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'",
           "desc": "设置键位（profile 已配置）"
+        },
+        {
+          "command": "Get-ChildItem . -Recurse -Attributes Directory | Invoke-Fzf | Set-Location",
+          "desc": "模糊选择目录并跳转"
+        },
+        {
+          "command": "Set-PsFzfOption -TabExpansion",
+          "desc": "启用基于 fzf 的 Tab 补全"
         }
       ],
       "install": "仓库自带 PowerShell/Modules/PSFzf/2.7.12；运行 tools\\Deploy.ps1 后经链接加载",
@@ -326,7 +394,11 @@
         },
         {
           "command": "Get-Item \"$([Environment]::GetFolderPath('MyDocuments'))\\PowerShell\" | Select-Object LinkType,Target",
-          "desc": "查看链接类型与目标"
+          "desc": "查看链接类型与目标（PowerShell）"
+        },
+        {
+          "command": "Test-Path \"$([Environment]::GetFolderPath('MyDocuments'))\\PowerShell\\Microsoft.PowerShell_profile.ps1\"",
+          "desc": "验证 profile 文件可达"
         }
       ],
       "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
@@ -358,7 +430,15 @@
         },
         {
           "command": "Get-Item ~/.bashrc | Select-Object LinkType,Target",
-          "desc": "查看链接类型与目标"
+          "desc": "查看链接类型与目标（PowerShell）"
+        },
+        {
+          "command": "Test-Path ~/.bashrc",
+          "desc": "验证链接存在"
+        },
+        {
+          "command": "bash -lc 'source ~/.bashrc && echo ok'",
+          "desc": "验证配置可被加载（在 Git Bash 内）"
         }
       ],
       "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
@@ -390,7 +470,11 @@
         },
         {
           "command": "Get-Item ~/.bash_profile | Select-Object LinkType,Target",
-          "desc": "查看链接类型与目标"
+          "desc": "查看链接类型与目标（PowerShell）"
+        },
+        {
+          "command": "Test-Path ~/.bash_profile",
+          "desc": "验证链接存在"
         }
       ],
       "install": "pwsh -NoProfile -File tools\\Deploy.ps1",
@@ -417,12 +501,24 @@
       ],
       "usage": [
         {
-          "command": "pwsh -NoProfile -File tools\\Bootstrap.ps1",
-          "desc": "新机引导（含 WT 设置）"
+          "command": "pwsh -NoProfile -File tools\\Invoke-EnvSetup.ps1 -Only wt-settings -Yes",
+          "desc": "只修 WT 默认 profile 与字体"
         },
         {
-          "command": "pwsh -NoProfile -File tools\\Invoke-EnvSetup.ps1 -Only wt-settings -Yes",
-          "desc": "只修 WT 设置"
+          "command": "wt -p \"PowerShell\"",
+          "desc": "按 profile 名称开新标签（PowerShell 7 的名称见 WT 设置）"
+        },
+        {
+          "command": "wt nt -d .",
+          "desc": "在当前目录开新标签"
+        },
+        {
+          "command": "wt sp -V",
+          "desc": "左右分屏"
+        },
+        {
+          "command": "pwsh -NoProfile -File tools\\Bootstrap.ps1",
+          "desc": "新机引导（含 WT 设置）"
         }
       ],
       "install": "pwsh -NoProfile -File tools\\Invoke-EnvSetup.ps1 -Only wt-settings -Yes",
@@ -456,6 +552,14 @@
         {
           "command": "nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits",
           "desc": "读取显存占用"
+        },
+        {
+          "command": "nvidia-smi -l 1",
+          "desc": "每秒刷新一次（Ctrl+C 停止）"
+        },
+        {
+          "command": "nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv",
+          "desc": "按进程查看显存占用"
         }
       ],
       "install": "随 NVIDIA 驱动安装；无需单独 winget 包",
@@ -483,11 +587,19 @@
       "usage": [
         {
           "command": "eza --long --all --git --group-directories-first --color=auto",
-          "desc": "长格式列表"
+          "desc": "长格式列表（ll）"
         },
         {
           "command": "eza --tree --level=2 --group-directories-first --color=auto",
-          "desc": "两级树"
+          "desc": "两级树（lt）"
+        },
+        {
+          "command": "eza -l --sort=modified",
+          "desc": "按修改时间排序"
+        },
+        {
+          "command": "eza --icons",
+          "desc": "显示文件类型图标（需 Nerd Font）"
         }
       ],
       "install": "winget install --id eza-community.eza --exact",
@@ -516,11 +628,19 @@
       "usage": [
         {
           "command": "rg <关键词>",
-          "desc": "全文搜索"
+          "desc": "全文搜索，默认尊重 .gitignore"
         },
         {
           "command": "rg --files",
           "desc": "列出会被搜索的文件"
+        },
+        {
+          "command": "rg -l <关键词>",
+          "desc": "只列出匹配的文件名"
+        },
+        {
+          "command": "rg -g '*.md' <关键词>",
+          "desc": "限定文件 glob 搜索"
         }
       ],
       "install": "winget install --id BurntSushi.ripgrep.MSVC --exact",
@@ -549,11 +669,19 @@
       "usage": [
         {
           "command": "fd <关键词>",
-          "desc": "按文件名查找"
+          "desc": "按文件名查找，默认忽略 .gitignore"
         },
         {
           "command": "fd --type f --hidden --follow --exclude .git",
           "desc": "fzf 默认来源命令"
+        },
+        {
+          "command": "fd -e md",
+          "desc": "按扩展名查找"
+        },
+        {
+          "command": "fd -t d <关键词>",
+          "desc": "只查找目录"
         }
       ],
       "install": "winget install --id sharkdp.fd --exact",
@@ -587,6 +715,14 @@
         {
           "command": "git log -p | delta",
           "desc": "高亮历史补丁"
+        },
+        {
+          "command": "delta file1.txt file2.txt",
+          "desc": "直接比较两个文件"
+        },
+        {
+          "command": "git diff | delta --side-by-side",
+          "desc": "并排视图"
         }
       ],
       "install": "winget install --id dandavison.delta --exact",
@@ -615,11 +751,19 @@
       "usage": [
         {
           "command": "btm",
-          "desc": "启动完整监控界面"
+          "desc": "启动完整监控界面（需交互式终端）"
         },
         {
           "command": "btm --basic",
           "desc": "启动简化界面（sysmon 使用）"
+        },
+        {
+          "command": "btm -r 1000",
+          "desc": "每 1000 毫秒刷新一次"
+        },
+        {
+          "command": "btm --battery",
+          "desc": "在默认布局中显示电池组件"
         }
       ],
       "install": "winget install --id Clement.bottom --exact",
@@ -648,11 +792,19 @@
       "usage": [
         {
           "command": "nvitop",
-          "desc": "启动 GPU 监控界面"
+          "desc": "启动交互式 GPU/显存监控"
         },
         {
-          "command": "nvitop --help",
-          "desc": "查看可用选项"
+          "command": "nvitop -m",
+          "desc": "监控模式（省略模式名时用 auto）"
+        },
+        {
+          "command": "nvitop -m full",
+          "desc": "全量监控布局"
+        },
+        {
+          "command": "nvitop -1",
+          "desc": "只输出一次，类似 nvidia-smi"
         }
       ],
       "install": "uv tool install nvitop",
@@ -684,7 +836,15 @@
         },
         {
           "command": "jq -e . tools/env/deps.json",
-          "desc": "校验 deps.json 合法性"
+          "desc": "校验 deps.json 合法性（非法时非零退出）"
+        },
+        {
+          "command": "jq -r '.dependencies[].id' tools/env/deps.json",
+          "desc": "只输出依赖 id 的纯文本"
+        },
+        {
+          "command": "jq '.dependencies[] | select(.required == true) | .id' tools/env/deps.json",
+          "desc": "筛选必装项 id"
         }
       ],
       "install": "winget install --id jqlang.jq --exact",

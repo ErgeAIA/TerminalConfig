@@ -324,7 +324,7 @@ Describe '工具章节与 deps.json 契约' {
             "$($dep.id)" | Should -Not -BeNullOrEmpty
             "$($dep.summary)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 缺少 summary"
             @($dep.why).Count | Should -BeIn @(2, 3) -Because "$($dep.id) 的 why 应为 2–3 条"
-            @($dep.usage).Count | Should -BeIn @(2, 3, 4) -Because "$($dep.id) 的 usage 应为 2–4 条"
+            @($dep.usage).Count | Should -BeIn @(3, 4, 5) -Because "$($dep.id) 的 usage 应为 3–5 条"
             foreach ($line in @($dep.why)) { "$line" | Should -Not -BeNullOrEmpty }
             foreach ($usage in @($dep.usage)) {
                 "$($usage.command)" | Should -Not -BeNullOrEmpty -Because "$($dep.id) 有 usage 缺少 command"

@@ -16,6 +16,41 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-033: 工具章节常用命令扩充到 3–5 条，来源留档不进页面
+
+- **日期**：2026-12-12
+- **背景**：Owner 要求用调研结果（`tools-research.md`，21 项工具、99 条命令，每条含中文用途与官方来源）扩充配置总览页「工具」章节的常用命令。原 `usage` 每项只有 2 条，覆盖不了日常操作；但页面不应变成命令大全，也不展示调研来源。
+- **决策**：
+  - 只改 `tools/env/deps.json` 现有 21 项的 `usage[]`，不新增工具、不改 `required` / `scope` / `detect` / `verify` / `repair`；每项 3–5 条，保留原有好命令、去重、补日常高频项；每条仍是 `command` + 一行 `desc`，schema 不变。
+  - 平台差异写进 `desc`：PowerShell 与 Git Bash 的差异（如 `bash` 在 PowerShell 可能指向 WSL、`cygpath` 仅 Git Bash、PSFzf 仅 PowerShell）；`jq` 的清单路径统一用 `/`，同时适用于两壳；TUI（btm / nvitop）注明需交互式终端；`nvitop -m` 注明省略模式名时用 `auto`（本机 `--help` 复核）。
+  - 去掉低价值或不适用的条目：`nvitop --help`（改为 `-m` / `-m full` / `-1`）、`fzf --height`、`delta --help`、`rg -i` 等；调研里 `jq '.[] | select(...)'` 对 `deps.json` 对象结构不成立，改为 `.dependencies[] | select(.required == true) | .id`。
+  - 调研来源不显示在页面上；「工具 → 来源 URL」留在本记录，便于审计：
+    - PowerShell 7 → https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh
+    - oh-my-posh → https://ohmyposh.dev/docs/commands/print ；https://ohmyposh.dev/skills/ohmyposh/configuration.md
+    - starship → https://starship.rs/guide/ ；https://starship.rs/faq/
+    - zoxide → https://github.com/ajeetdsouza/zoxide#readme ；https://man.archlinux.org/man/zoxide.1.en
+    - fzf → https://github.com/junegunn/fzf#usage ；https://man.archlinux.org/man/fzf.1.en
+    - bat → https://github.com/sharkdp/bat#how-to-use ；https://man.archlinux.org/man/bat.1.en
+    - JetBrainsMono NF → https://nerdfonts.com/font-downloads ；https://learn.microsoft.com/en-us/windows/package-manager/winget/list ；https://ohmyposh.dev/docs/installation/fonts
+    - Git Bash → https://gitforwindows.org/ ；https://www.gnu.org/software/bash/manual/bash.html ；https://cygwin.com/cygwin-ug-net/cygpath.html
+    - PSFzf → https://github.com/kelleyma49/PSFzf#readme ；https://github.com/kelleyma49/PSFzf/blob/master/docs/Set-PsFzfOption.md
+    - PowerShell 配置链接 → 仓库 `tools/Deploy.ps1` ；https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-item ；https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_profiles
+    - Git Bash .bashrc / .bash_profile 链接 → 仓库 `tools/Deploy.ps1` ；https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-item ；https://www.gnu.org/software/bash/manual/bash.html
+    - Windows Terminal 设置 → https://learn.microsoft.com/en-us/windows/terminal/command-line-arguments ；仓库 `tools/Invoke-EnvSetup.ps1`
+    - nvidia-smi → https://docs.nvidia.com/deploy/nvidia-smi/index.html
+    - eza → https://eza.rocks/ ；https://github.com/eza-community/eza#readme
+    - ripgrep → https://github.com/BurntSushi/ripgrep#readme ；https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md
+    - fd → https://github.com/sharkdp/fd#readme ；https://man.archlinux.org/man/fd.1.en
+    - delta → https://github.com/dandavison/delta#readme ；https://dandavison.github.io/delta/usage.html
+    - bottom → https://github.com/ClementTsang/bottom#readme ；https://github.com/ClementTsang/bottom/blob/main/docs/content/configuration/command-line-options.md
+    - nvitop → https://github.com/XuehaiPan/nvitop#readme ；https://nvitop.readthedocs.io/en/latest/
+    - jq → https://jqlang.github.io/jq/manual/ ；https://github.com/jqlang/jq#readme
+  - `Preview.Tests.ps1` 的 usage 条数断言由 2–4 条改为 3–5 条（下限收紧、上限放宽到 5，不是弱化）；仍逐条断言 `command` / `desc` 非空。
+  - 页面重新生成；`guideHash` 随文案变化，`-Check` 必须重跑；页面仍单文件、零外部请求，体积 258.8 KB（≤300 KB）。
+- **取舍依据**：3–5 条而非把 99 条全搬，是因为工具章节的定位是「知道它是什么、日常怎么用」，完整参数仍交给 `--help` / 官方文档；保留原有仓库特定命令（`Invoke-EnvCheck`、`Deploy`、`Invoke-EnvSetup -Only wt-settings`）优先于通用示例，避免页面与仓库实际工作流脱节。
+- **验证**：`node` 解析 `deps.json` 21 项、合计 82 条命令、每项 3–5 条且命令无重复；`New-ConfigPreview -Check` 一致（258.8 KB，stable `d029da8d6661`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **188/188**、PSScriptAnalyzer clean；Playwright 1440×900 夜灯/晨光各展开 ripgrep / bat / nvidia-smi（各 4 条命令）：`scrollWidth == clientWidth`（1440/1440，工具区 1132/1132），82 条命令行无横向溢出，无控制台错误；截图 `docs/assets/preview/tools-usage-{night,dawn}-1440.jpg`。
+- **未验证**：Owner 对命令取舍与 3–5 条密度的验收；GitHub Actions 未推送。
+
 ## DEC-032: 激活导航文字单独一档，眉标署名改为 B 站链接
 
 - **日期**：2026-12-12
