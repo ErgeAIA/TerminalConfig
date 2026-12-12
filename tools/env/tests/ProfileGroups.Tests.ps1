@@ -136,6 +136,26 @@ Describe '分组清单校验' {
     }
 }
 
+Describe '清单文件必须是严格合法 JSON' {
+    # ConvertFrom-Json 容忍尾逗号，曾让 groups.json 的非法 JSON 通过门禁；
+    # 这里用 System.Text.Json 的默认严格模式（AllowTrailingCommas=false）兜底。
+    It '<Path> 可被 System.Text.Json 严格解析' -TestCases @(
+        @{ Path = 'tools\profile\groups.json' }
+        @{ Path = 'tools\profile\help.json' }
+    ) {
+        param($Path)
+        $full = Join-Path $script:RepoRoot $Path
+        $raw = Get-Content -LiteralPath $full -Raw -Encoding UTF8
+        $doc = $null
+        $parseError = $null
+        try { $doc = [System.Text.Json.JsonDocument]::Parse($raw) }
+        catch { $parseError = $_.Exception.Message }
+        finally { if ($doc) { $doc.Dispose() } }
+
+        ($null -eq $parseError) | Should -BeTrue -Because "严格 JSON 解析失败：$Path — $parseError"
+    }
+}
+
 Describe '计划器（纯函数，无副作用）' {
     It '按 kind 派生 stage，welcome 排在 help 之前、onidle 最后' {
         $plan = Get-ProfilePlan -Manifest $script:Manifest

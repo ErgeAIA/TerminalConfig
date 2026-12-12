@@ -26,7 +26,8 @@ description: >
 - 改 `PowerShell/Modules/TerminalConfig.Profile/TerminalConfig.Profile.psd1`：导出 `Select-ErgeHelpEntries`，描述补 help.json。
 - 改 `tools/profile/Test-GroupManifest.ps1`：新增 `-HelpPath`，输出 18/12/30 计数。
 - 改 `tools/profile/New-ProfileArtifact.ps1`：新增 `-HelpPath`，计划改用合并 manifest，help.json 进入 PowerShell 产物指纹。
-- 改 `tools/env/tests/ProfileGroups.Tests.ps1`：合并 manifest 加载 + 9 个新用例。
+- 改 `tools/env/tests/ProfileGroups.Tests.ps1`：合并 manifest 加载 + 11 个新用例（含严格 JSON 门禁）。
+- 复核修正：`groups.json` 拆分后末尾残留逗号（`ConvertFrom-Json` 容忍、node/python 拒绝），已最小删除；新增门禁用 `System.Text.Json.JsonDocument` 默认严格模式分别解析两份清单。
 - `tools/New-ConfigPreview.ps1` 未改（已复核）：它只读 groups.json 渲染键位/别名/函数/主题，help 组本就不参与。
 
 ## 数据流（拆分后）
@@ -55,8 +56,12 @@ $ pwsh -NoProfile -File tools\profile\Test-GroupManifest.ps1
 OK manifest=...\tools\profile\groups.json groups=18 help=...\tools\profile\help.json helpGroups=12 total=30
 exit=0
 
+$ node -e "const fs=require('fs'); for (const f of ['tools/profile/groups.json','tools/profile/help.json']) { JSON.parse(fs.readFileSync(f,'utf8')); console.log('JSON OK: '+f); }"
+JSON OK: tools/profile/groups.json
+JSON OK: tools/profile/help.json
+
 $ pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint
-Tests Passed: 86, Failed: 0, Skipped: 0
+Tests Passed: 88, Failed: 0, Skipped: 0
 PSScriptAnalyzer: clean
 
 $ pwsh -NoProfile -File tools\profile\New-ProfileArtifact.ps1 -Check
@@ -80,12 +85,15 @@ erge list        → 9 个已启用分类（12 - 3 个 disabled），含 id/titl
 erge profile list→ 分组管理状态表（路由未变）
 ```
 
-## 待确认 / 未验证
+## 已拍板（协调员答复）
 
-1. **help.json 组数**：任务单写 11 组，实际 12 组（11 个移出 + 新增 `help.update`）。若希望保持 11，需要把 help.update 的条目并入既有分类，或另建第三份文件。
-2. **关键词命中面**：按任务规则匹配 desc，导致 `erge pnpm` 同时带出 help.update 的 `pnpm self-update`。若希望「按分组 id 精确优先、不显示他组条目」，需要改匹配优先级。
-3. `erge pnpm`/`update` 的中文对齐在真实终端宽度下的观感，未在交互窗口验证。
-4. 既有数据小瑕疵（本次未改）：`help.files` 的 `mkdir Ŀ¼` 是历史乱码（应为「目录」）；任务只要求不改已修的 `pnpm up -g` 条目，故留待确认。
+1. **help.json 组数**：按 12 组验收（11 个拆分前存量 + 新增 `help.update`）。
+2. **关键词命中面**：`erge pnpm` 额外带出 help.update 的 `pnpm self-update` 符合任务单（要求匹配 desc），保留。
+
+## 未验证 / 待确认
+
+1. `erge pnpm`/`update` 的中文对齐在真实终端宽度下的观感，未在交互窗口验证。
+2. 既有数据小瑕疵（本次未改）：`help.files` 的 `mkdir Ŀ¼` 是历史乱码（应为「目录」）；任务只要求不改已修的 `pnpm up -g` 条目，故留待确认。
 
 ## 恢复方式
 

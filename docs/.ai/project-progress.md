@@ -28,7 +28,8 @@ description: >
   - `TerminalConfig.Groups` 新增 `Get-ProfileManifest` 合并两份真源；`Test-GroupManifest` 增加 `-HelpPath`，逐文件校验 schema、组 id 跨文件唯一、requires 指向 deps、help 条目结构；`help.update` 作为聚合入口豁免命令重复检查（否则与 help.pnpm 的 `pnpm self-update` 冲突）
   - `TerminalConfig.Profile`：`Get-ErgeManifest` 走合并；新增纯函数 `Select-ErgeHelpEntries`（已导出，供单测）；渲染拆为 `Write-ErgeHelpRows` / `Write-ErgeHelpCategories`，配色仍走调色板
   - `New-ProfileArtifact`：合并 manifest 生成计划，help.json 进入指纹输入；help 组不进入 PowerShell 静态产物（产物内 `help.pnpm|全局更新` 计数为 0），`-Check` 仍一致
-  - 验收实测：`Test-GroupManifest` 0 issue（18 + 12 = 30 组）；Pester **86/86**（新增 9 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写/未命中/list/单组输出）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` OK；`erge pnpm` 输出 21 条 pnpm 条目、`erge update` 输出全局更新 7 条、`erge 显存` 命中 1 条、`erge zzz` 提示未命中并列出 9 个已启用分类
+  - 验收实测：`Test-GroupManifest` 0 issue（18 + 12 = 30 组）；Pester **88/88**（新增 11 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写/未命中/list/单组输出、两个清单文件的严格 JSON 解析）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` OK；`erge pnpm` 输出 21 条 pnpm 条目、`erge update` 输出全局更新 7 条、`erge 显存` 命中 1 条、`erge zzz` 提示未命中并列出 9 个已启用分类
+  - 协调员复核发现 `groups.json` 拆分后末尾多一个逗号（`ConvertFrom-Json` 容忍，但 node/python 判定为非法 JSON）→ 已最小删除该逗号；新增门禁用例，以 `System.Text.Json.JsonDocument` 默认严格模式分别解析 `groups.json` 与 `help.json`，失败信息带文件名；`node -e JSON.parse` 两文件均 OK，`fresh=True` 且 `Get-Module` 仍为空
   - 启动不回归：`Measure-Startup` 10 轮 p50 **587.5ms**（Phase 1 基线 711ms）；profile 10 轮 p50 **718.1ms**（Phase 2 实测 755ms）；加载后 `Get-Module TerminalConfig.*` 为空、`erge` 仍为 Function stub（懒加载未破坏）；产物指纹 `fresh=True` 且含 help.json
   - `New-ConfigPreview.ps1` 拆分后重跑退出 0，键位/别名/函数仍正确渲染（产物已还原，未提交时间戳噪声）
   - 已知取舍：因 `erge <关键词>` 也匹配条目 desc，`erge pnpm` 会额外带出 help.update 里的 `pnpm self-update` 一条（属规则内的条目命中）；任务单写「help.json 11 组」，实际为 11 个移出组 + 新增 help.update = 12 组

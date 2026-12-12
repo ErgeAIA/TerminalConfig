@@ -27,8 +27,9 @@ description: >
   - `Show-ErgeHelp` 改为接受位置关键词与 `-List`：匹配分组 id/title 与条目 command/desc，不区分大小写，多关键词取 OR；`erge list` 列出已启用分类（id + 标题 + 条目数）；无参输出底部固定提示行。`erge profile ...` 仍由 `Invoke-ErgeFunction` 优先路由，关键词恰好为 profile 时按分组管理走。
   - PowerShell 启动产物指纹加入 help.json，但 help 组不进入产物正文；`New-ConfigPreview.ps1` 继续只读 groups.json（它只渲染键位/别名/函数/主题，help 组本就不参与）。
 - **取舍依据**：拆文件的收益是「改帮助不动加载清单」与更好的可读性；代价是多一次文件读取与合并，但只在 `erge`/doctor 路径发生，开窗静态产物路径不读 JSON，启动成本不受影响。命令重复检查按文件作用域而非全局，是为了允许聚合入口复用条目，同时保留「同一分类集内切分错误」的防线。`help.update` 不放 requires——它是纯文本索引，缺工具时仍应能显示升级命令。
-- **验证**：`Test-GroupManifest` 0 issue（groups=18 / helpGroups=12 / total=30）；Pester 86/86（新增 9 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写无关/未命中/list/单组输出）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` 一致；`erge pnpm`/`update`/`显存`/`zzz`/`list` 与 `erge profile list` 实测符合预期；关闭三组 help 后 erge 与 erge list 均不显示；`Measure-Startup` p50 587.5ms、profile p50 718.1ms、`Get-Module TerminalConfig.*` 为空。
-- **已知取舍**：`erge pnpm` 会同时命中 help.update 中的 `pnpm self-update`（desc/命令命中规则内），输出 2 个分类；任务单写「help.json 11 组」，实际因新增 help.update 为 12 组。
+- **验证**：`Test-GroupManifest` 0 issue（groups=18 / helpGroups=12 / total=30）；Pester 88/88（新增 11 项：跨文件 id 重复、help.update 豁免、过滤命中/仅 desc/大小写无关/未命中/list/单组输出，以及两个清单文件的严格 JSON 解析）；PSScriptAnalyzer clean；`New-ProfileArtifact -Check` 一致；`erge pnpm`/`update`/`显存`/`zzz`/`list` 与 `erge profile list` 实测符合预期；关闭三组 help 后 erge 与 erge list 均不显示；`Measure-Startup` p50 587.5ms、profile p50 718.1ms、`Get-Module TerminalConfig.*` 为空。
+- **已知取舍（Owner 已确认）**：`erge pnpm` 会同时命中 help.update 中的 `pnpm self-update`（desc/命令命中规则内），保留该行为；任务单写「help.json 11 组」为拆分前存量，新增 help.update 后按 12 组验收。
+- **复核修正**：拆分时 `groups.json` 末尾残留逗号，`ConvertFrom-Json` 容忍但 node/python 判为非法 JSON。已最小删除，并加 `System.Text.Json.JsonDocument` 严格解析门禁覆盖两份清单。
 - **未验证**：真实交互窗口中的配色、折行与提示行观感，待用户开窗确认。
 
 ## DEC-020: PowerShell 启动改为编译期静态产物（指纹判断 + 旧路径回退）
