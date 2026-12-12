@@ -1,0 +1,4 @@
+# Bash 脚本必须保持 LF：Windows 默认 core.autocrlf=true 会在检出时写成 CRLF，
+# 既让 Git Bash 报 $'\r' 错误，也让生成物（00-colors.sh / 05-groups.sh）的逐字比对
+# 与 New-ProfileArtifact -Check 在干净 runner 上失败。
+Bash/** text eol=lf

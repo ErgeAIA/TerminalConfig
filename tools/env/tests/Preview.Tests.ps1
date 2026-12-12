@@ -167,8 +167,11 @@ Describe '复审阻断项：C1 无 WingetId 的 action' {
         }
         $override = [pscustomobject]@{ Available = $true; ExitCode = 1; Data = $data; Error = '' }
         $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
-        @($snap.Actions).Count | Should -Be 1
-        "$($snap.Actions[0].Command)" | Should -Be 'winget install --id junegunn.fzf --exact --source winget'
+        # 干净 runner 上 WezTerm live 链接缺失，快照会额外追加 wezterm-links 修复动作；
+        # 本用例只验证 EnvCheck 的 Install 动作，按 id 取，避免绑定本机链接状态。
+        $install = @($snap.Actions | Where-Object { $_.Id -eq 'fzf' })
+        $install.Count | Should -Be 1
+        "$($install[0].Command)" | Should -Be 'winget install --id junegunn.fzf --exact --source winget'
         { Format-PreviewHtml -Snapshot $snap } | Should -Not -Throw
     }
 }
@@ -218,6 +221,17 @@ Describe '复审阻断项：I2 稳定投影覆盖真实漂移' {
         Add-Content -LiteralPath $template -Value '<!-- changed -->'
         $alt = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -TemplatePath $template
         $alt.Hash | Should -Not -Be $base.Hash
+    }
+
+    It '文件哈希对检出换行不敏感：LF / CRLF 同值，内容变化仍变' {
+        $lfPath = Join-Path $TestDrive 'eol-lf.json'
+        $crlfPath = Join-Path $TestDrive 'eol-crlf.json'
+        [System.IO.File]::WriteAllText($lfPath, "{`n  `"a`": 1`n}`n", [System.Text.UTF8Encoding]::new($false))
+        [System.IO.File]::WriteAllText($crlfPath, "{`r`n  `"a`": 1`r`n}`r`n", [System.Text.UTF8Encoding]::new($false))
+        Get-PreviewFileHash -Path $lfPath | Should -Be (Get-PreviewFileHash -Path $crlfPath)
+
+        [System.IO.File]::AppendAllText($crlfPath, ' ')
+        Get-PreviewFileHash -Path $lfPath | Should -Not -Be (Get-PreviewFileHash -Path $crlfPath)
     }
 }
 
@@ -299,7 +313,9 @@ Describe '页面结构与离线性' {
         $override = [pscustomobject]@{ Available = $false; ExitCode = $null; Data = $null; Error = 'simulated' }
         $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
         $snap.Verdict.Class | Should -Be 'unknown'
-        @($snap.Actions).Count | Should -Be 0
+        # wezterm-links 来自本机 live 链接状态，与 EnvCheck 无关；干净 runner 上必然出现。
+        # 这里只断言 EnvCheck 不可用时不产生任何环境动作。
+        @($snap.Actions | Where-Object { $_.Id -notlike 'wezterm-*' }).Count | Should -Be 0
         $html = Format-PreviewHtml -Snapshot $snap
         $html | Should -Match 'EnvCheck 未检测'
         $html | Should -Match '健康状态未检测'

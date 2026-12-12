@@ -248,20 +248,29 @@ Describe 'live 部署路径（junction）解析' {
     It 'Resolve-ErgeRealPath 把 junction 解析成仓库真实路径' {
         Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
         $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
-        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        # 前置条件是「已部署指向仓库的 live junction」。干净 runner 上 pwsh 会自动创建
+        # Documents\PowerShell 普通目录，仅 Test-Path 会把缺失前置误判为满足。
+        $liveItem = Get-Item -LiteralPath $live -Force -ErrorAction Ignore
+        if (-not $liveItem -or -not $liveItem.LinkType) { Set-ItResult -Skipped -Because '本机未部署 live junction（Documents\PowerShell 不是链接）'; return }
         (Resolve-ErgeRealPath -Path $live) | Should -Be (Join-Path $script:RepoRoot 'PowerShell')
     }
 
     It 'Find-ErgeRepoRoot 从 live PowerShell 目录能找到含 groups.json 的仓库根' {
         Import-Module (Join-Path $script:RepoRoot 'PowerShell\Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1') -Force
         $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
-        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        # 前置条件是「已部署指向仓库的 live junction」。干净 runner 上 pwsh 会自动创建
+        # Documents\PowerShell 普通目录，仅 Test-Path 会把缺失前置误判为满足。
+        $liveItem = Get-Item -LiteralPath $live -Force -ErrorAction Ignore
+        if (-not $liveItem -or -not $liveItem.LinkType) { Set-ItResult -Skipped -Because '本机未部署 live junction（Documents\PowerShell 不是链接）'; return }
         (Find-ErgeRepoRoot -StartPath $live) | Should -Be $script:RepoRoot
     }
 
     It '经 live 路径导入模块后 Get-ErgeManifest 可用（回归：曾在 junction 下解析错一级）' {
         $live = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
-        if (-not (Test-Path -LiteralPath $live)) { Set-ItResult -Skipped -Because '本机未部署 live 链接'; return }
+        # 前置条件是「已部署指向仓库的 live junction」。干净 runner 上 pwsh 会自动创建
+        # Documents\PowerShell 普通目录，仅 Test-Path 会把缺失前置误判为满足。
+        $liveItem = Get-Item -LiteralPath $live -Force -ErrorAction Ignore
+        if (-not $liveItem -or -not $liveItem.LinkType) { Set-ItResult -Skipped -Because '本机未部署 live junction（Documents\PowerShell 不是链接）'; return }
         $mod = Join-Path $live 'Modules\TerminalConfig.Profile\TerminalConfig.Profile.psd1'
         Import-Module $mod -Force
         (Get-ErgeManifest).groups.Count | Should -BeGreaterThan 0

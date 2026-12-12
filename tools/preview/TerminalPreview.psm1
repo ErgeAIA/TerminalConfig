@@ -802,7 +802,10 @@ function Get-PreviewStringHash {
 function Get-PreviewFileHash {
     param([string]$Path)
     if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return '' }
-    return Get-PreviewStringHash -Text (Get-Content -LiteralPath $Path -Raw -Encoding UTF8)
+    # 行尾是检出产物（Windows 默认 core.autocrlf=true 会写成 CRLF），不属于内容漂移；
+    # 统一按 LF 计算，避免本地 CRLF 工作区让 -Check 误报过期。
+    $text = (Get-Content -LiteralPath $Path -Raw -Encoding UTF8) -replace "`r`n", "`n"
+    return Get-PreviewStringHash -Text $text
 }
 
 function Get-PreviewStableProjection {

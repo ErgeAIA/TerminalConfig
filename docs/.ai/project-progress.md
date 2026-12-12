@@ -18,9 +18,18 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交待推（DEC-026）；Phase 8 已由 Owner 决定不做
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 CI 干净 runner 兼容修复：5 个既有失败 + 2 个 Preview 用例 + templateHash 换行
+  - 新增 `.gitattributes`：`Bash/** text eol=lf`。runner 默认 `core.autocrlf=true` 会把 `00-colors.sh` 检出成 CRLF，逐字比对失败，后续 `New-ProfileArtifact -Check` 也会 STALE
+  - `ProfileGroups.Tests.ps1` 三条 live 测试前置条件改为「路径存在且 `LinkType` 非空」：runner 上 pwsh 自动创建普通 `Documents\PowerShell`，旧 `Test-Path` 守卫误判前置满足；改为缺 junction 时 `Set-ItResult -Skipped`，本机 junction 仍执行原断言
+  - `ProfileArtifact.Tests.ps1` 的 zoxide 断言按本机能力分支：有 zoxide 断言内嵌 `__zoxide_hook`，无 zoxide 断言设计内的 `zoxide init powershell` 懒加载回退
+  - `Preview.Tests.ps1` 两处 `Actions.Count` 改为按 EnvCheck 派生动作断言（Install 按 id `fzf`；EnvCheck 不可用时排除 `wezterm-*`），不再绑定本机 WezTerm live 链接状态
+  - `Get-PreviewFileHash` 对文本哈希做 CRLF→LF 归一化：行尾是检出产物而非内容漂移；新增 LF/CRLF 同值、内容变化仍变的回归测试；重生成 `config-preview.html`（stable=62dad0ab88ec，210.4 KB）
+  - 模拟验证：普通目录冒充 live junction → HEAD 版 3 failed、修复版 3 skipped；无 zoxide → HEAD 版 1 failed、修复版全过；`00-colors.sh` 转 CRLF → 测试失败且 `-Check` STALE，`git checkout` 还原为 LF 后全过；`checkout-index` 在 `core.autocrlf=true` 下产出 LF
+  - 门禁：Pester **172/172**、PSScriptAnalyzer clean、Test-GroupManifest 0 issue、New-ProfileArtifact -Check 一致、New-ConfigPreview -Check 一致、Contrast 22/22
+  - 未验证：GitHub Actions 需推送后重跑；未 push，等待 Owner 批准
 - **最后更新**：2026-12-12 Phase 7 复审修复：CI 阻断与 `-Check` 覆盖缺口（DEC-026）
   - C1：action 构造抽成 `ConvertTo-PreviewActionList`，不再访问不存在的 `$action.WingetId`，改从 `$envItems` 回查/`Detail` 兜底；新增无 WingetId 的 Install 回归与快照级 CI 模拟
   - I1：`Get-PreviewGit` 检查 `$LASTEXITCODE` 与 HEAD，非仓库不再谎报 Available/干净

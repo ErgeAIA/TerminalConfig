@@ -71,7 +71,14 @@ Describe 'PowerShell 启动产物生成' {
         & $script:Generator -Target PowerShell -CacheDir $cache | Out-Null
         $content = Get-Content -LiteralPath (Join-Path $cache 'profile.generated.ps1') -Raw
 
-        $content | Should -Match '__zoxide_hook'
+        # zoxide 可用时生成器内嵌其 init 输出（含 __zoxide_hook）；干净 runner 上没有 zoxide，
+        # 按设计退化为开窗时懒加载，因此按本机能力断言对应形态。
+        if (Get-Command zoxide -CommandType Application -ErrorAction Ignore) {
+            $content | Should -Match '__zoxide_hook'
+        }
+        else {
+            $content | Should -Match 'zoxide init powershell'
+        }
         $content | Should -Match 'ZoxidePredictor'
         $content | Should -Match 'PowerShell\.OnIdle'
         $content | Should -Match 'Set-PSReadLineOption -PredictionSource HistoryAndPlugin'
