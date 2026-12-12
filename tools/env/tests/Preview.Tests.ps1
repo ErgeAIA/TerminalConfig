@@ -569,6 +569,34 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.hero-controls\{flex-wrap:wrap\}'
     }
 
+    It '首屏标注生成者机器快照，并提供可复制的重新生成命令' {
+        $script:Html | Should -Match '生成者机器快照 · 非你的机器'
+        $script:Html | Should -Match '数据来自生成者的机器，不检测你的终端'
+        $script:Html | Should -Match '在你的机器上运行，生成属于你的这页'
+        # 位于 hero 右栏信息组的第一块，紧跟 stamp（生成/HEAD/数据）
+        $script:Html | Should -Match '(?s)<div class="hero-side">\s*<div class="snapshot-note">.*?</div>\s*<dl class="stamp">'
+        # 命令与复制按钮复用全局 [data-copy]；是原生 button，带 aria-label，键盘可达
+        $script:Html | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
+        $script:Html | Should -Match '<button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1" aria-label="[^"]+">复制</button>'
+        # 标识是可见文本，不是仅靠颜色或图标
+        $script:Html | Should -Match '<p class="snapshot-flag">[^<]+</p>'
+        $script:Html | Should -Not -Match '<p class="snapshot-flag"[^>]*aria-hidden="true"'
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.snapshot-note\{[^}]*border-left:2px solid var\(--warn\)'
+        $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
+        $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12px'
+        # 两套主题下标识所用的小字令牌都达到 4.5:1
+        $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
+        foreach ($id in @('dark', 'light')) {
+            foreach ($name in @('brand-text / bg · 小字品牌档', 'text-muted / bg · 小字')) {
+                $row = @($report | Where-Object { $_.ThemeId -eq $id -and $_.Name -eq $name })[0]
+                $row | Should -Not -BeNullOrEmpty -Because "$id 缺少对比度组合 $name"
+                $row.Ratio | Should -BeGreaterOrEqual 4.5
+            }
+        }
+    }
+
     It '版本号以仓库根 VERSION 为单源，缺失或格式非法时拒绝生成' {
         $versionPath = Join-Path $script:RepoRoot 'VERSION'
         Test-Path -LiteralPath $versionPath | Should -BeTrue
@@ -799,9 +827,9 @@ Describe '颜色与对比度' {
         foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
             $large | Should -Contain $selector
         }
-        # 小字档：eyebrow 文本、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前
-        $small.Count | Should -Be 12
-        foreach ($selector in @('.eyebrow', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover')) {
+        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前
+        $small.Count | Should -Be 13
+        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档

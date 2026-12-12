@@ -16,6 +16,22 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-039: 首屏标注「生成者机器快照」，并提供可复制的重生成命令
+
+- **日期**：2026-12-13
+- **背景**：仓库后续开源，陌生人打开提交的 `config-preview.html` 时看到的是生成者机器的状态、分组、链接与启动数据，但页面此前只在 02 区块导语与页脚用小字写「本机生成时快照」，首屏容易被误认为打开者自己的机器。Owner 已拍板在首屏加可见标识与生成命令。
+- **决策**：
+  - 位置：hero 右栏信息组（`.hero-side`）的第一块 `.snapshot-note`，位于 `.stamp`（生成 / HEAD / 数据 / 页面主题 / 对比度）之前；左边框与 stamp 左边框对齐，`.stamp` 增加 `width:100%` 让两者左右边缘一致。
+  - 文案：13px 粗体 `--brand-text`「生成者机器快照 · 非你的机器」，12px `--text-muted`「数据来自生成者的机器，不检测你的终端」；标识是可见文本，不依赖颜色或图标。
+  - 命令：紧跟标准 `.cmd` 行与原生 `.copy` 按钮，命令为 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`，上方说明「在你的机器上运行，生成属于你的这页」；复制复用全局 `[data-copy]` 委托，按钮带 `aria-label`，键盘可达；复制只写剪贴板，不执行命令。
+  - 样式：2px `--warn` 左边框作为非文字提示（两套主题 4.99:1 / 4.81:1），不新增颜色令牌；13px / 12px 均在 4.5:1 小字档内。≤1000px 随 hero 折叠为单列，≤720px 保持正常信息流；命令代码复用 `overflow-wrap:anywhere`，390px 无横向溢出。
+  - 测试：`Preview.Tests.ps1` 新增 1 条用例，断言两行标识文案、命令、`data-copy`、`aria-label`、可见文本（无 `aria-hidden`）、位于 stamp 之前，以及两套主题下所用令牌 ≥4.5:1；品牌小字档选择器计数由 12 调整为 13（新增 `.snapshot-flag`），阈值未改、既有断言未删减。
+  - 文档：`DESIGN.md` 组件表新增 `snapshot-note`，Layout 与 Components 段写明右栏首块与命令行；`CHANGELOG.md` 增加 2026-12-13 新增条目。
+- **取舍依据**：放在右栏信息组而不是标题旁，是为了让左栏保持「定位 → 判决」的视线，标识与 stamp 同属「这页是怎么来的」；用小徽标块而不是塞进 verdict，避免与健康判决争夺注意力。命令直接复用既有命令行与复制机制，不新增第二套交互；不执行命令、不发网络请求。
+- **验证**：`New-ConfigPreview -Check` 一致（261.3 KB，stable 见交接）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **207/207**、PSScriptAnalyzer clean；Playwright（Chrome channel）1440/390 实测标识 13px、首屏可见、`.snapshot-note` 与 `.stamp` 左边框同为 x=822.5、命令区 `scrollWidth==clientWidth`、复制按钮聚焦后复制成功并写入 aria-live、无控制台错误。
+- **截图**：`docs/assets/preview/snapshot-attribution-night-1440.jpg`、`snapshot-attribution-dawn-1440.jpg`、`snapshot-attribution-night-390.jpg`。
+- **未验证**：Owner 对标识位置与观感的验收；本地提交、不推送，GitHub Actions 未运行。
+
 ## DEC-038: 当前主题从清单推导，引擎缺失只降级「是否生效」
 
 - **日期**：2026-12-13

@@ -59,11 +59,17 @@ li{margin:.2em 0}
 .gh-badge{display:inline-flex;align-items:center;gap:7px;min-height:32px;color:var(--text-muted);font-size:12.5px;font-weight:700;text-decoration:none;transition:color .15s}
 .gh-badge:hover,.gh-badge:focus-visible{color:var(--brand-text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--brand)}
 .gh-badge svg{display:block;flex:0 0 auto}
-.stamp{display:grid;gap:4px;min-width:250px;border-left:1px solid var(--line);padding-left:18px;color:var(--dim);font-size:12.5px}
+.stamp{display:grid;gap:4px;width:100%;min-width:250px;border-left:1px solid var(--line);padding-left:18px;color:var(--dim);font-size:12.5px}
 .stamp div{display:flex;gap:8px;justify-content:space-between}
 .stamp dt{color:var(--dim)}
 .stamp dd{margin:0;text-align:right}
 .stamp code{font-size:.9em}
+/* 生成者机器快照：右栏信息组的第一块，提醒这页不属于打开它的人 */
+.snapshot-note{width:100%;border-left:2px solid var(--warn);padding-left:17px;display:grid;gap:2px}
+.snapshot-flag{margin:0;color:var(--brand-text);font-size:13px;font-weight:700;letter-spacing:.2px}
+.snapshot-sub{margin:0;color:var(--text-muted);font-size:12px;line-height:1.55;text-wrap:pretty}
+.snapshot-cmd{display:grid;gap:4px;margin-top:8px}
+.snapshot-cmd .kicker{margin:0;font-size:11px;letter-spacing:.6px}
 
 /* ---------- 导航 ---------- */
 .jump{
@@ -362,6 +368,17 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     <span id="theme-live" class="sr-only" aria-live="polite"></span>
   </div>
   <div class="hero-side">
+    <div class="snapshot-note">
+      <p class="snapshot-flag">生成者机器快照 · 非你的机器</p>
+      <p class="snapshot-sub">数据来自生成者的机器，不检测你的终端</p>
+      <div class="snapshot-cmd">
+        <span class="kicker">在你的机器上运行，生成属于你的这页</span>
+        <div class="cmd">
+          <code>pwsh -NoProfile -File tools\New-ConfigPreview.ps1</code>
+          <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：在你的机器上重新生成这页">复制</button>
+        </div>
+      </div>
+    </div>
     <dl class="stamp">
       <div><dt>生成</dt><dd>{{GENERATED_AT}}</dd></div>
       <div><dt>HEAD</dt><dd><code>{{HEAD}}</code> · {{DIRTY}}</dd></div>

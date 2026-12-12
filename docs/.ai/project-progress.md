@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-13 首屏新增「生成者机器快照」标识与重生成命令（DEC-039）
+  - `tools/preview/preview.template.html`：hero 右栏信息组第一块 `.snapshot-note`（2px `--warn` 左边框，与 `.stamp` 左边框对齐）；13px `--brand-text`「生成者机器快照 · 非你的机器」，12px `--text-muted`「数据来自生成者的机器，不检测你的终端」；紧随标准 `.cmd` 行与原生复制按钮（`aria-label`、复用 `[data-copy]`）与命令 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`
+  - `.stamp` 增加 `width:100%`，与快照块左右边缘一致；≤1000px 随 hero 折叠，≤720px 保持信息流，390px 无横向溢出；复制只写剪贴板、不执行命令
+  - 测试：新增 1 条 Pester 用例（两行文案、位于 stamp 之前、命令、`data-copy`、`aria-label`、可见文本、两套主题 4.5:1）；品牌小字档选择器计数 12 → 13（新增 `.snapshot-flag`），阈值未改、既有断言未删减
+  - 门禁：`New-ConfigPreview -Check` 一致（261.7 KB，stable `083d3d93523a`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **207/207**、PSScriptAnalyzer clean；Playwright 1440/390 `scrollWidth==clientWidth`、标识 13px 且首屏可见、快照块与 stamp 左边框同为 x=822.5、命令区无横向溢出、复制按钮可聚焦并复制成功、控制台 0 错误
+  - 截图：`docs/assets/preview/snapshot-attribution-{night,dawn}-1440.jpg`、`snapshot-attribution-night-390.jpg`
+  - 未验证：Owner 对标识位置/观感的验收；本地提交、不推送，GitHub Actions 未运行
 - **最后更新**：2026-12-13 主题预览改为清单驱动，修复 CI 干净 runner 上的 3 个失败用例（DEC-038 / BUG-004）
   - `Get-PreviewThemeSet`：`brand.prompt` 为 `loaded` 或 `skipped` 时都从 `groups.json` 的 `poshTheme` 解析当前主题与文件；`skipped` 只置 `Engine=none` / `EngineMissing=true`，不再把主题降级为 `unknown`
   - 页面：引擎缺失时显示「引擎缺失（未生效）」「已配置：unicorn · 引擎缺失未生效」与缺失原因；主题 pill 按清单全量渲染，无截图预览时说明原因，文件路径 / 切换命令 / `data-current` 仍完整
