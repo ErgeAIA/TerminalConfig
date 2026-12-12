@@ -1,0 +1,54 @@
+# TerminalConfig · starship 提示符（可选引擎 brand.prompt.starship）
+# 设计约束：只使用标准 ASCII 与常见 Unicode（❯ ❮ … »），不依赖 Nerd Font 私用区字形。
+# 由 tools/profile/New-ProfileArtifact.ps1 内嵌到 PowerShell 产物；Bash 侧经
+# STARSHIP_CONFIG 指向本文件，并缓存 init 输出。
+"$schema" = 'https://starship.rs/config-schema.json'
+command_timeout = 500
+add_newline = false
+format = """
+$directory$git_branch$git_status$python$nodejs$cmd_duration$line_break$character"""
+
+[directory]
+style = "bold cyan"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+
+[git_branch]
+format = "[git:$branch]($style) "
+style = "bold purple"
+truncation_length = 24
+truncation_symbol = "…"
+
+[git_status]
+format = "[$all_status$ahead_behind]($style) "
+style = "bold red"
+conflicted = "!"
+untracked = "?"
+modified = "~"
+staged = "+"
+renamed = "»"
+deleted = "x"
+stashed = "$"
+ahead = ">"
+behind = "<"
+diverged = "<>"
+up_to_date = ""
+
+[python]
+format = "[py $version]($style) "
+style = "bold yellow"
+
+[nodejs]
+format = "[node $version]($style) "
+style = "bold green"
+
+[cmd_duration]
+min_time = 500
+format = "[$duration]($style) "
+style = "bold yellow"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"

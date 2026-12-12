@@ -18,9 +18,20 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6 未开始；Phase 7/8 已由 Owner 决定不做
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C 未开始；Phase 7/8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
-- **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 终端优化 Phase 6A：双提示符引擎（Starship 与 oh-my-posh 并存，DEC-023）
+  - `tools/env/deps.json` 新增可选 `starship`（`Starship.Starship`）；`groups.json` 的 `brand.prompt` 增加 `exclusiveGroup:"prompt"`，新增 `brand.prompt.starship`（default false、requires starship、item `starshipTheme` → `Shared/starship.toml`）；`help.json` 新增 `help.prompt`，计数变为 groups=19 / helpGroups=13 / total=32
+  - 新增 `Shared/starship.toml`：两行紧凑提示符，`command_timeout=500`，目录截断 + Git 分支/状态 + 命令耗时 + python/node（未检测到不显示）；字形仅 ASCII + `…` `❯` `❮` `»`，实测码点 PUA=0
+  - `TerminalConfig.Groups`：`starshipTheme` 类型与 `config` 必填校验；`exclusiveGroup` 非空字符串 + 恰好一个 `default:true` 校验；新增纯函数 `Resolve-ProfileSelectionChange`（互斥切换 + 回退）
+  - `TerminalConfig.Profile`：`starshipTheme` 加载 stage（运行时兜底 `STARSHIP_CONFIG` + `starship init`，单条 try/catch 隔离）；`erge profile enable|disable` 互斥切换、关闭唯一成员回退默认成员、只写一次 `profile.local.json`，并同时重建 PowerShell 与 Bash 产物
+  - `New-ProfileArtifact`：starship 组启用时内嵌 `starship init powershell --print-full-init`，导出 `STARSHIP_CONFIG`，exe 与 toml 进入指纹；新增 `-BashOutputDir` 测试缝；`Bash/lib/05-groups.sh` 已重生成
+  - `Bash/lib/60-prompt.sh` 三段化：starship（缓存 `starship-init.bash`，键为 exe + toml mtime）→ oh-my-posh → 自绘提示符
+  - 门禁与实测：`Test-GroupManifest` 0 issue（19 + 13 = 32）；Pester **103/103**（新增 15 项：互斥校验 6、切换/回退 6、产物 3）+ PSScriptAnalyzer clean；`New-ProfileArtifact -Check` 恢复原状后一致；`Invoke-EnvCheck` 15 项、退出码 **1**（与基线同因：WT 漂移 + jq 可选未装）；Bash 启动 p50 基线重测 700.7ms、改动后 678.8/699.5/727.0ms（噪声级，默认组不启用 starship）
+  - 切换实测：`erge profile enable brand.prompt.starship` 后 `profile.local.json` 为 disabled=[brand.prompt,…] / enabled=[brand.prompt.starship]；PS 产物含 `STARSHIP_CONFIG`、`New-Module starship`、starship.exe + toml 指纹且无 omp init；05-groups 为 `brand_prompt_starship=1` + `brand_prompt=0`；`erge profile list` 两行 `[off]/[on ]` 正确；`starship prompt` 输出含 `…\tc-prompt-test`、`git:feature/test`、`~?`、`py v3.15.3`、`node v24.22.1`、`1s`，PUA=0
+  - 回退实测：`erge profile disable brand.prompt.starship` 触发「提示符不能为空」回退 `brand.prompt`，产物恢复 omp init、无 starship 段，05-groups 恢复；随后把 `profile.local.json` 恢复为原始三项 disabled，`-Check` 一致、`EnvCheck` 退出码仍为 1
+  - 未验证：真实交互窗口的字体方块/换行/配色（由 Owner 手验）；starship 真实缺失仅由单测覆盖（requires → skipped），未卸载实测
 - **最后更新**：2026-12-12 终端优化 Phase 5：清理 6 个零引用第三方模块（DEC-022）
   - 删除 `PowerShell/Modules/` 下 6 个整目录：`Terminal-Icons/`（0.11.0）、`Microsoft.PowerToys.Configure/`（0.101.2362.0）、`NerdFonts/`（1.1.1、1.1.2）、`DynamicParams/`（1.2.4）、`Fonts/`（1.1.0、1.1.27）、`Admin/`（1.1.0、1.1.6、1.1.13）；共 38 个跟踪文件，工作区实测 1.22 MB。保留 `PSFzf`、`CompletionPredictor`、`ZoxidePredictor`、`TerminalConfig.Palette`、`TerminalConfig.Groups`、`TerminalConfig.Profile`
   - 依赖事实：`Fonts` 的 psm1 声明 `#Requires -Modules Admin` / `Admin, DynamicParams`，三者整组删除后依赖自洽，无悬挂引用

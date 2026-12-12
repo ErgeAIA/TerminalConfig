@@ -143,3 +143,53 @@ Describe '启动产物指纹判断' {
         Test-ProfileArtifactFresh -Path $artifact -RepoRoot $script:RepoRoot | Should -BeFalse
     }
 }
+
+Describe '提示符引擎产物（starship / oh-my-posh）' {
+    BeforeAll {
+        $script:StarshipLocal = Join-Path $TestDrive 'starship.local.json'
+        $json = '{"schemaVersion":1,"disabled":["brand.prompt"],"enabled":["brand.prompt.starship"]}'
+        [System.IO.File]::WriteAllText($script:StarshipLocal, $json, [System.Text.UTF8Encoding]::new($false))
+        $script:StarshipToml = Join-Path $script:RepoRoot 'Shared\starship.toml'
+    }
+
+    It '启用 starship 时产物含 STARSHIP_CONFIG 与 starship init，且无 omp init' {
+        $cache = Join-Path $TestDrive 'cache-starship'
+        & $script:Generator -Target PowerShell -CacheDir $cache -LocalPath $script:StarshipLocal 6>&1 | Out-Null
+        $content = Get-Content -LiteralPath (Join-Path $cache 'profile.generated.ps1') -Raw
+
+        $content | Should -Match 'STARSHIP_CONFIG'
+        $content | Should -Match ([regex]::Escape($script:StarshipToml))
+        $content | Should -Match 'starship init powershell|New-Module starship'
+        $content | Should -Not -Match 'oh-my-posh init'
+        # starship 可执行文件与 toml 都必须进入指纹（缺失时不强求 exe 行）
+        $content | Should -Match ([regex]::Escape("# file`t$($script:StarshipToml)`t"))
+        if (Get-Command starship -CommandType Application -ErrorAction Ignore) {
+            $content | Should -Match ([regex]::Escape('starship.exe'))
+        }
+    }
+
+    It '启用 brand.prompt 时产物含 omp init，且无 starship 段' {
+        $cache = Join-Path $TestDrive 'cache-omp'
+        & $script:Generator -Target PowerShell -CacheDir $cache 6>&1 | Out-Null
+        $content = Get-Content -LiteralPath (Join-Path $cache 'profile.generated.ps1') -Raw
+
+        $content | Should -Match 'oh-my-posh'
+        $content | Should -Not -Match 'STARSHIP_CONFIG'
+        $content | Should -Not -Match 'New-Module starship'
+    }
+
+    It '05-groups 按选择生成互斥提示符 flag（两个方向）' {
+        $outDir = Join-Path $TestDrive 'bashout'
+        New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+        & $script:Generator -Target Bash -BashOutputDir $outDir -LocalPath $script:StarshipLocal 6>&1 | Out-Null
+        $content = Get-Content -LiteralPath (Join-Path $outDir '05-groups.sh') -Raw
+        $content | Should -Match '_ERGE_GROUP_brand_prompt_starship=1'
+        $content | Should -Match '_ERGE_GROUP_brand_prompt=0'
+
+        & $script:Generator -Target Bash -BashOutputDir $outDir 6>&1 | Out-Null
+        $content = Get-Content -LiteralPath (Join-Path $outDir '05-groups.sh') -Raw
+        $content | Should -Match '_ERGE_GROUP_brand_prompt=1'
+        $content | Should -Match '_ERGE_GROUP_brand_prompt_starship=0'
+    }
+}

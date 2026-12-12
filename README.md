@@ -29,7 +29,7 @@ erge
 
 - **分组开关**：`erge profile list` 看当前开了哪些功能，`disable` / `enable` 按行号、区间或组 id 开关，`doctor` 解释某组为什么没生效，`diff` 只看生效项。选择写入 git 忽略的 `profile.local.json`，新开终端生效。
 - **命令速查**：`erge` 按分类列出常用命令；`erge <关键词>` 按分类/条目过滤（如 `erge pnpm`）；`erge list` 只列已启用的分类。
-- **提示符引擎**：oh-my-posh + unicorn 主题，Git 分支、路径、时间等段由主题渲染；需要 Nerd Font（`JetBrainsMono NF`）。
+- **提示符引擎**：默认 oh-my-posh + unicorn 主题（需要 Nerd Font `JetBrainsMono NF`）；可选 `brand.prompt.starship`（纯 ASCII/常见 Unicode，无字体依赖，需安装 starship），两者互斥，用 `erge profile enable brand.prompt.starship` / `erge profile enable brand.prompt` 切换。
 - **快捷键（PowerShell）**：Tab 菜单补全、上下键历史片段搜索、`Ctrl+w` 按词删除、`Ctrl+d` 删字符不退会话、`Ctrl+t` 模糊选文件、`Ctrl+r` 模糊搜历史。
 - **智能跳转**：zoxide 的 `z` / `zi`，PowerShell 与 Git Bash 都有 TAB 补全。
 - **脚本入口**：`Invoke-EnvCheck.ps1`（只读体检）、`Bootstrap.ps1`（一键引导）、`Invoke-EnvSetup.ps1`（交互安装/修复）、`Deploy.ps1`（建立生效链接）。
@@ -187,7 +187,8 @@ CI 只覆盖检测与单测，真实安装、字体注册、管理员提权与�
 - PowerShell 7+
 - Git Bash（随 Git for Windows）
 - [WezTerm](https://wezterm.org/)（定制层收编，基座保留 upstream clone）
-- [oh-my-posh](https://ohmyposh.dev/)（主题渲染）
+- [oh-my-posh](https://ohmyposh.dev/)（默认提示符主题渲染）
+- [starship](https://starship.rs/)（可选提示符引擎 `brand.prompt.starship`，不装不影响默认配置）
 - [zoxide](https://github.com/ajeetdsouza/zoxide)（智能目录跳转）
 - [PSFzf](https://github.com/kelleyma49/PSFzf)（模糊搜索，首次空闲懒加载）
 - [fzf](https://github.com/junegunn/fzf)（PSFzf 2.x 运行时依赖）

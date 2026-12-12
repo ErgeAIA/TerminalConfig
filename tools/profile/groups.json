@@ -282,6 +282,7 @@
       ],
       "load": "eager",
       "default": true,
+      "exclusiveGroup": "prompt",
       "requires": [
         "oh-my-posh"
       ],
@@ -289,6 +290,29 @@
         {
           "type": "poshTheme",
           "theme": "themes/unicorn.omp.json"
+        }
+      ],
+      "help": []
+    },
+    {
+      "id": "brand.prompt.starship",
+      "title": "提示符（starship，无字体依赖）",
+      "kind": "prompt",
+      "shells": [
+        "pwsh",
+        "bash"
+      ],
+      "load": "eager",
+      "default": false,
+      "defaultOffReason": "可选提示符引擎：需安装 starship；默认仍用 oh-my-posh + unicorn",
+      "exclusiveGroup": "prompt",
+      "requires": [
+        "starship"
+      ],
+      "items": [
+        {
+          "type": "starshipTheme",
+          "config": "Shared/starship.toml"
         }
       ],
       "help": []

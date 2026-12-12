@@ -291,6 +291,12 @@ function Invoke-ProfileItem {
             $theme = (Join-Path $script:PowerShellDir "$($item.theme)").Replace("'", "''")
             $script:PendingCode.Add("oh-my-posh init pwsh --config '$theme' | Invoke-Expression")
         }
+        'starshipTheme' {
+            # 运行时兜底：静态产物已内嵌 init 输出；旧路径 / 产物重建失败时走这里。
+            # 单条 try/catch 隔离：starship 缺失不能连带中断后续 pending 代码（zoxide 等）。
+            $config = (Join-Path $script:RepoRoot "$($item.config)").Replace("'", "''")
+            $script:PendingCode.Add("`$env:STARSHIP_CONFIG = '$config'; try { Invoke-Expression (& starship init powershell | Out-String) } catch { }")
+        }
         'predictorModule' {
             $modulePath = Join-Path (Join-Path $script:PowerShellDir 'Modules') "$($item.module)"
             if (-not (Test-Path -LiteralPath $modulePath)) { return }
@@ -729,18 +735,21 @@ function Invoke-ProfileArtifactRegenerate {
     .SYNOPSIS
         重生成 PowerShell 启动产物（erge profile enable/disable 后调用）。
     .DESCRIPTION
-        只写 %LOCALAPPDATA% 下的产物，不改仓库文件；受版本控制的 Bash 生成物
-        仍只由 Deploy.ps1 产出（DEC-020）。
+        PowerShell 产物写 %LOCALAPPDATA%；Bash 产物（Bash/lib/00-colors.sh、
+        05-groups.sh）是入库文件，只在用户显式切换分组时重建，不改其它内容。
     #>
     [CmdletBinding()]
     [OutputType([bool])]
-    param()
+    param(
+        [ValidateSet('PowerShell', 'Bash')]
+        [string]$Target = 'PowerShell'
+    )
 
     $generator = Join-Path $script:RepoRoot 'tools\profile\New-ProfileArtifact.ps1'
     if (-not (Test-Path -LiteralPath $generator)) { return $false }
     try {
         $pwshExe = (Get-Process -Id $PID).Path
-        $null = & $pwshExe -NoProfile -NonInteractive -File $generator -Target PowerShell 2>&1
+        $null = & $pwshExe -NoProfile -NonInteractive -File $generator -Target $Target 2>&1
         return ($LASTEXITCODE -eq 0)
     }
     catch {
@@ -810,21 +819,33 @@ function Show-ErgeProfile {
             foreach ($err in $resolved.Errors) { Write-Host ($palette.danger + "  $err" + $palette.reset) }
             if ($resolved.Ids.Count -eq 0) { return }
 
-            $disabled = @(@(@($selection.Disabled) + @($resolved.Ids)) | Sort-Object -Unique)
-            $enabled = @(@($selection.Enabled) | Where-Object { $resolved.Ids -notcontains $_ })
-            New-ProfileLocalSelection -Path $localPath -Disabled $disabled -Enabled $enabled | Out-Null
+            $change = Resolve-ProfileSelectionChange -Manifest $manifest -Selection $selection -Action 'disable' -Ids $resolved.Ids
+            New-ProfileLocalSelection -Path $localPath -Disabled $change.Disabled -Enabled $change.Enabled | Out-Null
 
             foreach ($id in $resolved.Ids) {
-                Write-Host ($palette.ok + "  已关闭 $id" + $palette.reset)
+                if ($change.Fallback -contains $id) {
+                    Write-Host ($palette.warn + "  $id 是互斥组默认成员：关闭后按规则保持启用（提示符不能为空）" + $palette.reset)
+                }
+                else {
+                    Write-Host ($palette.ok + "  已关闭 $id" + $palette.reset)
+                }
+            }
+            foreach ($note in $change.Notes) {
+                Write-Host ($palette.warn + "  $note" + $palette.reset)
             }
             Write-Host ($palette.muted + '  新开终端生效；本次会话仍按启动时的计划运行' + $palette.reset)
-            if (Invoke-ProfileArtifactRegenerate) {
-                Write-Host ($palette.muted + '  已重生成 PowerShell 启动产物' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate -Target PowerShell) {
+                Write-Host ($palette.muted + '  已重建 PowerShell 启动产物' + $palette.reset)
             }
             else {
-                Write-Host ($palette.warn + '  PowerShell 启动产物重生成失败，新开终端会走旧加载路径' + $palette.reset)
+                Write-Host ($palette.warn + '  PowerShell 启动产物重建失败，新开终端会走旧加载路径' + $palette.reset)
             }
-            Write-Host ($palette.muted + '  Bash 侧已变更，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate -Target Bash) {
+                Write-Host ($palette.muted + '  已重建 Bash 产物（Bash/lib/00-colors.sh、05-groups.sh）' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  Bash 产物重建失败，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
+            }
         }
         'enable' {
             if ($selector.Count -eq 0) {
@@ -836,9 +857,8 @@ function Show-ErgeProfile {
             foreach ($err in $resolved.Errors) { Write-Host ($palette.danger + "  $err" + $palette.reset) }
             if ($resolved.Ids.Count -eq 0) { return }
 
-            $disabled = @(@($selection.Disabled) | Where-Object { $resolved.Ids -notcontains $_ })
-            $enabled = @(@(@($selection.Enabled) + @($resolved.Ids)) | Sort-Object -Unique)
-            New-ProfileLocalSelection -Path $localPath -Disabled $disabled -Enabled $enabled | Out-Null
+            $change = Resolve-ProfileSelectionChange -Manifest $manifest -Selection $selection -Action 'enable' -Ids $resolved.Ids
+            New-ProfileLocalSelection -Path $localPath -Disabled $change.Disabled -Enabled $change.Enabled | Out-Null
 
             foreach ($id in $resolved.Ids) {
                 Write-Host ($palette.ok + "  已启用 $id" + $palette.reset)
@@ -854,14 +874,22 @@ function Show-ErgeProfile {
                     }
                 }
             }
+            foreach ($note in $change.Notes) {
+                Write-Host ($palette.warn + "  $note" + $palette.reset)
+            }
             Write-Host ($palette.muted + '  新开终端生效' + $palette.reset)
-            if (Invoke-ProfileArtifactRegenerate) {
-                Write-Host ($palette.muted + '  已重生成 PowerShell 启动产物' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate -Target PowerShell) {
+                Write-Host ($palette.muted + '  已重建 PowerShell 启动产物' + $palette.reset)
             }
             else {
-                Write-Host ($palette.warn + '  PowerShell 启动产物重生成失败，新开终端会走旧加载路径' + $palette.reset)
+                Write-Host ($palette.warn + '  PowerShell 启动产物重建失败，新开终端会走旧加载路径' + $palette.reset)
             }
-            Write-Host ($palette.muted + '  Bash 侧已变更，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
+            if (Invoke-ProfileArtifactRegenerate -Target Bash) {
+                Write-Host ($palette.muted + '  已重建 Bash 产物（Bash/lib/00-colors.sh、05-groups.sh）' + $palette.reset)
+            }
+            else {
+                Write-Host ($palette.warn + '  Bash 产物重建失败，运行 pwsh -NoProfile -File tools\Deploy.ps1 同步' + $palette.reset)
+            }
         }
         'doctor' {
             $envState = Get-ErgeEnvStateMap

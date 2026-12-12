@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 $script:Kinds = @('keybinding', 'alias', 'function', 'help', 'brand', 'welcome', 'prompt', 'integration')
 $script:Shells = @('pwsh', 'bash', 'wezterm')
 $script:Loads = @('eager', 'lazy', 'onidle')
-$script:ItemTypes = @('psreadline', 'alias', 'function', 'poshTheme', 'zoxide', 'zoxidePredictor', 'psfzf', 'predictorModule', 'logo', 'welcome', 'help', 'bashAlias', 'bashComplete')
+$script:ItemTypes = @('psreadline', 'alias', 'function', 'poshTheme', 'starshipTheme', 'zoxide', 'zoxidePredictor', 'psfzf', 'predictorModule', 'logo', 'welcome', 'help', 'bashAlias', 'bashComplete')
 
 function Add-Issue {
     param([System.Collections.Generic.List[object]]$Bag, [string]$Category, [string]$GroupId, [string]$Message)
@@ -174,6 +174,12 @@ function Test-GroupManifest {
         if (-not $group.PSObject.Properties['default']) {
             Add-Issue $issues 'schema' $gid '缺少 default（必须显式声明，避免默认值靠猜）'
         }
+        if ($group.PSObject.Properties['exclusiveGroup']) {
+            $exclusiveRaw = $group.exclusiveGroup
+            if ($exclusiveRaw -isnot [string] -or -not $exclusiveRaw.Trim()) {
+                Add-Issue $issues 'schema' $gid 'exclusiveGroup 必须是非空字符串'
+            }
+        }
 
         # requires
         $requires = @()
@@ -234,6 +240,11 @@ function Test-GroupManifest {
                     Add-Issue $issues 'schema' $gid 'function item 缺少 name'
                 }
             }
+            if ("$($item.type)" -eq 'starshipTheme') {
+                if (-not $item.PSObject.Properties['config'] -or -not "$($item.config)".Trim()) {
+                    Add-Issue $issues 'schema' $gid 'starshipTheme item 缺少 config'
+                }
+            }
             if ("$($item.type)" -eq 'help') {
                 foreach ($field in @('command', 'desc')) {
                     if (-not $item.PSObject.Properties[$field]) {
@@ -252,6 +263,26 @@ function Test-GroupManifest {
             if ($color.StartsWith('#') -or $color -match '^\d{1,3};\d{1,3};\d{1,3}$' -or $color.Contains([string][char]27)) {
                 Add-Issue $issues 'schema' $gid "color 必须是语义名，不得写色值：$color"
             }
+        }
+    }
+
+    # 互斥组：同一 exclusiveGroup 的成员必须恰好一个 default:true（0 个或 2 个都属配置错误）
+    $exclusiveMembers = @{}
+    foreach ($group in $groups) {
+        if (-not $group.PSObject.Properties['exclusiveGroup']) { continue }
+        $name = "$($group.exclusiveGroup)"
+        if (-not $name.Trim()) { continue }
+        if (-not $exclusiveMembers.ContainsKey($name)) { $exclusiveMembers[$name] = @() }
+        $exclusiveMembers[$name] = @($exclusiveMembers[$name]) + $group
+    }
+    foreach ($name in $exclusiveMembers.Keys) {
+        $members = @($exclusiveMembers[$name])
+        $defaults = @($members | Where-Object {
+                $_.PSObject.Properties['default'] -and [bool]$_.default
+            })
+        if ($defaults.Count -ne 1) {
+            $memberIds = ($members | ForEach-Object { "$($_.id)" }) -join ', '
+            Add-Issue $issues 'conflict' '' "exclusiveGroup「$name」必须恰好一个 default:true，实际 $($defaults.Count) 个（成员：$memberIds）"
         }
     }
 
@@ -630,4 +661,126 @@ function New-ProfileLocalSelection {
     return [pscustomobject]$doc
 }
 
-Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfileManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection
+function Test-ProfileGroupSelected {
+    <#
+    .SYNOPSIS
+        判断某组在给定选择层下是否开启（default 被 disabled/enabled 覆盖）。
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]$Group,
+        [string[]]$Disabled = @(),
+        [string[]]$Enabled = @()
+    )
+
+    $id = "$($Group.id)"
+    $isOn = $Group.PSObject.Properties['default'] -and [bool]$Group.default
+    if ($Disabled -contains $id) { $isOn = $false }
+    if ($Enabled -contains $id) { $isOn = $true }
+    return [bool]$isOn
+}
+
+function Resolve-ProfileSelectionChange {
+    <#
+    .SYNOPSIS
+        计算 enable/disable 后的选择层（含 exclusiveGroup 互斥与回退）。纯函数，不写文件。
+    .DESCRIPTION
+        互斥组（如提示符的 brand.prompt / brand.prompt.starship）同一时刻只能启用一个：
+          enable  某成员时，自动把同组其它已启用成员写进 disabled 并从 enabled 移除；
+          disable 某成员后若同组一个都不剩，回退到该组 default:true 的成员，
+                  保证提示符不为空。
+        多个 id 一次传入时按输入顺序处理，同一互斥组内最后一个生效。
+    .OUTPUTS
+        PSCustomObject: Disabled[] / Enabled[] / SwitchedOff[] / Fallback[] / Notes[]
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Manifest,
+        $Selection,
+        [Parameter(Mandatory)][ValidateSet('enable', 'disable')][string]$Action,
+        [Parameter(Mandatory)][string[]]$Ids
+    )
+
+    if ($Selection -is [string]) { $Selection = Get-ProfileLocalSelection -Path $Selection }
+    if (-not $Selection) { $Selection = Get-ProfileLocalSelection }
+
+    $disabled = @(@($Selection.Disabled) | ForEach-Object { "$_" } | Where-Object { $_ })
+    $enabled = @(@($Selection.Enabled) | ForEach-Object { "$_" } | Where-Object { $_ })
+    $switchedOff = @()
+    $fallbacks = @()
+    $notes = @()
+
+    $groups = @($Manifest.groups)
+    $requested = @($Ids)
+    $groupsById = @{}
+    foreach ($g in $groups) { $groupsById["$($g.id)"] = $g }
+
+    foreach ($id in $Ids) {
+        if (-not $groupsById.ContainsKey($id)) { continue }
+        $group = $groupsById[$id]
+
+        if ($Action -eq 'enable') {
+            $disabled = @($disabled | Where-Object { $_ -ne $id })
+            $enabled = @(@($enabled + $id) | Select-Object -Unique)
+        }
+        else {
+            $enabled = @($enabled | Where-Object { $_ -ne $id })
+            $disabled = @(@($disabled + $id) | Select-Object -Unique)
+        }
+
+        if (-not $group.PSObject.Properties['exclusiveGroup']) { continue }
+        $exclusive = "$($group.exclusiveGroup)"
+        if (-not $exclusive.Trim()) { continue }
+        $members = @($groups | Where-Object {
+                $_.PSObject.Properties['exclusiveGroup'] -and "$($_.exclusiveGroup)" -eq $exclusive
+            })
+
+        if ($Action -eq 'enable') {
+            foreach ($member in $members) {
+                $mid = "$($member.id)"
+                if ($mid -eq $id) { continue }
+                if (Test-ProfileGroupSelected -Group $member -Disabled $disabled -Enabled $enabled) {
+                    $enabled = @($enabled | Where-Object { $_ -ne $mid })
+                    $disabled = @(@($disabled + $mid) | Select-Object -Unique)
+                    $switchedOff = @($switchedOff + $mid)
+                    $notes = @($notes + "互斥组「$exclusive」只能启用一个：已自动关闭 $mid")
+                }
+            }
+        }
+        else {
+            $anyOn = $false
+            foreach ($member in $members) {
+                if (Test-ProfileGroupSelected -Group $member -Disabled $disabled -Enabled $enabled) {
+                    $anyOn = $true
+                    break
+                }
+            }
+            if (-not $anyOn) {
+                $defaultMember = @($members | Where-Object {
+                        $_.PSObject.Properties['default'] -and [bool]$_.default
+                    }) | Select-Object -First 1
+                if ($defaultMember) {
+                    $mid = "$($defaultMember.id)"
+                    $disabled = @($disabled | Where-Object { $_ -ne $mid })
+                    $enabled = @($enabled | Where-Object { $_ -ne $mid })
+                    $fallbacks = @($fallbacks + $mid)
+                    # 回退成员就是本次要关的成员时，由调用方给「保持启用」提示，避免「已关闭」与「已回退」自相矛盾
+                    if ($requested -notcontains $mid) {
+                        $notes = @($notes + "提示符不能为空：互斥组「$exclusive」已回退到默认成员 $mid")
+                    }
+                }
+            }
+        }
+    }
+
+    return [pscustomobject]@{
+        Disabled    = @($disabled | Sort-Object -Unique)
+        Enabled     = @($enabled | Sort-Object -Unique)
+        SwitchedOff = @($switchedOff | Select-Object -Unique)
+        Fallback    = @($fallbacks | Select-Object -Unique)
+        Notes       = @($notes)
+    }
+}
+
+Export-ModuleMember -Function Get-ErgeDisplayWidth, Format-ErgePad, Test-GroupManifest, Get-ProfileManifest, Get-ProfilePlan, Get-ProfileLocalSelection, Get-ProfileStage, Get-ProfileStatusText, Resolve-ProfileGroupSelector, Get-ProfileDoctorText, New-ProfileLocalSelection, Resolve-ProfileSelectionChange

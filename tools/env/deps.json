@@ -48,6 +48,23 @@
       }
     },
     {
+      "id": "starship",
+      "name": "starship",
+      "purpose": "可选提示符引擎（无 Nerd Font 依赖）",
+      "required": false,
+      "scope": "user",
+      "admin": false,
+      "wingetId": "Starship.Starship",
+      "detect": {
+        "type": "command",
+        "target": "starship",
+        "args": [
+          "--version"
+        ],
+        "versionPattern": "(\\d+\\.\\d+\\.\\d+)"
+      }
+    },
+    {
       "id": "zoxide",
       "name": "zoxide",
       "purpose": "记录并跳转常用目录（z / zi）",

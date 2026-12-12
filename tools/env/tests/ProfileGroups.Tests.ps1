@@ -468,3 +468,171 @@ Describe 'erge 帮助关键词过滤与分类浏览' {
         $updateOut | Should -Not -Match 'pnpm install'
     }
 }
+
+Describe '互斥组（exclusiveGroup）校验' {
+    BeforeAll {
+        function New-ExclusiveManifest {
+            param([object[]]$Groups)
+            $path = Join-Path ([System.IO.Path]::GetTempPath()) ("excl-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+            $doc = [pscustomobject]@{ schemaVersion = 1; groups = $Groups }
+            [System.IO.File]::WriteAllText($path, ($doc | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
+            return $path
+        }
+        function New-PromptTestGroup {
+            param(
+                [string]$Id,
+                [bool]$Default,
+                [string]$ExclusiveGroup = 'prompt',
+                [string]$ItemType = 'poshTheme',
+                [bool]$WithConfig = $true
+            )
+            $item = if ($ItemType -eq 'starshipTheme') {
+                if ($WithConfig) { [pscustomobject]@{ type = 'starshipTheme'; config = 'Shared/starship.toml' } }
+                else { [pscustomobject]@{ type = 'starshipTheme' } }
+            }
+            else { [pscustomobject]@{ type = 'poshTheme'; theme = 'themes/unicorn.omp.json' } }
+            $group = [ordered]@{
+                id = $Id; title = 'x'; kind = 'prompt'; shells = @('pwsh')
+                load = 'eager'; default = $Default; requires = @(); items = @($item); help = @()
+            }
+            if ($null -ne $ExclusiveGroup) { $group['exclusiveGroup'] = $ExclusiveGroup }
+            if (-not $Default) { $group['defaultOffReason'] = 'test' }
+            return [pscustomobject]$group
+        }
+    }
+
+    It '同一互斥组恰好一个 default:true 时通过' {
+        $path = New-ExclusiveManifest -Groups @(
+            (New-PromptTestGroup -Id 'test.prompt.a' -Default $true),
+            (New-PromptTestGroup -Id 'test.prompt.b' -Default $false)
+        )
+        try {
+            $issues = @(Test-GroupManifest -ManifestPath $path -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Message -match 'exclusiveGroup' }).Count | Should -Be 0
+        }
+        finally { Remove-Item $path -ErrorAction Ignore }
+    }
+
+    It '同一互斥组多个 default:true 报 conflict' {
+        $path = New-ExclusiveManifest -Groups @(
+            (New-PromptTestGroup -Id 'test.prompt.a' -Default $true),
+            (New-PromptTestGroup -Id 'test.prompt.b' -Default $true)
+        )
+        try {
+            $issues = @(Test-GroupManifest -ManifestPath $path -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Category -eq 'conflict' -and $_.Message -match '恰好一个 default' }).Count | Should -Be 1
+        }
+        finally { Remove-Item $path -ErrorAction Ignore }
+    }
+
+    It '同一互斥组没有 default:true 也报 conflict' {
+        $path = New-ExclusiveManifest -Groups @(
+            (New-PromptTestGroup -Id 'test.prompt.a' -Default $false),
+            (New-PromptTestGroup -Id 'test.prompt.b' -Default $false)
+        )
+        try {
+            $issues = @(Test-GroupManifest -ManifestPath $path -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Category -eq 'conflict' -and $_.Message -match '恰好一个 default' }).Count | Should -Be 1
+        }
+        finally { Remove-Item $path -ErrorAction Ignore }
+    }
+
+    It 'exclusiveGroup 为空字符串时报 schema 错误' {
+        $path = New-ExclusiveManifest -Groups @(
+            (New-PromptTestGroup -Id 'test.prompt.a' -Default $true -ExclusiveGroup '')
+        )
+        try {
+            $issues = @(Test-GroupManifest -ManifestPath $path -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Message -match 'exclusiveGroup 必须是非空字符串' }).Count | Should -Be 1
+        }
+        finally { Remove-Item $path -ErrorAction Ignore }
+    }
+
+    It 'starshipTheme 缺 config 时报 schema 错误' {
+        $path = New-ExclusiveManifest -Groups @(
+            (New-PromptTestGroup -Id 'test.prompt.starship' -Default $true -ExclusiveGroup '' -ItemType 'starshipTheme' -WithConfig $false)
+        )
+        try {
+            $issues = @(Test-GroupManifest -ManifestPath $path -DepsPath $script:DepsPath)
+            @($issues | Where-Object { $_.Message -match 'starshipTheme item 缺少 config' }).Count | Should -Be 1
+        }
+        finally { Remove-Item $path -ErrorAction Ignore }
+    }
+
+    It '真实清单的提示符组互斥且 starship 组默认关闭' {
+        $groups = @($script:Manifest.groups | Where-Object { "$($_.id)" -like 'brand.prompt*' })
+        @($groups).Count | Should -Be 2
+        @($groups | Where-Object { "$($_.exclusiveGroup)" -eq 'prompt' }).Count | Should -Be 2
+        @($groups | Where-Object { [bool]$_.default }).Count | Should -Be 1
+        @($groups | Where-Object { "$($_.id)" -eq 'brand.prompt.starship' })[0].default | Should -BeFalse
+    }
+}
+
+Describe '提示符互斥切换（enable / disable）' {
+    BeforeAll {
+        $script:NoSelection = [pscustomobject]@{ Disabled = @(); Enabled = @(); Source = 'test'; Warning = '' }
+        function New-TestSelection {
+            param([string[]]$Disabled = @(), [string[]]$Enabled = @())
+            [pscustomobject]@{ Disabled = $Disabled; Enabled = $Enabled; Source = 'test'; Warning = '' }
+        }
+        function Get-TestPlanStatus {
+            param($Change, [string]$Id)
+            $selection = New-TestSelection -Disabled $Change.Disabled -Enabled $Change.Enabled
+            $plan = Get-ProfilePlan -Manifest $script:Manifest -Selection $selection
+            @($plan.Groups | Where-Object { $_.Id -eq $Id })[0].Status
+        }
+    }
+
+    It 'enable starship 后 brand.prompt 被自动关闭' {
+        $change = Resolve-ProfileSelectionChange -Manifest $script:Manifest -Selection $script:NoSelection -Action 'enable' -Ids @('brand.prompt.starship')
+        $change.Enabled | Should -Contain 'brand.prompt.starship'
+        $change.Disabled | Should -Contain 'brand.prompt'
+        $change.Enabled | Should -Not -Contain 'brand.prompt'
+        $change.SwitchedOff | Should -Contain 'brand.prompt'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt.starship' | Should -Be 'loaded'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt' | Should -Be 'disabled'
+    }
+
+    It 'enable brand.prompt 后 starship 被自动关闭' {
+        $selection = New-TestSelection -Disabled @('brand.prompt') -Enabled @('brand.prompt.starship')
+        $change = Resolve-ProfileSelectionChange -Manifest $script:Manifest -Selection $selection -Action 'enable' -Ids @('brand.prompt')
+        $change.Enabled | Should -Contain 'brand.prompt'
+        $change.Disabled | Should -Contain 'brand.prompt.starship'
+        $change.Enabled | Should -Not -Contain 'brand.prompt.starship'
+        $change.SwitchedOff | Should -Contain 'brand.prompt.starship'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt' | Should -Be 'loaded'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt.starship' | Should -Be 'disabled'
+    }
+
+    It 'disable 唯一启用的成员时回退到默认成员' {
+        $selection = New-TestSelection -Disabled @('brand.prompt') -Enabled @('brand.prompt.starship')
+        $change = Resolve-ProfileSelectionChange -Manifest $script:Manifest -Selection $selection -Action 'disable' -Ids @('brand.prompt.starship')
+        $change.Fallback | Should -Contain 'brand.prompt'
+        $change.Disabled | Should -Not -Contain 'brand.prompt'
+        $change.Enabled | Should -Not -Contain 'brand.prompt'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt' | Should -Be 'loaded'
+        Get-TestPlanStatus -Change $change -Id 'brand.prompt.starship' | Should -Be 'disabled'
+    }
+
+    It 'disable 非互斥组不触发回退' {
+        $change = Resolve-ProfileSelectionChange -Manifest $script:Manifest -Selection $script:NoSelection -Action 'disable' -Ids @('help.nav')
+        $change.Fallback.Count | Should -Be 0
+        $change.Disabled | Should -Contain 'help.nav'
+    }
+
+    It '同一互斥组一次启用多个时按输入顺序最后一个生效' {
+        $change = Resolve-ProfileSelectionChange -Manifest $script:Manifest -Selection $script:NoSelection -Action 'enable' -Ids @('brand.prompt.starship', 'brand.prompt')
+        $change.Enabled | Should -Contain 'brand.prompt'
+        $change.Disabled | Should -Contain 'brand.prompt.starship'
+        $change.Enabled | Should -Not -Contain 'brand.prompt.starship'
+    }
+
+    It 'starship 缺失时该组 skipped，其余组不受影响' {
+        $selection = New-TestSelection -Disabled @('brand.prompt') -Enabled @('brand.prompt.starship')
+        $plan = Get-ProfilePlan -Manifest $script:Manifest -Selection $selection -EnvState @{ 'starship' = $false }
+        $starship = @($plan.Groups | Where-Object { $_.Id -eq 'brand.prompt.starship' })[0]
+        $starship.Status | Should -Be 'skipped'
+        $starship.Reason | Should -Match 'starship'
+        @($plan.Groups | Where-Object { $_.Id -eq 'integration.zoxide' })[0].Status | Should -Be 'loaded'
+    }
+}

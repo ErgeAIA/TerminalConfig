@@ -16,6 +16,22 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-023: 双提示符引擎：oh-my-posh（默认）与 starship（可选）互斥并存
+
+- **日期**：2026-12-12
+- **背景**：Phase 6A。Owner 确认把终端优化拆成两轮串行、先做 6A：保留 `brand.prompt`（oh-my-posh + unicorn）为默认，新增可选 `brand.prompt.starship`，要求纯 ASCII/常见 Unicode、无字体依赖、`command_timeout = 500`，并允许在本机安装 starship 实测（仅 starship，其它工具留 6B）。
+- **决策**：
+  - `tools/env/deps.json` 新增 `starship`：`required:false`、`scope:user`、`admin:false`、`wingetId:"Starship.Starship"`，`detect` 用 `starship --version`（`(\d+\.\d+\.\d+)`）。
+  - `tools/profile/groups.json`：`brand.prompt` 增加 `exclusiveGroup:"prompt"`；新增 `brand.prompt.starship`（kind prompt、shells pwsh+bash、load eager、default false、requires starship、同互斥组、item `starshipTheme` → `Shared/starship.toml`）。`help.json` 新增 `help.prompt`（3 条切换命令），组计数变为 groups=19 / helpGroups=13 / total=32。
+  - `Shared/starship.toml`：两行紧凑提示符；`command_timeout=500`；目录截断（`truncation_length=3` + `…/`）、Git 分支/状态、`cmd_duration`（`min_time=500`）、python/node（未检测到时不显示）；字形只用 ASCII + `…` `❯` `❮` `»`，无 Nerd Font 私用区码点。
+  - `TerminalConfig.Groups`：`ItemTypes` 增加 `starshipTheme` 并校验 `config` 必填；校验 `exclusiveGroup` 为非空字符串，且同一组恰好一个 `default:true`（0 个或多个都报 conflict）；新增纯函数 `Resolve-ProfileSelectionChange` 计算互斥切换与回退，enable/disable 只调用一次 `New-ProfileLocalSelection`。
+  - `TerminalConfig.Profile`：加载器新增 `starshipTheme` stage（运行时兜底写 `STARSHIP_CONFIG` 并 `starship init powershell`，单条 try/catch 隔离）；`erge profile enable|disable` 开启某成员时自动关闭同互斥组其它成员，关闭最后一个成员时回退默认成员，并同时重建 PowerShell 产物与 Bash 产物（`-Target Bash`），提示新开窗口。
+  - `New-ProfileArtifact.ps1`：starship 组启用时内嵌 `starship init powershell --print-full-init`（生成期设 `STARSHIP_CONFIG`），产物运行时导出 `STARSHIP_CONFIG`；starship.exe 与 `Shared/starship.toml` 进入指纹。新增 `-BashOutputDir`（测试用，默认仓库 `Bash/lib`）。
+  - `Bash/lib/60-prompt.sh` 重构为三段：starship 组开启且可用 → starship（init 输出缓存 `starship-init.bash`，键为 exe mtime + toml mtime，损坏/过期重算）；否则 `brand.prompt` 开启 → 原 omp 路径；否则自绘提示符。
+- **取舍依据**：互斥逻辑放在纯函数而非计划器，保证 `erge profile` 与单测共用同一份规则，且不改变既有 `Get-ProfilePlan` 的 requires/disabled 语义；Bash 侧缓存 `--print-full-init` 完整输出，避免每次开窗 fork `starship init`，但 init 尾部自带的 `starship time` 与续行提示符仍会各 fork 一次（短命子进程，非常驻）；默认组不启用 starship，开窗路径无新增分支成本。starship 缺失时计划器沿用既有 `skipped`，不会让整份计划报错。
+- **验证**：`Test-GroupManifest` 0 issue（19 + 13 = 32 组）；Pester 103/103、PSScriptAnalyzer clean；`New-ProfileArtifact -Check` 恢复原状后一致；`Invoke-EnvCheck` 15 项、退出码 1，与基线同因（WT 漂移 + jq 可选未装）；Bash 启动 p50 基线重测 700.7ms、改动后 678.8/727.0/699.5ms（同量级噪声）；启用 starship 后 PS 产物含 `STARSHIP_CONFIG`/`New-Module starship`/exe+toml 指纹且无 omp init，05-groups 为 `brand_prompt_starship=1` + `brand_prompt=0`，`erge profile list` 两行 `[off]/[on ]` 正确；`starship prompt` 实测输出含路径截断、`git:feature/test`、`~?`、`py v3.15.3`、`node v24.22.1`、`1s` 耗时，码点检查 PUA=0；disable 唯一成员回退 `brand.prompt`，产物恢复 omp init。
+- **未验证**：真实交互窗口中的字体方块、换行与配色由 Owner 手验；「starship 真实缺失」仅由单测覆盖（`requires` 未满足 → skipped），未在本机卸载实测；Bash starship 分支的启动耗时未单独测量（默认组不启用，不触发该路径）。
+
 ## DEC-022: 删除 6 个零引用第三方模块（Terminal-Icons / PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin）
 
 - **日期**：2026-12-12

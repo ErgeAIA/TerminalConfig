@@ -194,14 +194,15 @@ pwsh -NoProfile -File tools\Deploy.ps1
 - 方块通常表示当前终端字体不含 Nerd Font 字形。确认已安装 `JetBrainsMono NF`（体检项 `JetBrainsMono NF` 应为 `OK`）。
 - Windows Terminal：`Bootstrap.ps1` 会把默认字体写成 `JetBrainsMono NF`；若 `settings.json` 含注释无法解析，脚本会跳过并提示你手动设置。
 - VS Code / CodeBuddy 等集成终端：字体设置与编辑器字体不互通，需要单独设 `terminal.integrated.fontFamily`（仓库根的 `.vscode/settings.json` 已给出一组可用值，但只对“以仓库为工作区”打开的窗口生效；全局使用请写进用户设置）。
-- **仓库没有提供“无字体依赖”的提示符开关或样式**：提示符统一由 oh-my-posh 渲染，图标字形依赖 Nerd Font。若只想确认方块是否由字体引起，可临时关闭提示符组，回落到 PowerShell 默认提示符：
+- **可选“无字体依赖”的提示符**：默认引擎是 oh-my-posh + unicorn（图标依赖 Nerd Font）。装好 starship 后（`winget install --id Starship.Starship --exact`）可切到 `brand.prompt.starship`，它只用标准 ASCII 与常见 Unicode，不再依赖 Nerd Font：
 
   ```powershell
-  erge profile disable brand.prompt
+  erge profile enable brand.prompt.starship   # 切到 starship（自动关闭 brand.prompt）
+  erge profile enable brand.prompt            # 切回 oh-my-posh + unicorn
   ```
 
-  新开窗口生效；确认后可用 `erge profile enable brand.prompt` 恢复。
-- 仓库自带 11 套 oh-my-posh 主题（`PowerShell\themes\`），但切换主题不在本指南范围内：当前提示符真源是 `tools\profile\groups.json` 的 `brand.prompt.theme`，Bash 侧主题路径另写在 `Bash\lib\60-prompt.sh`，两处需一起改并重新部署。
+  两个提示符组互斥；关闭当前唯一启用的成员会自动回退到默认组，提示符不会为空。新开窗口生效，PowerShell 与 Git Bash 两侧会同时重建产物。
+- 仓库自带 11 套 oh-my-posh 主题（`PowerShell\themes\`），但切换主题不在本指南范围内：当前提示符真源是 `tools\profile\groups.json` 的 `brand.prompt` 组，starship 配置在 `Shared\starship.toml`，Bash 侧经 `STARSHIP_CONFIG` 读取同一份 toml。
 
 ### 3.2 `z` 智能跳转 + TAB 补全
 
@@ -295,6 +296,7 @@ erge profile diff                 # 只看当前生效了哪些组
 | `hardware-<主机名>.txt` | Git Bash 欢迎屏硬件标签 | 在 Bash 里执行 `_erge_refresh_hardware`，或删除文件 |
 | `zoxide-init.bash` | Git Bash 的 zoxide init 输出缓存 | 删除后下次启动重建；zoxide 升级会自动失效 |
 | `omp-init.bash` | Git Bash 的 oh-my-posh init 输出缓存 | 删除后下次启动重建；oh-my-posh 升级会自动失效 |
+| `starship-init.bash` | Git Bash 的 starship init 输出缓存（仅启用 `brand.prompt.starship` 时） | 删除后下次启动重建；starship 升级或 `Shared/starship.toml` 变更会自动失效 |
 | `profile.fallback-notice` | PowerShell 产物加载失败时的“只提示一次”标记 | 下次成功加载自动删除；也可手动删除 |
 
 - 全部删掉等于“无缓存”：下一次启动会多花一次性重建时间，之后恢复。
@@ -381,17 +383,17 @@ erge profile diff                 # 只看当前生效了哪些组
 | 改完新开终端生效、Bash 需 Deploy 同步 | `...TerminalConfig.Profile.psm1:820-827`、`857-864` |
 | 选择器支持行号/区间/组 id | `...TerminalConfig.Profile.psm1:764-767`、`788-795` |
 | 用户选择写入 `profile.local.json` 且不入库 | `...TerminalConfig.Profile.psm1:762`、`.gitignore:18` |
-| 分组真源：18 组 + 12 组 | `tools/profile/groups.json`、`tools/profile/help.json`、`tools/profile/Test-GroupManifest.ps1` |
+| 分组真源：19 组 + 13 组 | `tools/profile/groups.json`、`tools/profile/help.json`、`tools/profile/Test-GroupManifest.ps1` |
 | 两份清单合并 | `PowerShell/Modules/TerminalConfig.Groups/TerminalConfig.Groups.psm1:26` |
 | 生成物勿手改 | `Bash/lib/00-colors.sh:5-6`、`Bash/lib/05-groups.sh:5-6` |
 | 缓存根与文件 | `PowerShell/Microsoft.PowerShell_profile.ps1:66-74`、`tools/profile/New-ProfileArtifact.ps1:22-25`、`392` |
 | Bash 缓存目录与回退 | `Bash/lib/01-cache.sh:5-19` |
 | `hardware-<主机名>.txt` 与 `_erge_refresh_hardware` | `Bash/lib/30-welcome.sh:6-13` |
-| `zoxide-init.bash` / `omp-init.bash` | `Bash/lib/50-zoxide.sh:8-11`、`Bash/lib/60-prompt.sh:49-52` |
+| `zoxide-init.bash` / `omp-init.bash` / `starship-init.bash` | `Bash/lib/50-zoxide.sh`、`Bash/lib/60-prompt.sh` |
 | 产物过期自动重建 / 手动生成命令 | `PowerShell/Microsoft.PowerShell_profile.ps1:87-96`、`tools/profile/New-ProfileArtifact.ps1:38-40` |
 | 无 PowerShell 一键刷新命令 | 仓库无对应入口；主动重建只有删除缓存或 `New-ProfileArtifact.ps1 -Target PowerShell` |
 | `Ctrl+t` / `Ctrl+r` 仅 PowerShell | `tools/profile/groups.json:87-129`（两组 `shells: ["pwsh"]`） |
-| 提示符主题真源 | `tools/profile/groups.json:276-292`；Bash 侧 `Bash/lib/60-prompt.sh:9-10` |
+| 提示符主题真源 | `tools/profile/groups.json` 的 `brand.prompt` / `brand.prompt.starship`；starship 配置 `Shared/starship.toml`；Bash 侧 `Bash/lib/60-prompt.sh` |
 | 11 套主题 | `PowerShell/themes/` |
 | 集成终端字体 | `.vscode/settings.json:1-5` |
 | 安装日志位置 | `tools/Invoke-EnvSetup.ps1:176`、`tools/env/TerminalEnv.Apply.psm1`（`setup-<ts>.jsonl`） |

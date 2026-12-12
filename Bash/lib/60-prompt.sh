@@ -1,9 +1,12 @@
 # ==========================================
-# Prompt 美化：oh-my-posh（与 PowerShell 同款主题）
+# Prompt 美化：starship（可选，无字体依赖）或 oh-my-posh（默认）
 # 模块：60-prompt.sh
 # ==========================================
 # 分组开关（05-groups.sh 由 Deploy 生成）
-[ "${_ERGE_GROUP_brand_prompt:-1}" = "1" ] || return 0
+# 两个提示符组互斥；starship 组开启但 starship 不可用时回退 oh-my-posh。
+_erge_prompt_group="${_ERGE_GROUP_brand_prompt:-1}"
+_erge_starship_group="${_ERGE_GROUP_brand_prompt_starship:-0}"
+_erge_use_starship=0
 
 # 主题文件位置（兼容 PowerShell/ 与旧 Profile/ 两种目录名）
 _erge_theme="$TERMINAL_CONFIG_ROOT/PowerShell/themes/unicorn.omp.json"
@@ -44,7 +47,44 @@ _erge_omp_source_cache() {
     done < "$1"
 }
 
-if command -v oh-my-posh >/dev/null 2>&1; then
+# starship 分支：init 输出按「starship.exe mtime + starship.toml mtime」缓存；
+# 命中时只 source 缓存（启动不 fork starship init），并导出 STARSHIP_CONFIG。
+_erge_starship_prompt() {
+    local exe toml cache h1 h2 h3 init
+    exe=$(command -v starship 2>/dev/null) || exe=""
+    [ -n "$exe" ] || return 1
+    toml="$TERMINAL_CONFIG_ROOT/Shared/starship.toml"
+    [ -f "$toml" ] || return 1
+    export STARSHIP_CONFIG="$toml"
+    _erge_cache_dir
+    cache="$_ERGE_CACHE_DIR/starship-init.bash"
+    if [ -r "$cache" ] && [ "$cache" -nt "$exe" ] && [ "$cache" -nt "$toml" ]; then
+        { IFS= read -r h1; IFS= read -r h2; IFS= read -r h3; } < "$cache"
+        if [ "$h1" = "# erge-starship-init v1" ] \
+            && [ "$h2" = "# starship: $exe" ] \
+            && [ "$h3" = "# config: $toml" ]; then
+            \builtin source "$cache" 2>/dev/null
+            declare -F starship_precmd >/dev/null 2>&1 && return 0
+        fi
+    fi
+
+    # 缺失/过期/损坏：重算一次并写缓存；失败则返回 1 交给 oh-my-posh 分支
+    init=$("$exe" init bash --print-full-init 2>/dev/null)
+    [ -n "$init" ] || return 1
+    eval "$init"
+    declare -F starship_precmd >/dev/null 2>&1 || return 1
+    _erge_cache_write "$cache" "$(
+        \builtin printf '# erge-starship-init v1\n# starship: %s\n# config: %s\n%s\n' \
+            "$exe" "$toml" "$init"
+    )"
+    return 0
+}
+
+if [ "$_erge_starship_group" = "1" ]; then
+    _erge_starship_prompt && _erge_use_starship=1
+fi
+
+if [ "$_erge_use_starship" = "0" ] && command -v oh-my-posh >/dev/null 2>&1; then
     # init 输出按「oh-my-posh.exe mtime + 主题 mtime + 路径」缓存，
     # 命中时只 source 缓存（省掉一次 oh-my-posh 进程启动）；
     # 缺失/过期/损坏一律回退到原 eval 写法。
@@ -98,6 +138,6 @@ if command -v oh-my-posh >/dev/null 2>&1; then
     if ! declare -F _omp_hook >/dev/null 2>&1; then
         PROMPT_COMMAND="_erge_prompt"
     fi
-else
+elif [ "$_erge_use_starship" = "0" ]; then
     PROMPT_COMMAND="_erge_prompt"
 fi

@@ -47,7 +47,9 @@ param(
     [string]$CacheDir,
     [string]$ManifestPath,
     [string]$HelpPath,
-    [string]$LocalPath
+    [string]$LocalPath,
+    # Bash 生成物的输出目录；默认仓库 Bash/lib。单测指向临时目录，避免改入库文件。
+    [string]$BashOutputDir
 )
 
 Set-StrictMode -Version Latest
@@ -308,6 +310,45 @@ function New-PwshArtifact {
         $code.Add('')
     }
 
+    # ---- 提示符：内嵌 starship init 输出（--print-full-init 不 fork） ----
+    $starshipConfigPath = $null
+    $starshipInit = $null
+    foreach ($entry in $loaded) {
+        foreach ($item in @($entry.Group.items)) {
+            if ("$($item.type)" -ne 'starshipTheme' -or $starshipConfigPath) { continue }
+            $configRel = "$($item.config)"
+            $starshipConfigPath = if ([System.IO.Path]::IsPathRooted($configRel)) { $configRel } else { Join-Path $RepoRoot $configRel }
+            $starshipCmd = Get-Command starship -CommandType Application -ErrorAction Ignore
+            if ($starshipCmd) {
+                $previousConfig = $env:STARSHIP_CONFIG
+                try {
+                    $env:STARSHIP_CONFIG = $starshipConfigPath
+                    $starshipInit = (& $starshipCmd.Source init powershell --print-full-init 2>$null | Out-String).Trim()
+                }
+                catch { $starshipInit = $null }
+                finally {
+                    if ($null -eq $previousConfig) { Remove-Item Env:STARSHIP_CONFIG -ErrorAction Ignore }
+                    else { $env:STARSHIP_CONFIG = $previousConfig }
+                }
+            }
+            if (-not $starshipInit) {
+                $starshipInit = 'Invoke-Expression (& starship init powershell | Out-String)'
+            }
+        }
+    }
+    if ($starshipConfigPath) {
+        $inputPaths.Add($starshipConfigPath)
+        $starshipCmd = Get-Command starship -CommandType Application -ErrorAction Ignore
+        if ($starshipCmd) { $inputPaths.Add($starshipCmd.Source) }
+        $configEsc = $starshipConfigPath.Replace("'", "''")
+        $code.Add('# --- prompt (starship) ---')
+        $code.Add("`$env:STARSHIP_CONFIG = '$configEsc'")
+        $code.Add('try {')
+        foreach ($line in ($starshipInit -split "`r?`n")) { $code.Add('    ' + $line) }
+        $code.Add('} catch { }')
+        $code.Add('')
+    }
+
     # ---- zoxide：内嵌 init 输出 + TAB 补全 ----
     if ($loadedIds -contains 'integration.zoxide') {
         $zoxideCode = $null
@@ -502,6 +543,7 @@ __HARDWARE__
     # ---- 工具版本行（仅生成期记录，供诊断；开窗不探测） ----
     $toolLines = @(
         (Get-ArtifactToolLine -Name 'oh-my-posh')
+        (Get-ArtifactToolLine -Name 'starship')
         (Get-ArtifactToolLine -Name 'zoxide')
         (Get-ArtifactToolLine -Name 'bat')
     )
@@ -549,9 +591,10 @@ $selection = Get-ProfileLocalSelection -Path $localPath
 
 $stale = @()
 if ($Target -in @('All', 'Bash')) {
+    $bashOutputDir = if ($BashOutputDir) { $BashOutputDir } else { Join-Path $repoRoot 'Bash\lib' }
     $artifacts = [ordered]@{
-        (Join-Path $repoRoot 'Bash\lib\00-colors.sh') = (New-ErgeBashColors)
-        (Join-Path $repoRoot 'Bash\lib\05-groups.sh') = (New-GroupsArtifact -Manifest $manifest -Selection $selection)
+        (Join-Path $bashOutputDir '00-colors.sh') = (New-ErgeBashColors)
+        (Join-Path $bashOutputDir '05-groups.sh') = (New-GroupsArtifact -Manifest $manifest -Selection $selection)
     }
 
     foreach ($path in $artifacts.Keys) {

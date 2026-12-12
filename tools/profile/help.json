@@ -625,6 +625,38 @@
       ]
     },
     {
+      "id": "help.prompt",
+      "title": "提示符切换（oh-my-posh / starship）",
+      "kind": "help",
+      "shells": [
+        "pwsh"
+      ],
+      "load": "eager",
+      "default": true,
+      "requires": [],
+      "items": [],
+      "help": [
+        {
+          "type": "help",
+          "command": "erge profile list",
+          "desc": "查看提示符组当前状态",
+          "color": "link"
+        },
+        {
+          "type": "help",
+          "command": "erge profile enable brand.prompt.starship",
+          "desc": "切到 starship（无字体依赖，需先装 starship）",
+          "color": "highlight"
+        },
+        {
+          "type": "help",
+          "command": "erge profile enable brand.prompt",
+          "desc": "切回 oh-my-posh + unicorn（默认）",
+          "color": "highlight"
+        }
+      ]
+    },
+    {
       "id": "help.update",
       "title": "全局更新",
       "kind": "help",

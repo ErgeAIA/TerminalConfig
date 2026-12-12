@@ -35,3 +35,4 @@ Commands 无单测命令 → update → 新增「运行环境模块单测 pwsh -
 Commands 引导行「检查并安装缺失依赖（pwsh 7 / oh-my-posh / zoxide / bat / fzf / Nerd Font）→ 调用 Deploy.ps1 → 尽力自动配置 WT」→ update → 「确保 pwsh 7（缺失先装并自动重跑）→ 按 tools/env/deps.json 检测并执行安装/修复/配置 → 复检并列出需人工项；幂等」（阶段 2 改为清单驱动，见 DEC-009）
 Commands 无交互式安装行 → update → 新增「交互式安装 / 修复 pwsh -NoProfile -File tools\Invoke-EnvSetup.ps1 [-Yes] [-Only id1,id2] [-WhatIf]」（2026-11-30 阶段 2，见 DEC-009）
 PowerShell/Modules/ 第三方模块清单（AGENTS.md 未逐项列举）→ drop → 删除 6 个零引用模块 Terminal-Icons / Microsoft.PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin；AGENTS.md 正文无需改（模块目录仍属「生效配置位于 PowerShell/」契约面，见 DEC-022）
+<(无)> → keep → AGENTS.md 未改：Phase 6A 新增的是可选依赖 starship（tools/env/deps.json）与 brand.prompt.starship 组，Toolchain 表只列固定工具链；starship 未锁定版本、默认关闭，暂不进入该表（DEC-023）
