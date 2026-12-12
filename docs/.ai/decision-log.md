@@ -16,6 +16,13 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-042: 快照通栏分隔线与浅底收进内容列（不再整宽）
+
+- **日期**：2026-12-13
+- **背景**：Owner 截图指出（item 52）DEC-040 的快照状态带其上/下 1px 分隔线与浅底横跨整个视口宽度，而页面内容列是 1180 居中，两侧露出长线，观感差。
+- **决策**：把边框与浅底收进内容列。`.snapshot-bar` 改为透明整宽占位容器（`border:0;background:transparent`）；`.snapshot-inner`（max-width 1180、padding 24px，即页面内容列）承担 `border-top` + `border-bottom` 1px `--line` 与 `--bg-surface` 浅底。同时去掉 `.jump` 的通宽 `border-top`，让快照条内容宽的下边线成为与导航共用的唯一一条分隔线，避免两条线叠加。文案、复制按钮与快照标识本身不变；桌面单行与 ≤720px 换行逻辑不变。
+- **验证**：`New-ConfigPreview -Check` 一致（262.5 KB，stable `b00a6243e2a6`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **207/207**、PSScriptAnalyzer clean。Playwright：1440 快照条 x=130..1310 与 hero、`.jump-inner` 内框同边（0px 误差），上下边线仅within 内容列；1024 与 390 `scrollWidth==clientWidth` 无横向溢出，390 命令 code 折两行；吸顶后导航仍在 top:0。截图 `docs/assets/preview/snapshot-separator-{night,dawn}-1440.jpg`、`snapshot-separator-night-1024.jpg`、`snapshot-separator-night-390.jpg`。**已知代价**：导航失去自身通宽上边框，吸顶时顶部边缘无独立分隔线（底部线仍在）；此为 item 52「与导航共用一条」选项，若 Owner 更倾向「只留上边线」（保留导航通宽线、仅快照条上边线收窄）可回退。**未验证**：Owner 验收。
+
 ## DEC-041: GitHub 徽章移入眉标行，与版本、Star 邀请合为一个链接
 
 - **日期**：2026-12-13

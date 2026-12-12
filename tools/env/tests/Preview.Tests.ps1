@@ -589,9 +589,11 @@ Describe '页面结构与离线性' {
         $script:Html | Should -Not -Match '<p class="snapshot-flag"[^>]*aria-hidden="true"'
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
-        # 通栏：全宽浅底 + 1px 上边框，内容区仍与 1180 对齐
-        $template | Should -Match '\.snapshot-bar\{[^}]*border-top:1px solid var\(--line\)[^}]*background:var\(--bg-surface\)'
-        $template | Should -Match '\.snapshot-inner\{[^}]*max-width:1180px'
+        # 分隔线与浅底收进内容列（1180），不再整行通宽；与导航共用一条下边线（去掉导航通宽上边框）
+        $template | Should -Not -Match '\.snapshot-bar\{[^}]*border-top'
+        $template | Should -Not -Match '\.snapshot-bar\{[^}]*background:var\(--bg-surface\)'
+        $template | Should -Match '\.snapshot-inner\{[^}]*max-width:1180px[^}]*border-top:1px solid var\(--line\)[^}]*border-bottom:1px solid var\(--line\)[^}]*background:var\(--bg-surface\)'
+        $template | Should -Not -Match '\.jump\{[^}]*border-top'
         $template | Should -Match '\.snapshot-inner\{[^}]*display:flex[^}]*justify-content:space-between'
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
         $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
