@@ -136,6 +136,47 @@ Describe 'eza 列表函数（ll / la / lt）' {
         finally { $env:PATH = $oldPath }
     }
 
+    It '无参数调用时以当前目录为目标（有 eza 桩）' {
+        $oldPath = $env:PATH
+        $bin = New-ErgeTestBin -Names @('eza')
+        try {
+            $env:PATH = $bin
+            Push-Location $script:ListTarget
+            $ll = (Invoke-ErgeLl | Out-String)
+            $la = (Invoke-ErgeLa | Out-String)
+            $lt = (Invoke-ErgeLt | Out-String)
+            # 目标必须是 "."，不能是空参数
+            $ll | Should -Match 'EZA --long --all --git --group-directories-first --color=auto \.'
+            $la | Should -Match 'EZA --all --group-directories-first --color=auto \.'
+            $lt | Should -Match 'EZA --tree --level=2 --group-directories-first --color=auto \.'
+        }
+        finally {
+            Pop-Location
+            $env:PATH = $oldPath
+        }
+    }
+
+    It '无参数调用时列出当前目录（无 eza）' {
+        $oldPath = $env:PATH
+        $bin = New-ErgeTestBin
+        try {
+            $env:PATH = $bin
+            Push-Location $script:ListTarget
+            foreach ($name in @('ll', 'la', 'lt')) {
+                $out = @(switch ($name) {
+                        'll' { Invoke-ErgeLl }
+                        'la' { Invoke-ErgeLa }
+                        'lt' { Invoke-ErgeLt }
+                    })
+                @($out | Where-Object { "$($_.Name)" -eq 'a.txt' }).Count | Should -Be 1 -Because "$name 应列出当前目录"
+            }
+        }
+        finally {
+            Pop-Location
+            $env:PATH = $oldPath
+        }
+    }
+
     It '有 eza 时 ll / la / lt 使用 eza 参数' {
         $oldPath = $env:PATH
         $bin = New-ErgeTestBin -Names @('eza')

@@ -21,6 +21,12 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7/8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-12 Phase 6B+6C 收口修复：ll / la / lt 无参数调用无输出（BUG-003）
+  - 根因：未绑定的 `[string[]]$Path` 是 `$null`，而 `@($null).Count` 为 1，导致默认 `@('.')` 不触发；eza 收到空参数后退出 0 且不输出，`Get-ChildItem -Path @($null)` 回退同样不安全
+  - 修复：`Invoke-ErgeLl/La/Lt` 统一改为先 `@($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })` 过滤空值，再判空回退 `.`；eza 与 Get-ChildItem 两条路径共用
+  - 测试：新增 2 项（有 eza 桩时目标参数必须是 `.`；无 eza 时 ll/la/lt 都列出当前目录），Pester **130/130**、PSScriptAnalyzer clean
+  - 门禁：`Test-GroupManifest` 0 issue（20 + 14 = 34）、`New-ProfileArtifact -Check` 一致、`Invoke-EnvCheck` 退出码仍 **1**
+  - 实测：原始复现命令下 `Invoke-ErgeLl` / `Invoke-ErgeLa` / `Invoke-ErgeLt` 均正常输出，带 `.` 参数行为不变
 - **最后更新**：2026-12-12 终端优化 Phase 6B+6C：可选现代 CLI 工具链与监控升级（DEC-024）
   - `tools/env/deps.json` 新增 6 项可选依赖：eza（`eza-community.eza`）、ripgrep（`BurntSushi.ripgrep.MSVC`）、fd（`sharkdp.fd`）、delta（`dandavison.delta`）、bottom（`Clement.bottom`）、nvitop（无 wingetId，`uv tool install nvitop`）；全部 `required:false`、`scope:user`、`admin:false`，purpose 写明用途与安装命令；既有项未改
   - `tools/profile/groups.json` 新增 `tools.modern-cli`（kind function、shells pwsh+bash、load lazy、default true、requires []，items 为 `ll`/`la`/`lt`，module/export 均为 TerminalConfig.Profile）；`help.json` 新增 `help.cli`（rg / fd / eza / delta 参考），`help.monitor` 补 sysmon、vram-watch、bottom 与 nvitop 安装命令；组计数 19+13=32 → **20+14=34**

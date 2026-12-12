@@ -25,6 +25,15 @@ description: >
 - **验证限制**：CLI 侧已验证 pwsh 可执行、profile 经 junction 正常加载（logo 渲染、oh-my-posh/zoxide/fzf 均可解析）。真实交互式终端窗口的 PSReadLine 预测与光标定位仍待用户开窗确认——管道环境会因无 VT 支持而报错，属预期非故障。`bat` 未安装（profile 有 `Get-Command` 保护，不报错），经查 winget 历史从未装过，与本次故障无关。
 - **教训**：终端「配置无法加载」先分层——`0x80070002` 报的是 pwsh.exe 本体缺失，不是 profile 内容。winget 升级 MSIX 包若在 Stage 后中断，会留下「旧版已删、新版未注册」的空窗，比升级失败更隐蔽。代理环境下大体积 MSIX 部署建议手动下载+校验哈希+本地注册。
 
+## BUG-003: ll / la / lt 无参数调用无任何输出
+
+- **日期**：2026-12-12
+- **现象**：Phase 6B 收口后发现，`Invoke-ErgeLl` / `Invoke-ErgeLa` / `Invoke-ErgeLt` 不带参数调用时无任何输出；带 `.` 或路径参数时正常。Git Bash 侧不受影响（`eza` 直接读当前目录）。
+- **根因**：`[string[]]$Path` 未绑定且无默认值时是 `$null`，而 PowerShell 中 `@($null).Count` 为 **1**（元素是 `$null`），因此 `if ($targets.Count -eq 0) { $targets = @('.') }` 不触发。eza 收到一个空参数后退出码 0 且不输出；回退分支 `Get-ChildItem -Path @($null)` 同样报错或返回空。
+- **修复**：三个函数统一先过滤空值再判断：`$targets = @($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })`，为空才用 `@('.')`；eza 与 `Get-ChildItem` 两条路径共用同一份 `$targets`。新增两项测试：有 eza 桩时断言目标参数为 `.`，无 eza 时断言 `ll/la/lt` 都列出当前目录的 `a.txt`。
+- **验证限制**：自动化用 PATH 桩与临时目录，不依赖本机 eza；真实窗口的 eza 配色与字形仍由 Owner 手验。门禁：Pester 130/130、PSScriptAnalyzer clean、`Test-GroupManifest` 0 issue、`New-ProfileArtifact -Check` 一致、`Invoke-EnvCheck` 退出码仍 1。
+- **教训**：`@($null)` 不是空数组，这是 PowerShell 的固定语义；凡把未绑定参数转成数组再判 `Count`，必须先过滤 `$null`/空字符串。单元素数组还有第二个坑：用 `if` 表达式赋值会被展开成标量，splat 给原生命令时逐字符传递——两个坑都已在同一函数内以显式数组赋值规避。
+
 ## BUG-002: 60-prompt.sh 删除早退后，关闭提示符组仍加载 oh-my-posh
 
 - **日期**：2026-12-12

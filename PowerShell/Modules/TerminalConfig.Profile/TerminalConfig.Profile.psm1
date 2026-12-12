@@ -829,8 +829,9 @@ function Invoke-ErgeLl {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
 
-    # 不能用 if 表达式赋值：单元素数组会被展开成标量，@targets splat 时逐字符传给 eza
-    $targets = @($Path)
+    # 无参时 $Path 是 $null，而 @($null).Count = 1；必须先过滤空值再判断默认目录。
+    # 也不能用 if 表达式赋值：单元素数组会被展开成标量，@targets splat 时逐字符传给 eza。
+    $targets = @($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })
     if ($targets.Count -eq 0) { $targets = @('.') }
     $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
     if ($eza) {
@@ -848,7 +849,7 @@ function Invoke-ErgeLa {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
 
-    $targets = @($Path)
+    $targets = @($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })
     if ($targets.Count -eq 0) { $targets = @('.') }
     $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
     if ($eza) {
@@ -866,7 +867,7 @@ function Invoke-ErgeLt {
     [CmdletBinding()]
     param([Parameter(ValueFromRemainingArguments)][string[]]$Path)
 
-    $targets = @($Path)
+    $targets = @($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })
     if ($targets.Count -eq 0) { $targets = @('.') }
     $eza = Get-Command eza -CommandType Application -ErrorAction Ignore
     if ($eza) {

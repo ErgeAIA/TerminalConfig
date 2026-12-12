@@ -219,6 +219,37 @@ EXIT=0
 2. delta 的实际 diff 配色（需用户自行写 `~/.gitconfig`，仓库不自动改）。
 3. eza 的 Nerd Font 图标在真实窗口中的显示（本机已装 JetBrainsMono NF，非交互输出看不到字形）。
 
+## 收口修复（BUG-003）：无参数调用无输出
+
+收口验收发现 `Invoke-ErgeLl` / `Invoke-ErgeLa` / `Invoke-ErgeLt` 不带参数时无任何输出，带 `.` 或路径正常。
+
+根因：未绑定的 `[string[]]$Path` 是 `$null`，`@($null).Count` 为 **1**，默认 `@('.')` 不触发；eza 收到空参数退出 0 且不输出，回退分支 `Get-ChildItem -Path @($null)` 也不安全。修复为三个函数统一先过滤空值：
+
+```powershell
+$targets = @($Path | Where-Object { $null -ne $_ -and "$_" -ne '' })
+if ($targets.Count -eq 0) { $targets = @('.') }
+```
+
+新增 2 项测试（有 eza 桩时目标必须是 `.`；无 eza 时 ll/la/lt 都列出当前目录）。修复后：
+
+```text
+$ pwsh -NoProfile -File tools/env/tests/Invoke-Tests.ps1 -Lint
+Tests Passed: 130, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0
+PSScriptAnalyzer: clean
+
+$ pwsh -NoProfile -File tools/profile/Test-GroupManifest.ps1
+OK ... groups=20 helpGroups=14 total=34
+
+$ pwsh -NoProfile -File tools/profile/New-ProfileArtifact.ps1 -Check
+OK 生成物与真源一致
+
+$ pwsh -NoProfile -File tools/Invoke-EnvCheck.ps1
+汇总：共 21 项，健康 19，可选未装 1，必装待处理 1
+退出码：1
+```
+
+原始复现命令下 `Invoke-ErgeLl` 输出 `.codebuddy` / `.codegraph` / `.git` 等，`la` / `lt` 同样正常。
+
 ## 恢复方式
 
 - 完全回退：`git revert` 本阶段提交。
