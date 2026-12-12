@@ -74,26 +74,37 @@ Describe '页面数据与真源一致' {
         $sum | Should -Be @($script:Snapshot.Plan.Groups).Count
     }
 
-    It '当前主题期望由 Plan 状态推导，不依赖本机 oh-my-posh' {
+    It '当前主题期望由 Plan 状态与清单推导，不依赖本机 oh-my-posh' {
         $brand = @($script:Snapshot.Plan.Groups | Where-Object { "$($_.Id)" -eq 'brand.prompt' })[0]
         $starship = @($script:Snapshot.Plan.Groups | Where-Object { "$($_.Id)" -eq 'brand.prompt.starship' })[0]
-        if ($brand -and "$($brand.Status)" -eq 'loaded') {
-            $brandDoc = @($script:Groups.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })[0]
-            $themeItem = @($brandDoc.items | Where-Object { "$($_.type)" -eq 'poshTheme' })[0]
-            $expected = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension("$($themeItem.theme)"))
-            "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be $expected
-            "$($script:Snapshot.Prompt.Engine)" | Should -Be 'oh-my-posh'
-        }
-        elseif ($starship -and "$($starship.Status)" -eq 'loaded') {
+        $brandDoc = @($script:Groups.groups | Where-Object { "$($_.id)" -eq 'brand.prompt' })[0]
+        $themeItem = @($brandDoc.items | Where-Object { "$($_.type)" -eq 'poshTheme' })[0]
+        $expected = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension("$($themeItem.theme)"))
+        # 主题与文件由清单决定；引擎是否装好只影响 Engine / EngineMissing。
+        if ($starship -and "$($starship.Status)" -eq 'loaded') {
             "$($script:Snapshot.Prompt.Engine)" | Should -Be 'starship'
         }
+        elseif ($brand -and "$($brand.Status)" -in @('loaded', 'skipped')) {
+            "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be $expected
+            "$($script:Snapshot.Prompt.CurrentFile)" | Should -Be "PowerShell/themes/$expected.omp.json"
+            "$($script:Snapshot.Prompt.CurrentCommand)" | Should -Be "erge profile theme $expected"
+            if ("$($brand.Status)" -eq 'loaded') {
+                "$($script:Snapshot.Prompt.Engine)" | Should -Be 'oh-my-posh'
+                [bool]$script:Snapshot.Prompt.EngineMissing | Should -BeFalse
+            }
+            else {
+                "$($script:Snapshot.Prompt.Engine)" | Should -Be 'none'
+                [bool]$script:Snapshot.Prompt.EngineMissing | Should -BeTrue
+            }
+        }
         else {
+            # brand.prompt 被用户关闭或清单缺失时才没有当前主题。
             "$($script:Snapshot.Prompt.Engine)" | Should -Be 'none'
             "$($script:Snapshot.Prompt.CurrentTheme)" | Should -Be 'unknown'
         }
     }
 
-    It '主题引擎选择是纯逻辑：loaded / skipped 两种分支' {
+    It '主题引擎选择是纯逻辑：loaded / skipped / disabled 三种分支' {
         $themeItem = [pscustomobject]@{ type = 'poshTheme'; theme = 'themes/unicorn.omp.json' }
         $loadedPlan = [pscustomobject]@{ Groups = @(
                 [pscustomobject]@{ Id = 'brand.prompt'; Status = 'loaded'; Reason = ''; Group = [pscustomobject]@{ items = @($themeItem) } }
@@ -102,6 +113,8 @@ Describe '页面数据与真源一致' {
         $loaded = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $loadedPlan -RenderPrompt $false
         $loaded.Engine | Should -Be 'oh-my-posh'
         $loaded.CurrentTheme | Should -Be 'unicorn'
+        $loaded.EngineMissing | Should -BeFalse
+        $loaded.ThemeConfigured | Should -BeTrue
 
         $skippedPlan = [pscustomobject]@{ Groups = @(
                 [pscustomobject]@{ Id = 'brand.prompt'; Status = 'skipped'; Reason = '缺少依赖：oh-my-posh'; Group = [pscustomobject]@{ items = @($themeItem) } }
@@ -109,7 +122,22 @@ Describe '页面数据与真源一致' {
             ) }
         $skipped = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $skippedPlan -RenderPrompt $false
         $skipped.Engine | Should -Be 'none'
-        $skipped.CurrentTheme | Should -Be 'unknown'
+        $skipped.EngineMissing | Should -BeTrue
+        $skipped.ThemeConfigured | Should -BeTrue
+        $skipped.CurrentTheme | Should -Be 'unicorn'
+        $skipped.CurrentFile | Should -Be 'PowerShell/themes/unicorn.omp.json'
+        $skipped.CurrentCommand | Should -Be 'erge profile theme unicorn'
+        @($skipped.Themes | Where-Object { $_.Current }).Count | Should -Be 1
+
+        $disabledPlan = [pscustomobject]@{ Groups = @(
+                [pscustomobject]@{ Id = 'brand.prompt'; Status = 'disabled'; Reason = '用户在 profile.local.json 中关闭'; Group = [pscustomobject]@{ items = @($themeItem) } }
+                [pscustomobject]@{ Id = 'brand.prompt.starship'; Status = 'disabled'; Reason = ''; Group = [pscustomobject]@{ items = @() } }
+            ) }
+        $off = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $disabledPlan -RenderPrompt $false
+        $off.Engine | Should -Be 'none'
+        $off.EngineMissing | Should -BeFalse
+        $off.ThemeConfigured | Should -BeFalse
+        $off.CurrentTheme | Should -Be 'unknown'
     }
 
     It '稳定投影的 deps / groups / help / palette 数量与真源一致' {
@@ -367,6 +395,42 @@ Describe '主题预览与主题文件联动' {
         $panel | Should -Match 'data-command="erge profile theme [^"]+"'
         $panel | Should -Match 'data-current="true"'
         $panel | Should -Match 'class="theme-pill is-current"'
+    }
+
+    It '引擎缺失（-SkipPrompt 等价）时页面仍显示清单主题、文件与完整交互结构（回归）' {
+        $themeItem = [pscustomobject]@{ type = 'poshTheme'; theme = 'themes/unicorn.omp.json' }
+        $skippedPlan = [pscustomobject]@{ Groups = @(
+                [pscustomobject]@{ Id = 'brand.prompt'; Status = 'skipped'; Reason = '缺少依赖：oh-my-posh'; Group = [pscustomobject]@{ items = @($themeItem) } }
+                [pscustomobject]@{ Id = 'brand.prompt.starship'; Status = 'disabled'; Reason = ''; Group = [pscustomobject]@{ items = @() } }
+            ) }
+        $prompt = Get-PreviewThemeSet -RepoRoot $script:RepoRoot -Plan $skippedPlan -RenderPrompt $false
+        $prompt.Engine | Should -Be 'none'
+        $prompt.EngineMissing | Should -BeTrue
+        $prompt.CurrentTheme | Should -Be 'unicorn'
+        $prompt.CurrentFile | Should -Be 'PowerShell/themes/unicorn.omp.json'
+        $prompt.CurrentCommand | Should -Be 'erge profile theme unicorn'
+
+        $fake = $script:Snapshot | Select-Object *
+        # 不注入主题 HTML：引擎缺失时 pill 仍应从主题清单渲染出来。
+        $fake.Prompt = $prompt
+        $panel = Format-PreviewThemePanelHtml -Snapshot $fake
+
+        $panel | Should -Match '当前引擎</span><strong>引擎缺失（未生效）</strong>'
+        $panel | Should -Match 'id="curThemeLbl">已配置：unicorn &#183; 引擎缺失未生效</strong>'
+        $panel | Should -Match '<code id="themeFileLbl">PowerShell/themes/unicorn\.omp\.json</code>'
+        $panel | Should -Match 'id="themeCmdText">erge profile theme unicorn</code>'
+        $panel | Should -Match 'id="themeCmdCopy"[^>]*data-copy="erge profile theme unicorn"'
+        $panel | Should -Match 'id="themePreviewState"[^>]*hidden'
+        $panel | Should -Match 'id="previewThemeLbl"'
+        $panel | Should -Match 'id="themeResetBtn"[^>]*>返回当前</button>'
+        $panel | Should -Match 'class="theme-pills"'
+        $panel | Should -Match 'data-file="PowerShell/themes/unicorn\.omp\.json"'
+        $panel | Should -Match 'data-command="erge profile theme unicorn"'
+        $panel | Should -Match 'data-current="true"'
+        $panel | Should -Match 'class="theme-pill is-current"'
+        $panel | Should -Match 'data-current="false"'
+        $panel | Should -Match '主题截图预览不可用'
+        $panel | Should -Not -Match 'class="theme-preview"'
     }
 
     It '预览只改预览态，不再改写「当前主题」标签（回归）' {

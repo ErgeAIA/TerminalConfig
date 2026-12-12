@@ -16,6 +16,19 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-038: 当前主题从清单推导，引擎缺失只降级「是否生效」
+
+- **日期**：2026-12-13
+- **背景**：CI 干净 runner 未装 oh-my-posh，`brand.prompt` 被判为 `skipped`，`Get-PreviewThemeSet` 因此把当前主题写成 `unknown`、主题文件写成 `—`，导致 3 个主题预览测试只在装有 oh-my-posh 的本机通过（BUG-004）。页面把「用户选了什么主题」与「本机引擎是否装好」混成了一个状态。
+- **决策**：
+  - `brand.prompt` 状态为 `loaded` 或 `skipped` 时，一律从 `groups.json` 的 `poshTheme` 解析 `CurrentTheme` / `ConfigPath` / `CurrentFile` / `CurrentCommand`；`skipped` 只影响生效状态。
+  - 新增 `EngineMissing` 与 `ThemeConfigured`：`skipped` 时 `Engine=none`、`EngineMissing=true`、`ThemeConfigured=true`；页面显示「引擎缺失（未生效）」与「已配置：<主题> · 引擎缺失未生效」，并给出缺失原因。
+  - `brand.prompt` 为 `disabled`（用户主动关闭）时保持 `CurrentTheme=unknown`、`ThemeConfigured=false`，不把关闭的组当作当前主题；这是与 `skipped` 的语义边界。
+  - 主题 pill 改为按 `PowerShell/themes/*.omp.json` 清单全量渲染，不再要求该主题有可渲染 HTML；引擎缺失时仍显示文件路径、切换命令与 `data-current`，只省略截图预览并说明原因。
+  - 测试改为环境无关：合成 `Status=skipped` 计划覆盖引擎缺失分支，新增回归用例断言页面标签、文件路径、切换命令、`data-current`、预览态与「返回当前」结构；既有断言未删除或跳过。`erge profile theme` 命令逻辑未改。
+- **验证**：`New-ConfigPreview -Check` 一致（264.7 KB，stable `0a0cec653193`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **206/206**、PSScriptAnalyzer clean；用 `EnvCheckOverride` 把 oh-my-posh 置为 `Missing` 生成完整页面，Playwright（Chrome channel）实测主题区显示「引擎缺失（未生效）」「已配置：unicorn · 引擎缺失未生效」「PowerShell/themes/unicorn.omp.json」，当前 pill 1 个，控制台 0 错误。未在 GitHub Actions 实跑。
+- **截图**：`docs/assets/preview/theme-engine-missing-night-1440.jpg`。
+
 ## DEC-037: GitHub 徽章改为紧跟主题切换的文本链接（去胶囊）
 
 - **日期**：2026-12-13

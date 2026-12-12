@@ -665,6 +665,8 @@ function Get-PreviewThemeSet {
     $engine = 'none'
     $engineReason = ''
     $configPath = ''
+    $themeConfigured = $false
+    $engineMissing = $false
     $promptGroup = @($Plan.Groups | Where-Object { $_.Id -eq 'brand.prompt' })
     $starshipGroup = @($Plan.Groups | Where-Object { $_.Id -eq 'brand.prompt.starship' })
 
@@ -672,16 +674,33 @@ function Get-PreviewThemeSet {
         $engine = 'starship'
         $configPath = Join-Path $RepoRoot 'Shared\starship.toml'
         $currentTheme = 'starship'
-    }
-    elseif ($promptGroup.Count -gt 0 -and $promptGroup[0].Status -eq 'loaded') {
-        $engine = 'oh-my-posh'
-        foreach ($item in @($promptGroup[0].Group.items)) {
-            if ("$($item.type)" -eq 'poshTheme') { $configPath = Join-Path $RepoRoot ("PowerShell\" + ($item.theme -replace '/', '\')); $currentTheme = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension($configPath)) }
-        }
+        $themeConfigured = $true
     }
     elseif ($promptGroup.Count -gt 0) {
-        $engine = 'none'
-        $engineReason = "brand.prompt 状态：$($promptGroup[0].Status)（$($promptGroup[0].Reason)）"
+        # 当前主题以清单（groups.json 的 brand.prompt → poshTheme）为准，不依赖引擎是否
+        # 安装、提示符是否渲染成功。引擎缺失只改变 Engine / EngineMissing；disabled
+        # 表示用户关闭了该组，此时没有「当前主题」，保持 unknown。
+        $promptStatus = "$($promptGroup[0].Status)"
+        if ($promptStatus -in @('loaded', 'skipped')) {
+            foreach ($item in @($promptGroup[0].Group.items)) {
+                if ("$($item.type)" -eq 'poshTheme') {
+                    $configPath = Join-Path $RepoRoot ("PowerShell\" + ($item.theme -replace '/', '\'))
+                    $currentTheme = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension($configPath))
+                    $themeConfigured = $true
+                }
+            }
+            if ($promptStatus -eq 'loaded') { $engine = 'oh-my-posh' }
+        }
+        if ($promptStatus -ne 'loaded') {
+            $engine = 'none'
+            $engineMissing = $promptStatus -eq 'skipped'
+            $engineReason = if ($engineMissing) {
+                "已配置 $currentTheme，但引擎未安装：$($promptGroup[0].Reason)"
+            }
+            else {
+                "brand.prompt 状态：$promptStatus（$($promptGroup[0].Reason)）"
+            }
+        }
     }
 
     # 主题列表的唯一真源是 PowerShell/themes/*.omp.json；不硬编码，也不把
@@ -738,15 +757,17 @@ function Get-PreviewThemeSet {
     }
 
     return [pscustomobject]@{
-        Engine         = $engine
-        EngineReason   = $engineReason
-        CurrentTheme   = $currentTheme
-        ConfigPath     = $configPath
-        CurrentFile    = $currentFile
-        CurrentCommand = $currentCommand
-        CurrentHtml    = $currentHtml
-        Themes         = @($themes)
-        RenderEnabled  = $RenderPrompt
+        Engine          = $engine
+        EngineReason    = $engineReason
+        EngineMissing   = $engineMissing
+        ThemeConfigured = $themeConfigured
+        CurrentTheme    = $currentTheme
+        ConfigPath      = $configPath
+        CurrentFile     = $currentFile
+        CurrentCommand  = $currentCommand
+        CurrentHtml     = $currentHtml
+        Themes          = @($themes)
+        RenderEnabled   = $RenderPrompt
     }
 }
 
@@ -1553,11 +1574,16 @@ function Format-PreviewHealthHtml {
 function Format-PreviewThemePanelHtml {
     param($Snapshot)
     $prompt = $Snapshot.Prompt
-    $engineText = switch ($prompt.Engine) {
+    $engineMissing = ($prompt.PSObject.Properties['EngineMissing'] -and [bool]$prompt.EngineMissing)
+    $engineText = if ($engineMissing) { '引擎缺失（未生效）' } else { switch ($prompt.Engine) {
         'oh-my-posh' { 'oh-my-posh' }
         'starship' { 'starship' }
         'none' { '未启用' }
         default { '未检测' }
+    } }
+    $themeLabel = "$($prompt.CurrentTheme)"
+    if ($engineMissing -and $themeLabel -and $themeLabel -ne 'unknown') {
+        $themeLabel = "已配置：$themeLabel · 引擎缺失未生效"
     }
     $currentFile = if ($prompt.PSObject.Properties['CurrentFile']) { "$($prompt.CurrentFile)" } else { '' }
     if (-not $currentFile -and $prompt.PSObject.Properties['ConfigPath'] -and $prompt.ConfigPath) {
@@ -1567,7 +1593,7 @@ function Format-PreviewThemePanelHtml {
 
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<div class="theme-head"><div><span class="kicker">当前引擎</span><strong>' + (ConvertTo-HtmlText $engineText) + '</strong></div>')
-    $null = $html.Append('<div><span class="kicker">当前主题</span><strong class="theme-name" id="curThemeLbl">' + (ConvertTo-HtmlText $prompt.CurrentTheme) + '</strong></div>')
+    $null = $html.Append('<div><span class="kicker">当前主题</span><strong class="theme-name" id="curThemeLbl">' + (ConvertTo-HtmlText $themeLabel) + '</strong></div>')
     $null = $html.Append('<div><span class="kicker">主题文件</span><code id="themeFileLbl">' + (ConvertTo-HtmlText $(if ($currentFile) { $currentFile } else { '—' })) + '</code></div>')
     $null = $html.Append('</div>')
     $null = $html.Append('<p class="theme-preview-state" id="themePreviewState" hidden><span class="kicker">预览</span><strong id="previewThemeLbl"></strong><button type="button" class="theme-reset" id="themeResetBtn">返回当前</button></p>')
@@ -1575,10 +1601,11 @@ function Format-PreviewThemePanelHtml {
     if ($prompt.EngineReason) { $null = $html.Append('<p class="note">' + (ConvertTo-HtmlText $prompt.EngineReason) + '</p>') }
     $null = $html.Append('<div class="prompt-preview" id="promptBox">' + $prompt.CurrentHtml + '</div>')
 
-    $renderable = @($prompt.Themes | Where-Object { $_.Html })
-    if ($renderable.Count -gt 0) {
+    $catalog = @($prompt.Themes)
+    $renderable = @($catalog | Where-Object { $_.Html })
+    if ($catalog.Count -gt 0) {
         $null = $html.Append('<p class="kicker">主题预览（点击切换，只影响本页）</p><div class="theme-pills" role="group" aria-label="主题预览">')
-        foreach ($theme in $renderable) {
+        foreach ($theme in $catalog) {
             $current = if ($theme.Current) { ' is-current' } else { '' }
             $file = if ($theme.PSObject.Properties['File']) { "$($theme.File)" } else { '' }
             $command = if ($theme.PSObject.Properties['Command']) { "$($theme.Command)" } else { "erge profile theme $($theme.Name)" }
@@ -1590,6 +1617,10 @@ function Format-PreviewThemePanelHtml {
             $null = $html.Append("<div class=""theme-preview"" data-theme=""$(ConvertTo-HtmlText $theme.Name)"" hidden>$($theme.Html)</div>")
         }
         $null = $html.Append('</div>')
+        if ($renderable.Count -eq 0) {
+            $reason = if ($engineMissing) { '缺少提示符引擎，主题截图预览不可用；点 pill 仍可查看文件与切换命令。' } elseif (-not $prompt.RenderEnabled) { '本次生成跳过了主题渲染（-SkipPrompt），点 pill 仍可查看文件与切换命令。' } else { '主题截图预览不可用；点 pill 仍可查看文件与切换命令。' }
+            $null = $html.Append('<p class="note">' + $reason + '</p>')
+        }
     }
     else {
         $reason = if (-not $prompt.RenderEnabled) { '本次生成跳过了主题渲染（-SkipPrompt）。' } else { '主题预览未检测：缺少 oh-my-posh，或渲染失败。' }

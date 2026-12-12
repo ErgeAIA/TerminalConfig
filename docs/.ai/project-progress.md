@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-13 主题预览改为清单驱动，修复 CI 干净 runner 上的 3 个失败用例（DEC-038 / BUG-004）
+  - `Get-PreviewThemeSet`：`brand.prompt` 为 `loaded` 或 `skipped` 时都从 `groups.json` 的 `poshTheme` 解析当前主题与文件；`skipped` 只置 `Engine=none` / `EngineMissing=true`，不再把主题降级为 `unknown`
+  - 页面：引擎缺失时显示「引擎缺失（未生效）」「已配置：unicorn · 引擎缺失未生效」与缺失原因；主题 pill 按清单全量渲染，无截图预览时说明原因，文件路径 / 切换命令 / `data-current` 仍完整
+  - 语义边界：`brand.prompt` 被用户 `disabled` 时仍保持 `CurrentTheme=unknown`，不把关闭的组说成当前主题；`erge profile theme` 未改
+  - 测试：合成 `Status=skipped` 计划先跑红（2 条新断言），修后转绿；新增 1 条引擎缺失回归用例，既有断言未删减或跳过
+  - 门禁：`New-ConfigPreview -Check` 一致（264.7 KB，stable `0a0cec653193`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **206/206**、PSScriptAnalyzer clean；Playwright 在 oh-my-posh `Missing` 合成页实测主题区、当前 pill 与控制台 0 错误
+  - 截图：`docs/assets/preview/theme-engine-missing-night-1440.jpg`
 - **最后更新**：2026-12-13 GitHub 徽章移到主题切换后并去胶囊（DEC-037）
   - `.hero-controls` 改左流向：`justify-content:flex-start`、`gap:22px`；`.hero-meta`（徽章 + 版本）紧跟夜灯/晨光切换，组内 `gap:8px`，同一行垂直居中，不再靠右
   - `.gh-badge` 去掉边框、底色、胶囊圆角与左右 padding，改为文本链接：16px 内联 SVG + 12.5px `--text-muted`；保留 `min-height:32px`（≤720px 40px）点击面积；hover/focus-visible 转 `--brand-text` + `--brand` 下划线，焦点环复用全局

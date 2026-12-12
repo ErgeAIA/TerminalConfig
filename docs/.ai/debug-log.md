@@ -2,7 +2,7 @@
 title: Debug Log
 type: debug-log
 project: TerminalConfig
-updated: 2026-12-12
+updated: 2026-12-13
 description: >
   反复调试的 bug 追加记录，优先级与实现事实对齐。只追加，不删除或改写历史。
   AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -42,3 +42,12 @@ description: >
 - **修复**：文件头在读取两个分组开关后，若 `brand != 1` 且 `starship != 1` 立即 `return 0`（保留 shell 默认提示符）；omp 分支与自绘兜底分支都增加 `_erge_prompt_group = 1` 条件。语义矩阵与 PowerShell 产物一致：两组都关不接管；starship 可用优先；brand+omp 可用走 omp；brand+omp 缺失自绘；starship 开启但缺失且 brand 关闭时保持默认（不私自启用已关闭的 brand.prompt）。
 - **验证限制**：新增 `tools/env/tests/PromptRuntime.Tests.ps1`，用 Git Bash 运行时 harness（shell 函数桩替代真实工具、隔离 PATH/HOME）覆盖 6 条语义；无 Git Bash 时 Skip。真实交互窗口的提示符观感仍由 Owner 手验。
 - **教训**：重构分支时删除早退条件，必须把被删条件对应的状态变量接入所有出口；只靠「默认值看起来没变」的静态检查会漏掉运行时回归。对 shell 启动文件，单元测试要跑真实 shell 而不是只比对生成物文本。
+
+## BUG-004: CI 干净 runner 上 3 个主题预览测试失败（当前主题被引擎状态绑死）
+
+- **日期**：2026-12-13
+- **现象**：CI run 48995132300 的「环境模块测试与干净运行冒烟」中 Pester 199 通过 / 3 失败 / 3 跳过，失败全在 `Preview.Tests.ps1`：`当前主题、主题文件与切换命令都从 groups.json 当前选择推导` 期望 `unicorn`；`页面主题区带主题文件标签…` 期望 `themeFileLbl` 是 `PowerShell/themes/<x>.omp.json`；`主题 pill 带真实文件路径…` 期望 `data-current="true"`。本机全绿，因为本机装了 oh-my-posh。
+- **根因**：`Get-PreviewThemeSet` 只在 `brand.prompt.Status = loaded` 时读取清单里的 `poshTheme`；干净 runner 未装 oh-my-posh，计划器把该组判为 `skipped`，于是 `CurrentTheme` 回落成 `unknown`、`ConfigPath` 为空，页面写出 `—`，所有 pill 的 `data-current` 都是 `false`。测试又把「当前主题」直接等同于「提示符渲染成功」，属于环境依赖断言。CI 的 `-SkipPrompt` 只是放大问题，不是根因。
+- **修复**：主题与文件改为从已解析清单推导——`brand.prompt` 为 `loaded` 或 `skipped` 时都读 `poshTheme`，设置 `CurrentTheme` / `ConfigPath` / `CurrentFile` / `CurrentCommand`；`Engine` 仅在 `loaded` 时为 `oh-my-posh`，`skipped` 时保持 `none` 并新增 `EngineMissing = true`、`ThemeConfigured = true`。页面在引擎缺失时显示「当前引擎：引擎缺失（未生效）」「当前主题：已配置：unicorn · 引擎缺失未生效」并附原因；主题 pill 改为按清单全量渲染（不再要求有可渲染 HTML），无预览时给出说明。`brand.prompt` 为 `disabled` 时仍保持 `unknown`，不把用户主动关闭的组说成当前主题。`erge profile theme` 未改。
+- **验证限制**：本机有 oh-my-posh，无法真实卸载复现；用合成计划（`Status=skipped`）先把新断言跑红，再改产品代码转绿；另用 `Invoke-EnvCheck -Json` 的真实清单把 oh-my-posh 状态改为 `Missing`，经 `Get-PreviewSnapshot -EnvCheckOverride` 生成完整页面并截图。未在 GitHub Actions 上实跑。
+- **教训**：页面展示的「当前值」应来自清单/选择层这类确定输入，而不是「本机工具是否装好」这类运行时结果；运行时只决定「是否生效」。测试断言同样要按清单推导，环境差异只用来切换生效状态分支，不能作为期望值的来源。
