@@ -18,9 +18,17 @@ description: >
 ## 当前状态
 
 - **当前分支**：main（跟踪 origin/main）
-- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5–8 未开始
+- **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6 未开始；Phase 7/8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）
+- **最后更新**：2026-12-12 终端优化 Phase 5：清理 6 个零引用第三方模块（DEC-022）
+  - 删除 `PowerShell/Modules/` 下 6 个整目录：`Terminal-Icons/`（0.11.0）、`Microsoft.PowerToys.Configure/`（0.101.2362.0）、`NerdFonts/`（1.1.1、1.1.2）、`DynamicParams/`（1.2.4）、`Fonts/`（1.1.0、1.1.27）、`Admin/`（1.1.0、1.1.6、1.1.13）；共 38 个跟踪文件，工作区实测 1.22 MB。保留 `PSFzf`、`CompletionPredictor`、`ZoxidePredictor`、`TerminalConfig.Palette`、`TerminalConfig.Groups`、`TerminalConfig.Profile`
+  - 依赖事实：`Fonts` 的 psm1 声明 `#Requires -Modules Admin` / `Admin, DynamicParams`，三者整组删除后依赖自洽，无悬挂引用
+  - 删除前复验：按各 psd1 导出函数/别名 + 模块名全仓 grep（`PowerShell/`、`Bash/`、`tools/`、`Wezterm/`、`docs/`、`.github/`、`README.md`、`AGENTS.md`、`CHANGELOG.md`，排除模块自身目录）0 真实引用；仅两类已预警误报——WezTerm 自带 API `wezterm.nerdfonts`（5 处）与 `tools/env/TerminalEnv.psm1` 的 `IsAdmin` 哈希键（含两处读取），均非模块引用。删除后同法复验，仍只剩这两类
+  - 门禁：`Test-GroupManifest` 0 issue（groups=18 / helpGroups=12 / total=30）；`New-ProfileArtifact -Check` 一致；Pester **88/88** + PSScriptAnalyzer clean；`Invoke-EnvCheck` 退出码删除前后均为 **1**（本机 14 项：WT 设置漂移 + jq 可选未装）
+  - `config-preview.html` 用生成器重生成退出 0（68 KB），模块表只余 6 个保留项，6 个已删模块名 grep 为 0，其余内容正常
+  - 运行时冒烟：`Get-Module -ListAvailable` 对 6 个已删模块返回 0；`PSFzf` 仍为 2.7.12；加载仓库 profile 后 `erge` 为 Function、`erge list` 输出 9 个已启用分类
+  - 未验证：真实交互窗口的提示符、按键（z + TAB、Ctrl+t / Ctrl+r）、预测器与 erge 交互观感（非交互环境盲区），由 Owner 手验
 - **最后更新**：2026-12-12 终端优化 Phase 4：新用户上手指南 + README 第一屏（纯文档）
   - 新增 `docs/getting-started.md`：按「前置准备 → 只读体检 → 安装与部署 → 新窗口 4 项验收 → 日常使用与排错」组织，每步含可直接复制命令、预期输出与失败处置；文末附「文档条目 → 文件:行」事实核对表
   - `README.md` 第一屏改为「一句话定位 + 新用户 3 步快速开始 + 核心功能速览」，目录树、CI、维护者命令下移到「维护者视角」；维护者内容只下移、未删除

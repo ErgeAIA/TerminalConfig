@@ -16,6 +16,19 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-022: 删除 6 个零引用第三方模块（Terminal-Icons / PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin）
+
+- **日期**：2026-12-12
+- **背景**：`PowerShell/Modules/` 收编自 live 的 6 个第三方模块（`Terminal-Icons` 0.11.0、`Microsoft.PowerToys.Configure` 0.101.2362.0、`NerdFonts` 1.1.1/1.1.2、`DynamicParams` 1.2.4、`Fonts` 1.1.0/1.1.27、`Admin` 1.1.0/1.1.6/1.1.13）长期随仓库分发，但实际配置未使用。部署后 `Documents\PowerShell` 是仓库 `PowerShell/` 的 junction，`Modules/` 在 PSModulePath 上，模块可凭导出命令名自动加载，因此不能只查 `Import-Module`；Owner 已逐项确认删除，并要求删除前按导出面复验。
+- **决策**：
+  - 整目录删除上述 6 个模块（全部版本子目录），共 38 个跟踪文件、工作区实测 1.22 MB；保留 `PSFzf`、`CompletionPredictor`、`ZoxidePredictor`、`TerminalConfig.Palette`、`TerminalConfig.Groups`、`TerminalConfig.Profile`。
+  - 复验口径而非只查 import：按各 psd1 的导出函数/别名（`Get-Font*`、`Install-Font*`、`Test-Admin*`、`IsAdmin*`、`New-DynamicParam*`、`*TerminalIcons*`、`Get-/Install-NerdFont*` 等）加模块名，全仓 grep（配置、工具、文档、CI、README、AGENTS、CHANGELOG，排除模块自身目录）。
+  - `Fonts` 的 psm1 声明 `#Requires -Modules Admin` / `Admin, DynamicParams`，故三者必须整组删除；本决策全部删除，依赖自洽。
+  - 删除后用现有生成器重建 `config-preview.html`；不改任何 `.ps1` / `.psm1` / `.psd1`、清单、配置、README 正文或 `deps.json`。
+- **取舍依据**：0 真实引用（仅 `wezterm.nerdfonts` 与 `TerminalEnv.psm1` 的 `IsAdmin` 哈希键两类已知误报）说明删除不改变运行时行为；这些模块不参与开窗热路径（profile 不导入它们），删除不影响启动耗时；git 历史保留删除前内容，可随时恢复；`Fonts → Admin/DynamicParams` 的 `#Requires` 使部分删除会留下悬挂依赖，整组删除是唯一自洽方案。
+- **验证**：删除前/后两轮全仓 grep 均 0 真实引用（只剩两类已知误报）；`Test-GroupManifest` 0 issue（18 + 12 = 30 组）；`New-ProfileArtifact -Check` 一致；Pester 88/88、PSScriptAnalyzer clean；`Invoke-EnvCheck` 删除前后退出码同为 1（WT 设置漂移 + jq 可选未装）；`config-preview.html` 重生成退出 0 且不含已删模块名；`Get-Module -ListAvailable` 对 6 个模块为 0、`PSFzf` 仍为 2.7.12，加载 profile 后 `erge` / `erge list` 正常。
+- **未验证**：真实交互窗口的提示符、按键与预测器观感，由 Owner 手验。
+
 ## DEC-021: help 组拆到 help.json，erge 支持关键词过滤与分类浏览
 
 - **日期**：2026-12-12

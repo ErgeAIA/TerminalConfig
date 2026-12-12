@@ -2,7 +2,7 @@
 title: AGENTS.md Changelog
 type: agents-changelog
 project: TerminalConfig
-updated: 2026-11-30
+updated: 2026-12-12
 description: >
   AGENTS.md 的变更记录，AGENTS.md 每改动一次就追加一行，不随日常开发更新。
   只追加，不删除或改写历史。AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -34,3 +34,4 @@ Commands 无体检命令 → update → 新增「环境体检（只读）pwsh -N
 Commands 无单测命令 → update → 新增「运行环境模块单测 pwsh -NoProfile -File tools\env\tests\Invoke-Tests.ps1 -Lint」（开发依赖落 `%LOCALAPPDATA%\TerminalConfig\devmodules`，见 DEC-008）
 Commands 引导行「检查并安装缺失依赖（pwsh 7 / oh-my-posh / zoxide / bat / fzf / Nerd Font）→ 调用 Deploy.ps1 → 尽力自动配置 WT」→ update → 「确保 pwsh 7（缺失先装并自动重跑）→ 按 tools/env/deps.json 检测并执行安装/修复/配置 → 复检并列出需人工项；幂等」（阶段 2 改为清单驱动，见 DEC-009）
 Commands 无交互式安装行 → update → 新增「交互式安装 / 修复 pwsh -NoProfile -File tools\Invoke-EnvSetup.ps1 [-Yes] [-Only id1,id2] [-WhatIf]」（2026-11-30 阶段 2，见 DEC-009）
+PowerShell/Modules/ 第三方模块清单（AGENTS.md 未逐项列举）→ drop → 删除 6 个零引用模块 Terminal-Icons / Microsoft.PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin；AGENTS.md 正文无需改（模块目录仍属「生效配置位于 PowerShell/」契约面，见 DEC-022）
