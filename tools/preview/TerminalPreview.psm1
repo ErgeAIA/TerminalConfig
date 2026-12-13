@@ -1152,7 +1152,7 @@ function Get-PreviewToolList {
 }
 
 function Get-PreviewQuickItemList {
-    param([string]$RepoRoot, $Plan, $EnvItems, $Links, $Tools)
+    param([string]$RepoRoot, $Plan, $EnvItems, $Links, $Tools, [switch]$Unsupported)
     $items = [System.Collections.Generic.List[object]]::new()
     $groupStatus = @{}
     foreach ($entry in @($Plan.Groups)) { $groupStatus["$($entry.Id)"] = "$($entry.Status)" }
@@ -1275,13 +1275,16 @@ function Get-PreviewQuickItemList {
     }
 
     foreach ($tool in @($Tools)) {
+        $searchText = "$($tool.Name) $($tool.Purpose) $($tool.Summary) $($tool.Id) tool 工具"
+        if ($Unsupported) { $searchText = $searchText -replace '；?安装：winget install[^；]*', '' }
         $items.Add([pscustomobject]@{
             Type   = 'tool'
             Label  = '工具'
             Title  = "$($tool.Name)"
             Meta   = "$($tool.Id)"
-            Copy   = "$($tool.Install)"
-            Search = "$($tool.Name) $($tool.Purpose) $($tool.Summary) $($tool.Id) tool 工具"
+            # 非 Windows / 环境不支持时不把 winget 安装命令带进页面（含 data-copy）。
+            Copy   = if ($Unsupported) { '' } else { "$($tool.Install)" }
+            Search = $searchText
             State  = if ("$($tool.State)" -eq 'Ok') { 'loaded' } else { 'skipped' }
         })
     }
@@ -1297,11 +1300,17 @@ function ConvertTo-PreviewActionList {
         plan.Actions 只有 Id/Name/Required/Action/Detail（TerminalEnv.psm1），
         WingetId 在 items 里。StrictMode 下直接访问 $action.WingetId 会抛
         PropertyNotFoundException；这里先按 id 回查 items，再从 Detail 兜底。
+        动作卡同时补「为什么」（deps.json 的 why[0] / summary）与「原因」
+        （EnvCheck item.Detail），命令只保留在 Command 字段，避免 detail 重复命令。
     #>
-    param([object[]]$EnvActions, [object[]]$EnvItems)
+    param([object[]]$EnvActions, [object[]]$EnvItems, [object[]]$Tools = @())
     $itemById = @{}
     foreach ($item in @($EnvItems)) {
         if ($item -and $item.PSObject.Properties['Id']) { $itemById["$($item.Id)"] = $item }
+    }
+    $toolById = @{}
+    foreach ($tool in @($Tools)) {
+        if ($tool -and $tool.PSObject.Properties['Id']) { $toolById["$($tool.Id)"] = $tool }
     }
     $list = [System.Collections.Generic.List[object]]::new()
     foreach ($action in @($EnvActions)) {
@@ -1312,11 +1321,9 @@ function ConvertTo-PreviewActionList {
         $name = if ($action.PSObject.Properties['Name']) { "$($action.Name)" } else { $id }
         $detail = if ($action.PSObject.Properties['Detail']) { "$($action.Detail)" } else { '' }
 
+        $item = if ($id -and $itemById.ContainsKey($id)) { $itemById[$id] } else { $null }
         $wingetId = ''
-        if ($id -and $itemById.ContainsKey($id)) {
-            $item = $itemById[$id]
-            if ($item.PSObject.Properties['WingetId'] -and $item.WingetId) { $wingetId = "$($item.WingetId)" }
-        }
+        if ($item -and $item.PSObject.Properties['WingetId'] -and $item.WingetId) { $wingetId = "$($item.WingetId)" }
         if (-not $wingetId -and $detail -match 'winget\s+(?:install|upgrade)\s+--id\s+([^\s]+)') {
             $wingetId = $Matches[1]
         }
@@ -1334,11 +1341,49 @@ function ConvertTo-PreviewActionList {
             'Repair' { $command = 'pwsh -NoProfile -File tools\Deploy.ps1' }
             'Configure' { $command = 'pwsh -NoProfile -File tools\Bootstrap.ps1' }
         }
+
+        # 为什么需要它：优先取 deps.json 的第一条 why，其次 summary。
+        $why = ''
+        if ($id -and $toolById.ContainsKey($id)) {
+            $tool = $toolById[$id]
+            $toolWhy = @(if ($tool.PSObject.Properties['Why']) { $tool.Why })
+            if ($toolWhy.Count -gt 0) { $why = "$($toolWhy[0])" }
+            elseif ($tool.PSObject.Properties['Summary']) { $why = "$($tool.Summary)" }
+        }
+        if (-not $why) {
+            $why = switch ($act) {
+                'Install' { '缺少该工具时，依赖它的命令和工作流不可用。' }
+                'Upgrade' { '版本过低时，命令行为可能与配置和其他工具不一致。' }
+                'Repair' { '链接缺失或指向错误时，仓库里的配置不会生效。' }
+                'Configure' { 'Windows Terminal 设置不完整时，新窗口可能不加载本仓库配置。' }
+                default { '该项需要人工判断或管理员权限；不处理则对应功能保持不可用。' }
+            }
+        }
+
+        # 原因 / 影响：EnvCheck 的 item.Detail 是检测结论；没有时退回动作说明，
+        # 但不把命令文本当原因（命令已单独渲染）。
+        $cause = if ($item -and $item.PSObject.Properties['Detail']) { "$($item.Detail)" } else { '' }
+        if ($cause) { $cause = $cause -replace '；?若配置链接缺失，先运行 tools\\Deploy\.ps1', '' }
+        if (-not $cause) {
+            $detailText = $detail
+            if ($detailText -match '^\s*(winget|pwsh|uv|powershell)\b') { $detailText = '' }
+            $cause = if ($detailText) { $detailText } else {
+                switch ($act) {
+                    'Install' { '当前未安装或不在 PATH。' }
+                    'Upgrade' { '当前版本低于清单要求。' }
+                    'Repair' { '链接缺失或指向错误。' }
+                    'Configure' { 'Windows Terminal 设置未写入或已漂移。' }
+                    default { '需要人工确认。' }
+                }
+            }
+        }
+
         $list.Add([pscustomobject]@{
             Id      = $id
             Name    = $name
             Action  = $act
-            Detail  = $detail
+            Detail  = $cause
+            Why     = $why
             Command = $command
             Source  = 'Invoke-EnvCheck.ps1 -Json → plan.Actions'
         })
@@ -1372,8 +1417,10 @@ function Get-PreviewSnapshot {
     $weztermVersion = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) { ("$( & wezterm --version 2>$null )").Trim() } else { '未检测' }
 
     $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
+    $platform = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'windows' } else { 'other' }
+    $unsupported = ($platform -ne 'windows') -or ($envCheck.Available -and $null -ne $envCheck.ExitCode -and [int]$envCheck.ExitCode -eq 3)
     $tools = Get-PreviewToolList -RepoRoot $root -EnvItems $envItems
-    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links -Tools $tools
+    $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links -Tools $tools -Unsupported:$unsupported
     $healthy = @($envItems | Where-Object { "$($_.State)" -eq 'Ok' }).Count
     $requiredIssues = @($envItems | Where-Object { [bool]$_.Required -and "$($_.State)" -ne 'Ok' })
     $optionalMissing = @($envItems | Where-Object { -not [bool]$_.Required -and "$($_.State)" -in @('OptionalMissing', 'Missing', 'Unknown') })
@@ -1383,7 +1430,7 @@ function Get-PreviewSnapshot {
     $linkIssues = @($links | Where-Object { "$($_.State)" -ne 'ok' })
     $envActions = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['plan'] -and $envCheck.Data.plan.PSObject.Properties['Actions']) { @($envCheck.Data.plan.Actions) } else { @() }
     $actions = [System.Collections.Generic.List[object]]::new()
-    foreach ($action in @(ConvertTo-PreviewActionList -EnvActions $envActions -EnvItems $envItems)) {
+    foreach ($action in @(ConvertTo-PreviewActionList -EnvActions $envActions -EnvItems $envItems -Tools $tools)) {
         $actions.Add($action)
     }
     $wezLinkIssues = @($linkIssues | Where-Object { $_.Id -like 'wezterm-*' })
@@ -1393,18 +1440,47 @@ function Get-PreviewSnapshot {
             Name    = 'WezTerm 定制目录'
             Action  = 'Repair'
             Detail  = ($wezLinkIssues | ForEach-Object { "$($_.Label)：$($_.State)" }) -join '；'
+            Why     = 'WezTerm 定制目录链接缺失或指向错误时，仓库里的键位与事件配置不会生效。'
             Command = 'pwsh -NoProfile -File tools\Deploy.ps1'
             Source  = 'Get-Item ~/.config/wezterm/{config,events}'
         })
     }
 
+    $autoFixable = @($requiredIssues | Where-Object {
+            ($_.PSObject.Properties['WingetId'] -and $_.WingetId) -or ($_.PSObject.Properties['RepairType'] -and $_.RepairType)
+        })
+    $manualRequired = @($requiredIssues | Where-Object {
+            -not (($_.PSObject.Properties['WingetId'] -and $_.WingetId) -or ($_.PSObject.Properties['RepairType'] -and $_.RepairType))
+        })
     $exitCode = if ($envCheck.Available) { [int]$envCheck.ExitCode } else { $null }
     $verdict = switch ($exitCode) {
-        0 { [pscustomobject]@{ Class = 'ok'; Label = '健康'; Title = '全部就绪'; Text = '必装项全部正常；可选缺失不影响核心功能。' } }
-        1 { [pscustomobject]@{ Class = 'warn'; Label = '需要处理'; Title = "$($requiredIssues.Count) 项必装待处理（可自动修复）"; Text = '复制「需要你处理」里的命令执行即可；完成后重跑体检。' } }
-        2 { [pscustomobject]@{ Class = 'danger'; Label = '需要处理'; Title = "$($requiredIssues.Count) 项必装待处理（需人工）"; Text = '存在需要人工判断或管理员权限的项，见下方动作与说明。' } }
-        3 { [pscustomobject]@{ Class = 'danger'; Label = '环境不支持'; Title = '当前环境不满足运行条件'; Text = '先按体检输出处理系统级问题，再回到本页。' } }
-        default { [pscustomobject]@{ Class = 'unknown'; Label = '未检测'; Title = '健康状态未检测'; Text = 'EnvCheck 没有返回数据；本页其余部分仍可查看。' } }
+        0 {
+            [pscustomobject]@{
+                Class = 'ok'; Label = '生成时健康'; Title = '生成者机器：全部就绪'
+                Text  = '生成时必装项全部正常；可选缺失不影响核心功能。若你不是生成者，请按页首两步在本机生成。'
+            }
+        }
+        1 {
+            $title = if ($manualRequired.Count -gt 0) {
+                "$($requiredIssues.Count) 项必装待处理（$($autoFixable.Count) 项可自动修复 · $($manualRequired.Count) 项需人工）"
+            } else {
+                "$($requiredIssues.Count) 项必装待处理（可自动修复）"
+            }
+            [pscustomobject]@{ Class = 'warn'; Label = '需要处理'; Title = $title; Text = '先运行「一键引导」；需要定位单项时展开「逐项处理」。完成后重跑体检。' }
+        }
+        2 {
+            [pscustomobject]@{
+                Class = 'danger'; Label = '需要处理'; Title = "$($requiredIssues.Count) 项必装待处理（需人工）"
+                Text  = '存在需要人工判断或管理员权限的项；「一键引导」会完成能自动处理的部分，其余见逐项说明。'
+            }
+        }
+        3 {
+            [pscustomobject]@{
+                Class = 'danger'; Label = '环境不支持'; Title = '当前环境不支持'
+                Text  = '本仓库仅支持 Windows 10/11；请换到 Windows 后重跑体检。本页不会给出 winget 安装动作。'
+            }
+        }
+        default { [pscustomobject]@{ Class = 'unknown'; Label = '未检测'; Title = '健康状态未检测'; Text = 'EnvCheck 没有返回数据；请按「需要你处理」里的重跑命令排查。' } }
     }
     if (-not $envCheck.Available) {
         $verdict = [pscustomobject]@{ Class = 'unknown'; Label = '未检测'; Title = '健康状态未检测'; Text = "EnvCheck 失败：$($envCheck.Error)" }
@@ -1414,6 +1490,7 @@ function Get-PreviewSnapshot {
         SchemaVersion    = 2
         GeneratedAt      = (Get-Date)
         RepoRoot         = $root
+        Platform         = $platform
         Version          = $version
         Git              = $git
         Env              = $envCheck
@@ -1491,34 +1568,188 @@ function Format-PreviewInline {
     return $encoded
 }
 
+function Get-PreviewRepoRootCommand {
+    param($Snapshot)
+    $path = "$($Snapshot.RepoRoot)"
+    return "Set-Location '$($path -replace "'", "''")'"
+}
+
+function Format-PreviewRepoPrereqHtml {
+    param($Snapshot)
+    $command = Get-PreviewRepoRootCommand -Snapshot $Snapshot
+    $encoded = ConvertTo-HtmlText $command
+    $aria = ConvertTo-HtmlText "复制命令：$command"
+    return "<div class=""repo-prereq""><span>前提：在<strong>仓库根目录</strong>打开终端</span><code>$encoded</code><button type=""button"" class=""copy"" data-copy=""$encoded"" aria-label=""$aria"">复制</button></div>"
+}
+
+function Format-PreviewGuideHtml {
+    param($Snapshot)
+    $bootstrap = 'powershell -NoProfile -File tools\Bootstrap.ps1'
+    $regen = 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1'
+    $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append('<div class="guide-card" data-guide="bootstrap">')
+    $null = $html.Append('<div class="action-head"><span class="pill pill-ok">推荐</span><strong>一键引导</strong></div>')
+    $null = $html.Append((Format-PreviewRepoPrereqHtml -Snapshot $Snapshot))
+    $null = $html.Append('<span class="kicker">第一步 · 一键引导（没有 pwsh 也可用）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command $bootstrap -Label '复制命令'))
+    $null = $html.Append('<p class="note">它会先安装 PowerShell 7（如缺），再安装依赖、建立配置链接、写入 Windows Terminal 设置并复检。没有 pwsh 时，先用 powershell 跑 Bootstrap.ps1。</p>')
+    $null = $html.Append('<span class="kicker">第二步 · 生成本机页面</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command $regen -Label '复制命令'))
+    $null = $html.Append('<p class="note">第一步完成后执行；若第一步刚安装 PowerShell 7，请先新开一个终端。</p>')
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
+function Format-PreviewBulkCopyHtml {
+    param($Snapshot, [object[]]$Actions)
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add('# 在仓库根目录执行；路径不同时把下一行替换成你的克隆目录')
+    $lines.Add((Get-PreviewRepoRootCommand -Snapshot $Snapshot))
+    $lines.Add('# 第一步：一键引导（安装依赖、配置链接、Windows Terminal 设置与复检）')
+    $lines.Add('powershell -NoProfile -File tools\Bootstrap.ps1')
+    $lines.Add('# 第二步：生成本页（需要 pwsh；若第一步刚装好 PowerShell 7，请先新开终端）')
+    $lines.Add('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
+    if (@($Actions).Count -gt 0) {
+        $lines.Add('# 逐项处理（可选；一键引导已覆盖，需要定位单项时逐条执行）')
+        $index = 0
+        foreach ($action in @($Actions)) {
+            $index++
+            $lines.Add("# $($index). $($action.Name)（$($action.Action)）")
+            if ("$($action.Command)") { $lines.Add("$($action.Command)") }
+            else { $lines.Add('pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1') }
+        }
+    }
+    $lines.Add('# 重新体检')
+    $lines.Add('pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1')
+    $payload = $lines -join "`n"
+    $encoded = ConvertTo-HtmlText $payload
+    return "<div class=""actions-bulk""><button type=""button"" class=""copy"" data-copy=""$encoded"" aria-label=""复制命令：全部命令（按执行顺序，含注释）"">复制全部命令</button><span>按执行顺序，每条前带注释，便于定位失败</span></div>"
+}
+
+function Format-PreviewFailureHtml {
+    param($Snapshot, [bool]$Unsupported)
+    $html = [System.Text.StringBuilder]::new()
+    $state = if ($Unsupported) { 'unsupported' } else { 'unknown' }
+    $pill = if ($Unsupported) { '<span class="pill pill-danger">环境不支持</span>' } else { '<span class="pill pill-unknown">未检测</span>' }
+    $title = if ($Unsupported) { '本仓库仅支持 Windows 10/11' } else { '无法体检：EnvCheck 没有返回数据' }
+    $reason = if ($Unsupported) {
+        if ("$($Snapshot.Platform)" -eq 'windows') { '体检退出码 3：当前环境不满足运行条件。' } else { '当前系统不是 Windows。' }
+    } else {
+        "错误：$($Snapshot.Env.Error)"
+    }
+    $cause = if ($Unsupported) {
+        '本页不会给出 winget 安装动作；请换到 Windows 10/11 后重跑体检。'
+    } else {
+        '常见原因：缺少 pwsh、PowerShell 执行策略拦截、模块异常，或仓库文件不完整。'
+    }
+    $null = $html.Append("<div class=""env-failure"" data-env-state=""$state"">")
+    $null = $html.Append("<div class=""failure-head"">$pill<strong>$title</strong></div>")
+    $null = $html.Append("<p class=""failure-reason"">$(ConvertTo-HtmlText $reason)</p>")
+    $null = $html.Append("<p class=""note"">$(ConvertTo-HtmlText $cause)</p>")
+    $null = $html.Append((Format-PreviewRepoPrereqHtml -Snapshot $Snapshot))
+    $null = $html.Append('<span class="kicker">重跑体检（powershell 回退）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command 'powershell -NoProfile -File tools\Invoke-EnvCheck.ps1' -Label '复制命令'))
+    $null = $html.Append('<span class="kicker">重跑体检（pwsh）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command 'pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1' -Label '复制命令'))
+    $null = $html.Append('<span class="kicker">重新生成本页（需要 pwsh）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1' -Label '复制命令'))
+    $null = $html.Append('<p class="note">没有 pwsh 时，先用 <code>powershell -NoProfile -File tools\Bootstrap.ps1</code> 安装 PowerShell 7，再执行上面的 pwsh 命令。</p>')
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
 function Format-PreviewActionsHtml {
     param($Snapshot)
-    if (@($Snapshot.Actions).Count -eq 0) {
+    $available = [bool]$Snapshot.Env.Available
+    $exitCode = if ($available -and $null -ne $Snapshot.Env.ExitCode) { [int]$Snapshot.Env.ExitCode } else { $null }
+    $platform = if ($Snapshot.PSObject.Properties['Platform']) { "$($Snapshot.Platform)" } else { 'windows' }
+    $unsupported = ($exitCode -eq 3) -or ($platform -ne 'windows')
+    # 体检失败是「不知道」，环境不支持是「做不了」；两者都不能渲染 all-clear。
+    if ((-not $available) -or $unsupported) {
+        return Format-PreviewFailureHtml -Snapshot $Snapshot -Unsupported $unsupported
+    }
+
+    # Windows Terminal 设置由「一键引导」覆盖，逐项列表不再重复一张 Configure 卡。
+    $itemized = @($Snapshot.Actions | Where-Object { "$($_.Action)" -ne 'Configure' })
+    $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append((Format-PreviewGuideHtml -Snapshot $Snapshot))
+    $null = $html.Append((Format-PreviewBulkCopyHtml -Snapshot $Snapshot -Actions $itemized))
+
+    if ($itemized.Count -eq 0) {
         $optional = @($Snapshot.OptionalMissing)
         $extra = if ($optional.Count -gt 0) { "<p class=""note"">另有 $($optional.Count) 项可选工具未安装，不影响核心功能；见下方健康明细。</p>" } else { '' }
-        return "<div class=""all-clear""><span class=""check"">✓</span><div><strong>无需处理</strong><p>没有需要你执行的修复动作。</p>$extra</div></div>"
+        $null = $html.Append("<div class=""all-clear""><span class=""check"">✓</span><div><strong>生成时无需处理</strong><p>没有需要你执行的修复动作。</p>$extra</div></div>")
+        return $html.ToString()
     }
-    $html = [System.Text.StringBuilder]::new()
+
+    $null = $html.Append("<details class=""actions-more""><summary>逐项处理（$($itemized.Count) 项）<span class=""note"">默认折叠；一键引导已覆盖</span></summary><div class=""action-list"">")
     $actionLabels = @{ Install = '安装'; Upgrade = '升级'; Repair = '修复'; Configure = '配置'; Manual = '需人工' }
-    foreach ($action in @($Snapshot.Actions)) {
-        $class = if ("$($action.Action)" -eq 'Manual') { 'danger' } else { 'warn' }
+    foreach ($action in $itemized) {
+        $isManual = "$($action.Action)" -eq 'Manual'
+        $class = if ($isManual) { 'danger' } else { 'warn' }
         $label = if ($actionLabels.ContainsKey("$($action.Action)")) { $actionLabels["$($action.Action)"] } else { "$($action.Action)" }
-        $null = $html.Append("<article class=""action action-$class"">")
+
+        $command = "$($action.Command)"
+        $entryAttr = ''
+        $commandLabel = '复制命令'
+        if (-not $command -and $isManual) {
+            # Manual 不允许空命令卡：给出可执行的重新体检入口，人工处理后用它确认。
+            $command = 'pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1'
+            $commandLabel = '重新体检'
+            $entryAttr = ' data-action-entry="rerun-envcheck"'
+        }
+        elseif ($isManual) {
+            $entryAttr = ' data-action-entry="command"'
+        }
+
+        $why = ''
+        if ($action.PSObject.Properties['Why']) { $why = "$($action.Why)" }
+        if (-not $why) {
+            $tool = @($Snapshot.Tools | Where-Object { "$($_.Id)" -eq "$($action.Id)" })[0]
+            if ($tool) {
+                $toolWhy = @(if ($tool.PSObject.Properties['Why']) { $tool.Why })
+                if ($toolWhy.Count -gt 0) { $why = "$($toolWhy[0])" }
+                elseif ($tool.PSObject.Properties['Summary']) { $why = "$($tool.Summary)" }
+            }
+        }
+        if (-not $why) { $why = '不处理则对应功能保持不可用。' }
+
+        $null = $html.Append("<article class=""action action-$class"" data-action=""$($action.Action)""$entryAttr>")
         $null = $html.Append("<div class=""action-head""><span class=""pill pill-$class"">$label</span><strong>$(ConvertTo-HtmlText $action.Name)</strong></div>")
-        $null = $html.Append("<p>$(Format-PreviewInline $action.Detail)</p>")
-        $null = $html.Append((Get-PreviewCommandBlock -Command $action.Command -Label '复制命令'))
+        $null = $html.Append("<p class=""action-why""><span class=""kicker"">为什么</span>$(Format-PreviewInline $why)</p>")
+        if ("$($action.Detail)") {
+            $null = $html.Append("<p class=""action-cause"">$(Format-PreviewInline $action.Detail)</p>")
+        }
+        $null = $html.Append((Get-PreviewCommandBlock -Command $command -Label $commandLabel))
+        if ($isManual -and -not "$($action.Command)") {
+            $null = $html.Append('<p class="note">该项没有可自动执行的修复命令；按上方原因人工处理后重新体检。</p>')
+        }
         $null = $html.Append("<span class=""src"">来源：$($action.Source)</span>")
         if (@($Snapshot.Tools | Where-Object { "$($_.Id)" -eq "$($action.Id)" }).Count -gt 0) {
             $null = $html.Append('<a class="src" href="#tool-' + (ConvertTo-HtmlText $action.Id) + '">查看工具说明</a>')
         }
         $null = $html.Append('</article>')
     }
+    $null = $html.Append('</div></details>')
     return $html.ToString()
 }
 
 function Format-PreviewHealthHtml {
     param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
+    $platform = if ($Snapshot.PSObject.Properties['Platform']) { "$($Snapshot.Platform)" } else { 'windows' }
+    $exitCode = if ($Snapshot.Env.Available -and $null -ne $Snapshot.Env.ExitCode) { [int]$Snapshot.Env.ExitCode } else { $null }
+    $unsupported = ($exitCode -eq 3) -or ($platform -ne 'windows')
+    if (@($Snapshot.EnvItems).Count -eq 0) {
+        $reason = if (-not $Snapshot.Env.Available) {
+            "体检失败：$($Snapshot.Env.Error)"
+        } elseif ($exitCode -eq 3) {
+            '体检退出码 3：当前环境不支持'
+        } else {
+            '体检返回了空清单'
+        }
+        return "<p class=""note health-empty"">EnvCheck 未返回任何检测项（$reason）。请先按「需要你处理」里的命令重跑体检；若仍为空，检查 <code>tools\Invoke-EnvCheck.ps1</code> 是否可执行。</p>"
+    }
     $required = @($Snapshot.EnvItems | Where-Object { [bool]$_.Required })
     $requiredIssues = @($required | Where-Object { "$($_.State)" -ne 'Ok' } | Sort-Object Name)
     $requiredHealthy = @($required | Where-Object { "$($_.State)" -eq 'Ok' } | Sort-Object Name)
@@ -1551,7 +1782,10 @@ function Format-PreviewHealthHtml {
     }
 
     $optional = @($Snapshot.OptionalMissing)
-    if ($optional.Count -gt 0) {
+    if ($optional.Count -gt 0 -and $unsupported) {
+        $null = $html.Append("<p class=""note"">当前环境不支持（本仓库仅支持 Windows 10/11），不列出 $($optional.Count) 项可选工具的 winget 安装命令。</p>")
+    }
+    elseif ($optional.Count -gt 0) {
         $null = $html.Append('<h3 class="subhead">可选未装（不影响核心）</h3><div class="health-grid">')
         foreach ($item in $optional) {
             $wingetId = if ($item.PSObject.Properties['WingetId']) { "$($item.WingetId)" } else { '' }
@@ -1736,8 +1970,14 @@ function Format-PreviewToolsHtml {
     param($Snapshot)
     $tools = @($Snapshot.Tools)
     if ($tools.Count -eq 0) { return '<p class="note">未读取到 tools/env/deps.json，工具清单未检测。</p>' }
+    $platform = if ($Snapshot.PSObject.Properties['Platform']) { "$($Snapshot.Platform)" } else { 'windows' }
+    $exitCode = if ($Snapshot.Env.Available -and $null -ne $Snapshot.Env.ExitCode) { [int]$Snapshot.Env.ExitCode } else { $null }
+    $unsupported = ($exitCode -eq 3) -or ($platform -ne 'windows')
     $html = [System.Text.StringBuilder]::new()
-    $null = $html.Append('<p class="note">覆盖 <code>tools/env/deps.json</code> 的全部依赖。必装/可选、当前状态都取自既有清单与 EnvCheck；这里只展示，不另做判定。需要处理时到 <a href="#status">01 健康与待处理</a>。</p>')
+    $null = $html.Append('<p class="note">覆盖 <code>tools/env/deps.json</code> 的全部依赖。必装/可选、当前状态都取自既有清单与 EnvCheck；这里只展示，不另做判定。需要处理时到 <a href="#status">01 健康与待处理</a>。本节涉及仓库脚本的命令同样要在<strong>仓库根目录</strong>执行。</p>')
+    if ($unsupported) {
+        $null = $html.Append('<p class="note">当前环境不支持（本仓库仅支持 Windows 10/11），因此不显示 winget 安装命令。</p>')
+    }
     $null = $html.Append('<div class="tool-list">')
     foreach ($tool in $tools) {
         $availability = if ($tool.Required) { '必装' } else { '可选' }
@@ -1755,11 +1995,12 @@ function Format-PreviewToolsHtml {
         if (@($tool.Usage).Count -gt 0) {
             $null = $html.Append('<span class="kicker">命令</span><div class="cmd-list">')
             foreach ($usage in @($tool.Usage)) {
+                if ($unsupported -and "$($usage.Command)" -match '^\s*winget\s') { continue }
                 $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $usage.Command) + '</code><span>' + (ConvertTo-HtmlText $usage.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $usage.Command) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$($usage.Command)") + '">复制</button></div>')
             }
             $null = $html.Append('</div>')
         }
-        if ($tool.Install) {
+        if ($tool.Install -and -not $unsupported) {
             $null = $html.Append('<span class="kicker">安装</span>' + (Get-PreviewCommandBlock -Command $tool.Install -Label '复制'))
         }
         $null = $html.Append('</div></details>')
@@ -1928,7 +2169,9 @@ function Format-PreviewWeztermHtml {
 }
 
 function Format-PreviewRegenHtml {
+    param($Snapshot)
     $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append((Format-PreviewRepoPrereqHtml -Snapshot $Snapshot))
     $null = $html.Append('<div class="cmd-list">')
     foreach ($cmd in @(
             @{ Text = 'pwsh -NoProfile -File tools/New-ConfigPreview.ps1'; Desc = '重新生成本页（含体检、主题渲染与启动测量）' }
@@ -2037,6 +2280,7 @@ function Format-PreviewHtml {
     $allMin = ($themeSet.Report | Measure-Object -Property Ratio -Minimum).Minimum
     $themeColorDark = '#{0:x2}{1:x2}{2:x2}' -f $dark.Rgb['bg'][0], $dark.Rgb['bg'][1], $dark.Rgb['bg'][2]
     $themeColorLight = '#{0:x2}{1:x2}{2:x2}' -f $light.Rgb['bg'][0], $light.Rgb['bg'][1], $light.Rgb['bg'][2]
+    $repoSetLocation = ConvertTo-HtmlText (Get-PreviewRepoRootCommand -Snapshot $Snapshot)
 
     $replacements = [ordered]@{
         '{{CSS_VARS}}'          = $cssVars
@@ -2076,12 +2320,13 @@ function Format-PreviewHtml {
         '{{APPENDIX_PROVENANCE}}' = Format-PreviewProvenanceHtml -Snapshot $Snapshot
         '{{APPENDIX_PALETTE}}'  = Format-PreviewPaletteHtml -Snapshot $Snapshot
         '{{APPENDIX_WEZTERM}}'  = Format-PreviewWeztermHtml -Snapshot $Snapshot
-        '{{APPENDIX_REGEN}}'    = Format-PreviewRegenHtml
+        '{{APPENDIX_REGEN}}'    = Format-PreviewRegenHtml -Snapshot $Snapshot
         '{{FOOTER}}'            = Format-PreviewFooterHtml -Snapshot $Snapshot
         '{{STABLE_JSON}}'       = ConvertTo-PreviewJsonForHtml -Value (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot).Data
         '{{SNAPSHOT_JSON}}'     = ConvertTo-PreviewJsonForHtml -Value (ConvertTo-PreviewSnapshotJson -Snapshot $Snapshot)
         '{{MIN_CONTRAST}}'      = $allMin
         '{{CONTRAST_SUMMARY}}'  = $contrastSummary
+        '{{REPO_SETLOCATION}}'  = $repoSetLocation
     }
     $html = $template
     foreach ($key in $replacements.Keys) { $html = $html.Replace($key, [string]$replacements[$key]) }

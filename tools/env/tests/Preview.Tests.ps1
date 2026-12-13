@@ -572,15 +572,26 @@ Describe '页面结构与离线性' {
         $template | Should -Not -Match '\.hero-meta'
     }
 
-    It '导航前通栏标注生成者机器快照，并提供可复制的重新生成命令' {
+    It '导航前通栏标注生成者机器快照，并给出首次使用两步命令' {
         $script:Html | Should -Match '生成者机器快照 · 非你的机器'
         $script:Html | Should -Match '数据来自生成者的机器，不检测你的终端'
-        $script:Html | Should -Match '在你的机器上运行，生成属于你的这页'
         # 位于 hero 与导航之间，单条通栏；hero 右栏不再重复
         $script:Html | Should -Match '(?s)</header>\s*<aside class="snapshot-bar" aria-label="生成者机器快照">.*?</aside>\s*<nav class="jump"'
         $heroSide = [regex]::Match($script:Html, '(?s)<div class="hero-side">(.*?)</div>\s*</header>').Groups[1].Value
         $heroSide | Should -Not -Match 'snapshot'
         ([regex]::Matches($script:Html, 'class="snapshot-flag"')).Count | Should -Be 1
+        # 首次使用：第一步必须是无 pwsh 也能跑的 powershell Bootstrap；第二步才是 pwsh 生成
+        $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshot | Should -Match '首次使用（推荐）'
+        $snapshot | Should -Match '<code>powershell -NoProfile -File tools\\Bootstrap\.ps1</code>'
+        $snapshot | Should -Match '没有 pwsh 时，先用 powershell 跑 Bootstrap\.ps1'
+        $bootstrapIndex = $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1')
+        $regenIndex = $snapshot.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
+        $bootstrapIndex | Should -BeGreaterOrEqual 0
+        $regenIndex | Should -BeGreaterThan $bootstrapIndex -Because 'Bootstrap 必须是第一步，pwsh 只作为第二步'
+        # 仓库根目录前提与可复制 Set-Location（P1-5）
+        $snapshot | Should -Match '仓库根目录'
+        $snapshot | Should -Match 'Set-Location &#39;'
         # 命令与复制按钮复用全局 [data-copy]；是原生 button，带 aria-label，键盘可达
         $script:Html | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
         $script:Html | Should -Match '<button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1" aria-label="[^"]+">复制</button>'
@@ -598,10 +609,10 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
         $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
         $template | Should -Match '\.snapshot-cmd code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
-        # ≤720px：来源标识与「重新生成」摘要同排，命令收进折叠区，整条约 56px
-        $template | Should -Match '\.snapshot-inner\{display:grid;grid-template-columns:minmax\(0,1fr\) auto;align-items:center;gap:0 12px;padding:6px 16px\}'
-        $template | Should -Match '\.snapshot-more\[open\]\{grid-column:1/-1;grid-row:2\}'
+        # ≤720px：快照条转单列，两步命令保持可见（不再收进折叠 details）
+        $template | Should -Match '\.snapshot-inner\{display:grid;grid-template-columns:1fr;gap:8px;padding:8px 16px\}'
         $template | Should -Match '\.snapshot-cmd\{width:100%\}'
+        $template | Should -Not -Match '\.snapshot-more'
         # 两套主题下通栏所用的小字令牌都达到 4.5:1（浅底 bg-surface + 命令盒 card）
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
         foreach ($id in @('dark', 'light')) {
@@ -845,7 +856,7 @@ Describe '颜色与对比度' {
         }
         # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头、导航滚动箭头
         $small.Count | Should -Be 16
-        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.snapshot-more>summary::after', '.jump-more')) {
+        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.actions-more>summary::after', '.jump-more')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档
@@ -1027,10 +1038,12 @@ Describe '无上下文评审 P2：可用性与元数据' {
         $script:Html | Should -Not -Match '<span class="pill pill-warn">必装</span>'
     }
 
-    It '窄屏把生成信息与快照命令收进 details，桌面保留完整信息' {
+    It '窄屏只折叠生成信息，首次使用命令保持可见' {
         $script:Html | Should -Match '<details class="stamp-details" open>\s*<summary class="stamp-summary">'
         $script:Html | Should -Match '<summary class="stamp-summary"><span>生成 \d{2}:\d{2} · HEAD '
-        $script:Html | Should -Match '<details class="snapshot-more" open>\s*<summary>重新生成</summary>'
+        # 首次使用两步命令不再进 details：390 首屏必须能看到 Bootstrap。
+        $script:Html | Should -Not -Match 'class="snapshot-more"'
+        $script:Html | Should -Match 'class="first-use"'
         $script:ReviewTemplate | Should -Match 'syncCompactDetails'
         $script:ReviewTemplate | Should -Match "matchMedia\('\(max-width:720px\)'\)"
         $script:ReviewTemplate | Should -Match '\.stamp-details\{min-width:0;border-top:1px solid var\(--line\)\}'
@@ -1089,8 +1102,9 @@ Describe '无上下文评审 P3：十二项收尾' {
             $realPanel | Should -Match '<p>没有需要你执行的修复动作。</p><p class="note">另有 \d+ 项可选工具未安装'
         }
         else {
-            $realPanel | Should -Match '<article class="action action-(?:warn|danger)">'
-            $realPanel | Should -Not -Match 'class="note"'
+            $realPanel | Should -Match '<article class="action action-(?:warn|danger)"'
+            $realPanel | Should -Not -Match '没有需要你执行的修复动作。'
+            $realPanel | Should -Match 'data-guide="bootstrap"'
         }
 
         # 分支一：无动作 + 有可选未装 → 正文与 note 为并列兄弟节点。
@@ -1108,7 +1122,8 @@ Describe '无上下文评审 P3：十二项收尾' {
         $quiet.OptionalMissing = @()
         $quietPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $quiet)
         $quietPanel | Should -Match '<p>没有需要你执行的修复动作。</p></div></div>'
-        $quietPanel | Should -Not -Match 'class="note"'
+        $quietClear = [regex]::Match($quietPanel, '(?s)<div class="all-clear">.*?</div></div>').Value
+        $quietClear | Should -Not -Match 'class="note"'
         $quietPanel | Should -Not -Match $nestedP
 
         # 分支三：有修复动作（干净 runner）→ 不出现全清文案，动作卡正文不嵌套。
@@ -1124,7 +1139,7 @@ Describe '无上下文评审 P3：十二项收尾' {
         $fixing.OptionalMissing = @($optionalItem)
         $fixingPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $fixing)
         $fixingPanel | Should -Not -Match '没有需要你执行的修复动作。'
-        $fixingPanel | Should -Match '<article class="action action-warn">.*?<p>安装 fzf</p>'
+        $fixingPanel | Should -Match '<article class="action action-warn" data-action="Install">.*?<p class="action-cause">安装 fzf</p>'
         $fixingPanel | Should -Not -Match $nestedP
     }
 
@@ -1187,5 +1202,190 @@ Describe '无上下文评审 P3：十二项收尾' {
     It '首屏导语改用「结论」，不再出现「先看判决」' {
         $script:Html | Should -Match '先看结论与需要执行的动作'
         $script:Html | Should -Not -Match '先看判决'
+    }
+}
+
+Describe '首次使用路径与动作闭环（DEC-046）' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'tools\env\TerminalEnv.psm1') -Force
+
+        function New-FakeEnvItems {
+            param([switch]$AllMissing)
+            $items = foreach ($dep in @($script:Deps.dependencies)) {
+                $required = [bool]$dep.required
+                $state = if (-not $AllMissing) { 'Ok' } elseif ($required) { 'Missing' } else { 'OptionalMissing' }
+                [pscustomobject]@{
+                    Id         = "$($dep.id)"
+                    Name       = "$($dep.name)"
+                    Purpose    = "$($dep.purpose)"
+                    Required   = $required
+                    Scope      = "$($dep.scope)"
+                    Admin      = [bool]$dep.admin
+                    WingetId   = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+                    RepairType = if ($dep.PSObject.Properties['repair']) { "$($dep.repair.type)" } else { '' }
+                    State      = $state
+                    Detected   = ''
+                    Expected   = "$($dep.detect.target)"
+                    Detail     = if ($state -eq 'Ok') { '' } elseif ($state -eq 'OptionalMissing') { '可选未装' } else { '命令不在 PATH' }
+                }
+            }
+            return @($items)
+        }
+
+        function New-EnvOverride {
+            param([object[]]$Items, [int]$ExitCode = 1, [bool]$Available = $true, [string]$ErrorText = '')
+            $plan = ConvertTo-TerminalEnvPlan -State @($Items)
+            $data = [pscustomobject]@{
+                environment = [pscustomobject]@{ GeneratedAt = (Get-Date).ToString('o') }
+                items       = @($Items)
+                plan        = [pscustomobject]@{ Actions = @($plan.Actions); Summary = $plan.Summary }
+            }
+            return [pscustomobject]@{
+                Available = $Available
+                ExitCode  = if ($Available) { $ExitCode } else { $null }
+                Data      = if ($Available) { $data } else { $null }
+                Error     = $ErrorText
+            }
+        }
+
+        function Get-StatusPanel {
+            param([string]$Html)
+            $match = [regex]::Match($Html, '(?s)<h3 id="actions-title">需要你处理</h3>(.*?)<div class="panel health-panel">')
+            if (-not $match.Success) { throw '未找到「需要你处理」面板' }
+            return $match.Groups[1].Value
+        }
+    }
+
+    It '首屏先给无 pwsh 也能跑的 Bootstrap，再给 pwsh 生成' {
+        $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshot | Should -Match '首次使用（推荐）'
+        $snapshot | Should -Match 'powershell -NoProfile -File tools\\Bootstrap\.ps1'
+        $snapshot | Should -Match '没有 pwsh 时，先用 powershell 跑 Bootstrap\.ps1'
+        $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $snapshot.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
+        $snapshot | Should -Match '仓库根目录'
+        $snapshot | Should -Match 'Set-Location &#39;'
+    }
+
+    It '健康态结论限定为生成时快照，不再输出无条件的「健康」' {
+        $items = New-FakeEnvItems
+        $override = New-EnvOverride -Items $items -ExitCode 0
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $snap.Verdict.Label | Should -Be '生成时健康'
+        $snap.Verdict.Title | Should -Match '生成者机器'
+        $verdict = [regex]::Match($html, '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
+        $verdict | Should -Match '生成时快照'
+        $verdict | Should -Match '生成时健康'
+        $html | Should -Not -Match '<b>\d+</b><span>健康</span>'
+        $html | Should -Match '<span>生成时正常</span>'
+    }
+
+    It 'EnvCheck 失败时渲染独立失败面板，不出现 all-clear' {
+        $override = New-EnvOverride -Items @() -Available $false -ErrorText '模拟：EnvCheck 未返回数据'
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-StatusPanel $html
+        $panel | Should -Match 'data-env-state="unknown"'
+        $panel | Should -Not -Match '无需处理'
+        $panel | Should -Not -Match '没有需要你执行的修复动作'
+        $panel | Should -Not -Match '✓'
+        $panel | Should -Match 'powershell -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $panel | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $panel | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
+        $panel | Should -Match 'Set-Location'
+        $html | Should -Match '未返回任何检测项'
+        $html | Should -Match '模拟：EnvCheck 未返回数据'
+    }
+
+    It 'exit 3 / 非 Windows 声明平台限制，不输出 winget 安装动作' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 3
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-StatusPanel $html
+        $panel | Should -Match 'data-env-state="unsupported"'
+        $panel | Should -Match '仅支持 Windows 10/11'
+        $panel | Should -Not -Match 'winget install'
+        # 状态区与工具区不输出可执行的 winget 安装命令；变更/速查里的历史与帮助文本不算动作。
+        $statusSection = [regex]::Match($html, '(?s)<section class="section" id="status".*?</section>').Value
+        $toolsSection = [regex]::Match($html, '(?s)<section class="section" id="tools".*?</section>').Value
+        $statusSection | Should -Not -Match 'winget install'
+        $toolsSection | Should -Not -Match 'winget install'
+        $panel | Should -Not -Match '没有需要你执行的修复动作'
+        $statusSection | Should -Not -Match '没有需要你执行的修复动作'
+    }
+
+    It '一键引导是动作面板第一张卡，逐项命令默认折叠' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-StatusPanel $html
+        $guide = $panel.IndexOf('data-guide="bootstrap"')
+        $firstAction = $panel.IndexOf('<article class="action')
+        $guide | Should -BeGreaterOrEqual 0
+        $firstAction | Should -BeGreaterThan $guide -Because '一键引导必须在逐项动作之前'
+        $panel | Should -Match '复制全部命令'
+        $panel | Should -Match '<details class="actions-more"><summary>逐项处理（\d+ 项）'
+        $panel | Should -Not -Match '<details class="actions-more" open>'
+        $panel | Should -Not -Match 'data-action="Configure"'
+        $panel | Should -Match 'Windows Terminal 设置'
+    }
+
+    It '逐项动作卡都有原因与可执行入口，Manual 不再空命令' {
+        $items = @(New-FakeEnvItems -AllMissing) + [pscustomobject]@{
+            Id = 'mystery'; Name = '未知工具'; Purpose = '测试'; Required = $true; Scope = 'user'; Admin = $false
+            WingetId = ''; RepairType = ''; State = 'Missing'; Detected = ''; Expected = ''; Detail = '需要人工安装'
+        }
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-StatusPanel $html
+        $cards = [regex]::Matches($panel, '(?s)<article class="action[^"]*"[^>]*>.*?</article>')
+        $cards.Count | Should -BeGreaterThan 0
+        foreach ($card in $cards) {
+            $value = $card.Value
+            ($value -match 'class="cmd"' -or $value -match 'data-action-entry=') | Should -BeTrue -Because "动作卡必须有命令或明确入口：$value"
+        }
+        $installCards = @($cards | Where-Object { $_.Value -match 'data-action="Install"' })
+        $installCards.Count | Should -BeGreaterThan 0
+        foreach ($card in $installCards) { $card.Value | Should -Match 'class="action-why"' }
+        # PSFzf 缺失时给出 Deploy 修复入口，而不是空命令 Manual
+        $psfzf = @($cards | Where-Object { $_.Value -match 'PSFzf' })[0]
+        $psfzf | Should -Not -BeNullOrEmpty
+        $psfzf.Value | Should -Match 'data-action="Repair"'
+        $psfzf.Value | Should -Match 'tools\\Deploy\.ps1'
+        # Manual 卡有可执行入口
+        $manual = @($cards | Where-Object { $_.Value -match 'data-action="Manual"' })[0]
+        $manual | Should -Not -BeNullOrEmpty
+        $manual.Value | Should -Match 'data-action-entry="rerun-envcheck"'
+        $manual.Value | Should -Match 'class="cmd"'
+    }
+
+    It 'verdict 区分可自动修复与需人工，不把 Manual 说成全部可自动' {
+        $items = @(New-FakeEnvItems -AllMissing) + [pscustomobject]@{
+            Id = 'mystery'; Name = '未知工具'; Purpose = '测试'; Required = $true; Scope = 'user'; Admin = $false
+            WingetId = ''; RepairType = ''; State = 'Missing'; Detected = ''; Expected = ''; Detail = '需要人工安装'
+        }
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $snap.Verdict.Title | Should -Match '可自动修复'
+        $snap.Verdict.Title | Should -Match '需人工'
+        $snap.Verdict.Title | Should -Not -Match '^.*（可自动修复）$'
+    }
+
+    It '复制全部命令按执行顺序带注释，且所有脚本命令共享仓库根目录前提' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-StatusPanel $html
+        $bulk = [regex]::Match($panel, 'data-copy="([^"]*)" aria-label="复制命令：全部命令').Groups[1].Value
+        $bulk | Should -Match '# 在仓库根目录执行'
+        $bulk | Should -Match '# 第一步：一键引导'
+        $bulk | Should -Match '# 重新体检'
+        $bulk.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $bulk.IndexOf('winget install')
+        $panel | Should -Match 'Set-Location &#39;'
+        $html | Should -Match '(?s)id="appendix".*?仓库根目录'
     }
 }

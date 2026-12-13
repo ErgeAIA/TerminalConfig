@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-046: 首屏首次使用路径与动作闭环（审计 P0-1 + P1-2/3/4/5）
+
+- **日期**：2026-12-13
+- **背景**：只读设计审计（`terminalconfig-preview-design-audit-2026-12-13.md`）判定页面不能支撑零基础用户从零到可用：首屏展示生成者的无条件「健康」，唯一「重新生成」命令在没有 pwsh 的新机不可执行；所有仓库脚本命令假设 CWD=仓库根目录；EnvCheck 失败/exit 3 时仍渲染绿色「无需处理」；动作卡缺「为什么/影响」，PSFzf 的 Manual 卡没有命令；11 项修复要逐条复制，唯一能一次修完的 Bootstrap 被藏在 WT 设置卡里。
+- **决策**：
+  - P0-1 / P1-5：快照条改为「生成者机器快照 + 首次使用（推荐）」两段，右侧始终可见两步命令——第一步 `powershell -NoProfile -File tools\Bootstrap.ps1`（无 pwsh 可用，先装 PowerShell 7 再装依赖、建链接、写 WT 设置、复检），第二步 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`；明确写「没有 pwsh 时，先用 powershell 跑 Bootstrap.ps1」。两步不再收进移动端 `<details>`。健康态 verdict 改为「生成时快照 · 总体状态 / 生成时健康 / 生成者机器：全部就绪」，数字标签改「生成时正常」，不再输出无条件的「健康」。
+  - P1-5：快照条、动作面板与重生成附录统一「前提：在仓库根目录打开终端」并给出可复制的 `Set-Location '<RepoRoot>'`（路径不同时替换）；工具章节补同一前提说明。
+  - P1-2：`Env.Available = false`、exit 3 或非 Windows 时，动作面板改渲染独立失败面板（错误、原因、`powershell`/`pwsh` 两条重跑体检命令、重新生成命令），禁止 all-clear；非 Windows/exit 3 不输出 winget 安装动作，健康明细为空时写明「未返回任何检测项」及原因。
+  - P1-3：动作卡新增「为什么」（`deps.json` `why[0]`/`summary`）与原因行（EnvCheck `item.Detail`，不再重复命令）；`deps.json` 的 `psfzf` 增加 `repair: { type: "deploy" }`，缺失时显示 Repair + `tools\Deploy.ps1`；Manual 卡固定给「重新体检」可执行入口；exit 1 的 verdict 区分「N 项可自动修复 · M 项需人工」。
+  - P1-4：动作面板顶部固定「一键引导（推荐）」卡（Bootstrap → 重新生成）与「复制全部命令」（按执行顺序、每条前带 `#` 注释）；逐项命令收进默认折叠的「逐项处理」；Windows Terminal 的 Configure 卡从逐项列表移除，由一键引导覆盖，避免重复。
+  - 不做 P2（390 首屏行动、文案「非你的机器」改写、来源去重、winget 建模等）；保持单文件离线、无运行时网络请求。
+- **取舍依据**：把首次使用放进快照条而不是 verdict 卡，是因为它位于 hero 与导航之间，1440 与 390 首屏都能直接看到 Bootstrap；390 verdict 仍在首屏以下属于 P2-6 非目标。Bootstrap 卡与 WT 设置卡无法在不重复的前提下共存，按任务允许的选项从逐项列表移除 Configure，而不是再写一张同命令卡。失败态选择「替换面板」而不是在 all-clear 上加提示，因为「不知道」与「没问题」必须用不同结构表达。psfzf 的修复选择 `deploy` 而不是新增命令，因为模块由仓库自带、缺的是链接与 fzf 依赖，Deploy 是既有幂等入口。
+- **验证**：`New-ConfigPreview.ps1` 生成 288.8 KB；`-Check` 一致（stable `451670f9cde0`）；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；`Invoke-Tests.ps1 -Lint` Pester **234/234**、PSScriptAnalyzer clean；干净 runner 模拟（临时改 oh-my-posh target，按 SHA256 恢复，`git diff` 为空）同样 **234/234**。Playwright（系统 Chrome）在 1440×900 与 390×844 实拍当前页与 `-EnvCheckOverride` 合成的全新机器 / EnvCheck 失败 / exit 3 三态：全部 `scrollWidth == clientWidth`、控制台 0 错误；首屏 Bootstrap 与 pwsh 命令均可见（1440 第一步 top 333.9 / 第二步 393.0；390 第一步 554.9 / 第二步 680.6）；全新机器页一键引导标题 top 666.2、第一条命令 bottom 876.7，逐项 details 默认 `open=false`，10 张卡都有命令或入口，6 张 Install 卡都有 why 行，PSFzf 为 Repair + Deploy；失败/exit 3 面板无 all-clear、含重跑体检命令，状态区与工具区无 `winget install`。非仓库目录实测：直接跑 `tools\Invoke-EnvCheck.ps1` 退出码 64，先 `Set-Location '<RepoRoot>'` 再跑退出码 0。
+- **未验证**：干净 Windows Sandbox/VM 的 Bootstrap 全流程（本机无法执行，不伪造）；非 Windows 实机生成；GitHub Actions 未推送未重跑。页面全文中 `winget install` 仍会出现在变更日志与速查帮助文本（历史/帮助内容，不是可执行动作），状态区与工具区已清零。
+
 ## DEC-045: P3 断言改为结构不变量，修复干净 runner 上的状态依赖失败
 
 - **日期**：2026-12-13

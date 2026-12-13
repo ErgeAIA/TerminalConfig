@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 首屏首次使用路径与动作闭环（DEC-046，审计 P0-1 + P1-2/3/4/5）
+  - `tools/preview/preview.template.html`：快照条改为「生成者机器快照 + 首次使用（推荐）」两段，右侧常显两步命令（`powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）、仓库根目录前提与可复制 `Set-Location`；≤720px 转单列、两步不再折叠；verdict kicker 改「生成时快照 · 总体状态」，数字标签改「生成时正常」；新增 guide-card / actions-bulk / actions-more / repo-prereq / failure 样式
+  - `tools/preview/TerminalPreview.psm1`：`Platform` 与 unsupported 判定；健康 verdict 限定为「生成时健康 / 生成者机器：全部就绪」；exit 1 区分可自动修复与需人工；动作卡补 `Why`（deps.json `why[0]`/`summary`）与原因行（EnvCheck `item.Detail`）；Manual 固定给重新体检入口；动作面板顶部一键引导 + 复制全部命令，逐项命令默认折叠，Configure 卡移除；EnvCheck 失败 / exit 3 / 非 Windows 渲染独立失败面板（重跑体检 powershell+pwsh、重新生成、平台声明），健康明细为空写明原因；非 Windows 不输出 winget 安装动作
+  - `tools/env/deps.json`：`psfzf` 增加 `repair: { type: "deploy" }`
+  - `Preview.Tests.ps1`：新增 DEC-046 八条用例（首屏顺序、健康态限定、失败态、exit 3、一键引导优先与折叠、卡片 why/入口/PSFzf、verdict 自动/人工、复制全部与仓库根前提），总数 **234**
+  - 验证：`New-ConfigPreview.ps1` 288.8 KB、`-Check` 一致（stable `451670f9cde0`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **234/234**、PSScriptAnalyzer clean；干净 runner 模拟 **234/234**（SHA256 恢复、`git diff` 为空）；Playwright 1440/390 当前页 + 全新机器/失败/exit 3 三态：无横向滚动、控制台 0 错误，首屏两步命令均可见，失败态无 all-clear，状态区/工具区无 winget install；非仓库目录直接跑体检 exit 64，`Set-Location` 后 exit 0
+  - 截图：`docs/assets/preview/first-use-{current,fresh,failed,unsupported}-night-{1440,390}.jpg`、`first-use-fresh-actions-1440.jpg`
+  - 未验证：干净 Windows Sandbox/VM 的 Bootstrap 全流程、非 Windows 实机、GitHub Actions 重跑；本地提交不推送
 - **最后更新**：2026-12-13 修复 CI 干净 runner 的 P3 状态依赖断言（DEC-045 / BUG-005）
   - `tools/env/tests/Preview.Tests.ps1`：用例改为「处理卡片不嵌套非法 p，all-clear 的正文与 note 并列」；真实页面按当前状态校验 all-clear 兄弟结构或动作卡分支；用 `New-FakeSnapshot` + `Format-PreviewHtml` 合成「无动作 + 有可选」「无动作 + 无可选」「有修复动作」三态逐一锁定结构，未放宽为恒真断言；新增 `Get-ActionsPanel` 提取面板。用例总数仍 **226**
   - 复现与验证：干净条件模拟（临时把 `deps.json` 的 oh-my-posh detect/verify target 改为不存在，运行后按原 SHA256 恢复，`git diff` 为空）→ Pester **226/226**；健康态 `Invoke-Tests.ps1 -Lint` **226/226** + PSScriptAnalyzer clean；`-Check` 一致（282.8 KB，stable `41ef8644c11a`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）

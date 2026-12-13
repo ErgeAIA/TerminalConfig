@@ -376,6 +376,9 @@
       "verify": {
         "type": "psfzf-import",
         "target": "pwsh"
+      },
+      "repair": {
+        "type": "deploy"
       }
     },
     {
