@@ -16,6 +16,15 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-048: 修复 P2 批次引入的 CI 红：verdict-next 健康态断言改为合成「无动作」快照
+
+- **日期**：2026-12-13
+- **背景**：推送 `9bd5077`（DEC-047）后 CI run 49080114598 失败，Pester 236 passed / 1 failed / 3 skipped。唯一失败为 `Preview.Tests.ps1:1419` 的 `verdict 内有移动端「下一步」主行动，桌面隐藏`：健康态断言 `data-verdict-next="first-use"`。本机 240/240，干净 runner 挂。与 DEC-045 / BUG-004 同类：用例把本机运行时状态当期望值。
+- **决策**：只改测试，不动 `preview.template.html`、`TerminalPreview.psm1` 与任何文案。根因是 `Get-PreviewSnapshot` 在 EnvCheckOverride 之外仍按本机 live 链接状态注入 `wezterm-links` 修复动作（`TerminalPreview.psm1:1462-1473`）：本机 WezTerm 链接就位→动作数 0→`first-use`；干净 runner 缺链接→动作数 1→`actions`。修法：健康态 fixture 在 `Get-PreviewSnapshot` 后显式 `$healthy.Actions = @()`（沿用 `New-FakeSnapshot` 的清空手法），把「无动作的健康态」变成确定性输入；动作分支继续由 `New-FakeEnvItems -AllMissing`（动作 > 0）覆盖。断言仍锁定具体 `data-verdict-next` 值与文案，未放宽为恒真。
+- **取舍依据**：不选「让模板在健康态也输出 first-use 入口」——模板各分支本就输出 `.verdict-next`，只是 `data-verdict-next` 随动作数切换，产品行为正确（缺 WezTerm 链接确实是「需要处理」）；问题在测试假设，不在模板。不选「过滤 wezterm-*」而直接清空 Actions，是因为本用例要验证的正是「Actions 为空」的渲染分支，清空最贴近意图（同文件 `EnvCheck 不可用` 处用过滤，是因为那里要保留环境动作语义，语境不同）。不改 `Get-PreviewSnapshot` 加 `-LinkStateOverride`：避免为单条测试扩大产品接口，测试内清空动作已足够且与既有 idiom 一致。
+- **验证**：本机 `Invoke-Tests.ps1 -Lint` → Pester **240/240**、PSScriptAnalyzer clean；`New-ConfigPreview.ps1 -Check` 一致（295.1 KB，stable `9fb6e3fcc527`，与改动前同，因未动页面/生成器）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）。干净条件模拟：① `$env:USERPROFILE` 指向不存在目录（不改 live 文件）跑 `Preview.Tests.ps1` → **102/102**，探针在同一条件下修复前 `data-verdict-next=actions`、修复后 `first-use`；② DEC-045 法把 oh-my-posh detect/verify target 改为不存在，全量 `Invoke-Tests.ps1 -Lint` → **240/240** + PSScriptAnalyzer clean，跑后按原 SHA256 恢复、`git diff` 空。
+- **未验证**：真实 GitHub Actions 重跑（需推送后确认）；同类「依赖本机状态」用例已全量排查——CI 侧 236 条非本条用例已通过，且逐条核对所有 `Get-PreviewSnapshot` 调用点（`fzf` 按 id 取、`EnvCheck 不可用` 过滤 wezterm-*、其余走 AllMissing 动作分支），无第二处同类失败。
+
 ## DEC-047: 审计 P2 收尾：移动端下一步、快照文案、动作卡去重、winget 前置与 HEAD 提示
 
 - **日期**：2026-12-13

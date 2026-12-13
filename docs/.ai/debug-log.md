@@ -60,3 +60,12 @@ description: >
 - **修复**：只改测试。把断言改为结构不变量：`<p …>` 闭合前不得再出现 `<p`；并用 `New-FakeSnapshot` + `Format-PreviewHtml` 合成「无动作 + 有可选」「无动作 + 无可选」「有修复动作」三种输入，分别锁定 all-clear 的正文与 note 为并列兄弟、无 note 分支不补 note、动作卡分支不出现全清文案。真实页面按当前状态走对应分支断言，两种状态都成立。
 - **验证限制**：本机无法真实卸载全部必装依赖重启 runner；用「临时修改 `deps.json` 的 oh-my-posh detect/verify target 为不存在 → 跑完整 Pester → 按原哈希恢复」模拟缺依赖，得到 226/226，且探针确认该态 `Actions=1`、走动作卡分支、非法 `<p>` 嵌套 0。GitHub Actions 未重跑。
 - **教训**：测试期望只能来自确定输入或结构约束，不能来自「本机恰好健康」这类运行时状态。页面有多健康状态分支时，应显式合成每种分支输入并分别断言，而不是挑一个本机路径断言字面量。
+
+## BUG-006: CI 干净 runner 上「移动端下一步」判定断言失败（live 链接注入动作）
+
+- **日期**：2026-12-13
+- **现象**：推送 `9bd5077` 后 CI run 49080114598 的「环境模块测试与干净运行冒烟」失败：Pester 236 passed / 1 failed / 3 skipped。唯一失败在 `Preview.Tests.ps1:1419`：`$healthyVerdict | Should -Match 'class="verdict-next" data-verdict-next="first-use"'`。本机 240/240，干净 runner 才失败。
+- **根因**：用例的「健康态」fixture 虽然用 `New-EnvOverride -ExitCode 0` 合成 EnvCheck，但 `Get-PreviewSnapshot` 还会按本机 live 链接状态追加动作——`wezterm-*` 链接缺失时 `Get-PreviewLinkState` 报 missing，快照在 `$actions` 尾部注入一条 `wezterm-links` Repair 动作（`TerminalPreview.psm1:1462-1473`，与 EnvCheck 无关）。本机部署了 WezTerm 链接（`~/.config/wezterm/{config,events}` 均指向仓库），动作数为 0，`Format-PreviewVerdictNextHtml` 走 `first-use` 分支；干净 runner 无此链接，动作数为 1，判定走 `actions` 分支，断言失败。与 BUG-004/005 同类：测试用本机运行时状态当期望值；同文件的 `EnvCheck 不可用`（`-notlike 'wezterm-*'`）与「只有 Install 动作」两处早已显式规避该注入，本用例漏了。
+- **修复**：只改测试，不动模板/生成器/文案。健康态 fixture 在 `Get-PreviewSnapshot` 之后显式 `$healthy.Actions = @()`（与既有 `New-FakeSnapshot` 同法），锁定「无动作的健康态」分支；动作分支仍由 `New-FakeEnvItems -AllMissing` 覆盖（动作数 > 0，wezterm 注入不影响结论）。未放宽断言。
+- **验证限制**：无法真实卸载 WezTerm 链接重启 runner；用 `$env:USERPROFILE` 指向不存在目录（`Get-PreviewLinkState` 在调用期读取 `$env:USERPROFILE`，不改任何 live 文件）模拟干净 profile：修复前探针实测 `data-verdict-next=actions`（复现失败），修复后 `Preview.Tests.ps1` 该模拟下 **102/102**；另按 DEC-045 法（临时把 `deps.json` 的 oh-my-posh detect/verify target 改为不存在，跑完按原 SHA256 恢复、`git diff` 为空）全量 **240/240**。GitHub Actions 未重跑。
+- **教训**：`Get-PreviewSnapshot` 的 `-EnvCheckOverride` 只替换 EnvCheck 结果，不替换 live 链接检测；任何「期望零动作/健康态」的用例都必须显式清空或过滤 `wezterm-*` 注入，不能假设本机已部署 WezTerm。干净 runner 模拟若只改 deps 探测目标，不会触发这条链接注入路径，须单独隐藏链接或改用 USERPROFILE 隔离。

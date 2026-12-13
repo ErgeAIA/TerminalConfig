@@ -17,6 +17,11 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 修复 P2 批次引入的 CI 红（DEC-048 / BUG-006）
+  - 根因：`Preview.Tests.ps1` 的「verdict 内有移动端下一步」健康态用例，`Get-PreviewSnapshot` 除 `-EnvCheckOverride` 外仍按本机 live 链接注入 `wezterm-links` 修复动作；本机 WezTerm 链接就位→0 动作→`first-use`，干净 runner 缺链接→1 动作→`actions`，断言 `data-verdict-next="first-use"` 失败（CI run 49080114598，236 passed / 1 failed / 3 skipped）
+  - 修复：只改测试——健康态 fixture 在 `Get-PreviewSnapshot` 后显式 `$healthy.Actions = @()` 锁定「无动作」分支；动作分支仍由 `New-FakeEnvItems -AllMissing` 覆盖；未动模板/生成器/文案，断言未放宽
+  - 验证：本机 `Invoke-Tests.ps1 -Lint` **240/240** + PSScriptAnalyzer clean；`-Check` 一致（295.1 KB，stable `9fb6e3fcc527`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；干净模拟①`$env:USERPROFILE` 指向不存在目录跑 `Preview.Tests.ps1` **102/102**（探针复现修复前 `actions`、修复后 `first-use`），②DEC-045 法（deps oh-my-posh target 改不存在，按 SHA256 恢复、`git diff` 空）全量 **240/240**
+  - 未验证：GitHub Actions 重跑（需推送后确认）；已排查无第二处同类「依赖本机状态」用例
 - **最后更新**：2026-12-13 审计 P2 收尾（DEC-047，P2-6/7/8/9 + winget 前置 + HEAD 提示）
   - `tools/preview/preview.template.html`：快照标识改「生成时快照 · 数据来自生成者机器」，说明同时覆盖生成者与打开者；verdict 卡退出码后新增移动端 `.verdict-next`（桌面隐藏）；新增 next-action / next-link / winget-prereq / actions-footer 样式；动作卡的 `.action-cause` 改为 why 段内行内块
   - `tools/preview/TerminalPreview.psm1`：新增 `Get-PreviewWingetState`（只查 `Get-Command winget`）、`Format-PreviewWingetPrereqHtml`、`Format-PreviewVerdictNextHtml`、`Format-PreviewActionsFooterHtml`；`Get-PreviewSnapshot` 新增 `-WingetAvailableOverride`；动作卡删除逐卡来源、原因并入 why、Manual 无命令说明并入原因；动作面板底部只留一次「来源：」并新增重新体检/重新生成命令；页脚新增「本页生成于 <sha>；仓库可能已更新」；稳定投影未改（schemaVersion 5，无 HEAD）

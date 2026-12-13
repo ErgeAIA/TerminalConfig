@@ -1412,9 +1412,13 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $verdict | Should -Match 'class="verdict-next" data-verdict-next="actions"'
         $verdict | Should -Match 'class="next-action" href="#actions-title"'
         $verdict | Should -Match '查看需要你处理（\d+ 项）'
-        # 健康态没有动作时，主行动回到首次使用两步
+        # 健康态没有动作时，主行动回到首次使用两步。
+        # 合成「无动作」快照：Get-PreviewSnapshot 会按本机 live 链接追加 wezterm-links 修复动作，
+        # 干净 runner 缺 WezTerm 链接时该动作必然出现，会让 verdict-next 走 actions 分支。
+        # 本用例只验证「无动作的健康态」，故显式清空 Actions 锁定该分支，不依赖本机部署状态。
         $healthyOverride = New-EnvOverride -Items (New-FakeEnvItems) -ExitCode 0
         $healthy = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $healthyOverride
+        $healthy.Actions = @()
         $healthyVerdict = [regex]::Match((Format-PreviewHtml -Snapshot $healthy), '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
         $healthyVerdict | Should -Match 'class="verdict-next" data-verdict-next="first-use"'
         $healthyVerdict | Should -Match '按页首两步在本机生成'
