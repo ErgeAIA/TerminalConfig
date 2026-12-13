@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 首屏三步重排 + 分享版脱敏（DEC-054 / DEC-055）
+  - 首屏「首次使用」改为三步走：只读检测 `Invoke-EnvCheck.ps1` → 安装/修复 `powershell Bootstrap.ps1` → 生成本页 `New-ConfigPreview.ps1`；每步一行命令 + 一行 12px 预期结果，标题「首次使用 · 三步走」
+  - 去掉生成者真实克隆路径：模板、动作面板、页脚统一用 `cd <你的克隆目录>` 占位，占位行无复制按钮；「复制全部」只复制三条实际命令并提示先 cd
+  - 新增 `-Share` 分享模式：数据层替换仓库路径/用户目录/用户名/主机名为 `<repo>`/`C:\Users\<user>`/`<user>`/`<host>`，覆盖可见文本、`tc-stable`/`tc-snapshot` 与提示符预览；稳定投影记录 `shareMode`，CI 改为 `-Check -Share`；`DESIGN.md` 写入「提交前用 `-Share` 重新生成」维护规则
+  - 顺带修复空 EnvCheck 清单在分享版深拷贝后误走健康明细的边界（`$envItems` 外层补 `@()`）
+  - 验证：PS 5.1 可运行 `Invoke-EnvCheck.ps1`（21 项，本机 exit 1）；页面 307,185 bytes（≤300 KB）、`-Check -Share` 一致（stable `e3c5192bd25f`）、`-Contrast` 夜灯/晨光各 40/40；Pester **254/254** + PSScriptAnalyzer clean；分享版真实身份值 grep 0 命中，占位符 `<repo>`/`<user>`/`<host>` = 18/11/3；Playwright 1440/1024/820/768/390 无横向溢出、1024 面板高 284.5px 三步完整可见、复制全部按序无占位符
+  - 截图：README 夜灯/晨光、`og-1200x630.jpg`、`dashboard-*`、`first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`layout-snapshot-*` 全部改用分享版重拍
+  - 未验证：Owner 观感验收；GitHub Actions 未重跑（本地提交不推送）；>1600px 与 125%/150% 缩放未复测
 - **最后更新**：2026-12-13 首屏「首次使用」改为终端会话式（DEC-052，原型 B）
   - `tools/preview/preview.template.html`：快照通栏改为单列——`.snapshot-copy` 一行（flag + sub，可换行）在上，`.term-panel` 满内容列宽在下；面板头「首次使用 · 在仓库根目录执行」+「复制全部」，三行 `$` 命令（`Set-Location` → `powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）+ 行尾注释（`# 无 pwsh 也可用` / `# 生成你的页面`）+ 逐行复制；「复制全部」的 `data-copy` 用 `&#10;` 连接三条命令、不含注释
   - 视觉沿用 `--code` 底、`--line` 边框、`--brand-text` 提示符、`--dim` 注释；删除 32/68 分栏与旧 `.first-use-head/.first-use-title/.first-use-repo/.first-use-steps/.first-use-step/.step-label/.step-desc/.snapshot-cmd`；`.repo-prereq` 仍用于动作引导与失败面板，保留

@@ -87,15 +87,23 @@ li{margin:.2em 0}
 .term-panel{border:1px solid var(--line);border-radius:12px;background:var(--code);overflow:hidden}
 .term-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:7px 12px;border-bottom:1px solid var(--line);color:var(--text-muted);font-size:12px;line-height:1.4}
 .term-title{font-size:12px;line-height:1.4}
+.term-head-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-left:auto}
+.term-hint{color:var(--dim);font-size:11.5px;line-height:1.4}
+.term-cd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0;padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);color:var(--text-muted);font-size:11.5px;line-height:1.4}
+.term-cd code{background:transparent;border:0;padding:0;font-size:12.5px;color:var(--text)}
+.term-step{border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.term-step:last-child{border-bottom:0}
 .term-line{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.term-step .term-line{border-bottom:0;padding-bottom:2px}
 .term-line:last-child{border-bottom:0}
 .term-prompt{flex:none;color:var(--brand-text);font-family:var(--mono);font-size:12.5px;line-height:1.4}
 .term-line code{flex:0 1 auto;min-width:0;background:transparent;border:0;padding:0;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .term-comment{flex:none;color:var(--dim);font-size:12px;line-height:1.4;white-space:nowrap}
 .term-line .copy{margin-left:auto}
+.term-result{margin:0;padding:0 12px 8px 34px;color:var(--text-muted);font-size:12px;line-height:1.5;text-wrap:pretty}
 .repo-prereq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;padding:5px 8px;border:1px dashed var(--line);border-radius:8px;background:var(--card);color:var(--text-muted);font-size:12.5px;line-height:1.45}
 .repo-prereq code{background:transparent;border:0;padding:0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
-.repo-prereq .copy{min-height:32px}
+.repo-hint{color:var(--dim);font-size:11.5px}
 
 /* ---------- 导航 ---------- */
 .jump{
@@ -409,6 +417,9 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .term-line code{grid-area:cmd}
   .term-comment{grid-area:comment;white-space:normal}
   .term-line .copy{grid-area:copy;margin-left:0}
+  .term-head-actions{width:100%;justify-content:space-between}
+  .term-cd{display:grid;gap:2px}
+  .term-result{padding-left:12px}
   .guide-card{padding:12px 14px}
   main{padding:8px 16px 40px}
   .section{padding-top:20px}
@@ -491,25 +502,42 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     <div class="first-use" id="first-use">
       <div class="term-panel">
         <div class="term-head">
-          <span class="term-title">首次使用 · 在仓库根目录执行</span>
-          <button type="button" class="copy" data-copy="{{REPO_SETLOCATION}}&#10;powershell -NoProfile -File tools\Bootstrap.ps1&#10;pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：全部三行，按顺序，不含注释">复制全部</button>
+          <span class="term-title">首次使用 · 三步走</span>
+          <span class="term-head-actions">
+            <span class="term-hint">先 cd 到克隆目录再执行</span>
+            <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1&#10;powershell -NoProfile -File tools\Bootstrap.ps1&#10;pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：三步全部命令，按顺序，不含注释">复制全部</button>
+          </span>
         </div>
-        <div class="term-line">
-          <span class="term-prompt" aria-hidden="true">$</span>
-          <code>{{REPO_SETLOCATION}}</code>
-          <button type="button" class="copy" data-copy="{{REPO_SETLOCATION}}" aria-label="复制命令：{{REPO_SETLOCATION}}">复制</button>
+        <div class="term-cd">
+          <code>cd &lt;你的克隆目录&gt;</code>
+          <span>把 &lt;你的克隆目录&gt; 换成你 clone 的位置</span>
         </div>
-        <div class="term-line">
-          <span class="term-prompt" aria-hidden="true">$</span>
-          <code>powershell -NoProfile -File tools\Bootstrap.ps1</code>
-          <span class="term-comment"># 无 pwsh 也可用</span>
-          <button type="button" class="copy" data-copy="powershell -NoProfile -File tools\Bootstrap.ps1" aria-label="复制命令：powershell -NoProfile -File tools\Bootstrap.ps1">复制</button>
+        <div class="term-step">
+          <div class="term-line">
+            <span class="term-prompt" aria-hidden="true">$</span>
+            <code>pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1</code>
+            <span class="term-comment"># 1 · 只读检测；5.1 用 powershell</span>
+            <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1" aria-label="复制命令：pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1">复制</button>
+          </div>
+          <p class="term-result">预期：列出 21 项检测、缺什么、哪些可自动修复、哪些需人工；退出码 0 健康 / 1 可自动修复 / 2 需人工 / 3 非 Windows。</p>
         </div>
-        <div class="term-line">
-          <span class="term-prompt" aria-hidden="true">$</span>
-          <code>pwsh -NoProfile -File tools\New-ConfigPreview.ps1</code>
-          <span class="term-comment"># 生成你的页面</span>
-          <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：pwsh -NoProfile -File tools\New-ConfigPreview.ps1">复制</button>
+        <div class="term-step">
+          <div class="term-line">
+            <span class="term-prompt" aria-hidden="true">$</span>
+            <code>powershell -NoProfile -File tools\Bootstrap.ps1</code>
+            <span class="term-comment"># 2 · 安装/修复；无 pwsh 也可用</span>
+            <button type="button" class="copy" data-copy="powershell -NoProfile -File tools\Bootstrap.ps1" aria-label="复制命令：powershell -NoProfile -File tools\Bootstrap.ps1">复制</button>
+          </div>
+          <p class="term-result">预期：按体检结果装依赖、建链接、写 Windows Terminal 设置并自动复检。</p>
+        </div>
+        <div class="term-step">
+          <div class="term-line">
+            <span class="term-prompt" aria-hidden="true">$</span>
+            <code>pwsh -NoProfile -File tools\New-ConfigPreview.ps1</code>
+            <span class="term-comment"># 3 · 生成本页/验收</span>
+            <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：pwsh -NoProfile -File tools\New-ConfigPreview.ps1">复制</button>
+          </div>
+          <p class="term-result">预期：生成属于你的总览页，看到本机健康与待处理项；也可用 erge 看速查。</p>
         </div>
       </div>
     </div>

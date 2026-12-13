@@ -16,6 +16,31 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-055: 仓库内页面改为 `-Share` 脱敏分享版
+
+- **日期**：2026-12-13
+- **背景**：Owner 要求仓库提交的 `config-preview.html` 不得含开发机身份信息（Windows 用户名、主机名、`C:\Users\<用户名>\...`、仓库本机绝对路径、提示符里的 `用户名@主机名`）；状态数字、工具清单、主题名等非身份信息保留。
+- **决策**：
+  - `Get-PreviewSnapshot` 新增 `-Share`，在数据层渲染前深拷贝并替换：仓库绝对路径（含正/反斜杠两种写法）→ `<repo>`、`$env:USERPROFILE` → `C:\Users\<user>`、用户名 → `<user>`、主机名 → `<host>`；可见文本、`tc-stable` 与 `tc-snapshot` 内嵌 JSON、提示符预览走同一遍替换。深拷贝保留字典/数组形状，单元素数组用逗号防止被管道展开。
+  - 稳定投影新增 `shareMode` 布尔字段（schemaVersion 仍为 5），`Get-PreviewStableProjection` / `Test-PreviewPage` / `New-ConfigPreview.ps1` 均支持 `-Share`；`-Check -Share` 校验提交进仓库的分享版，普通 `-Check` 校验本机版，两版不会互相判一致。
+  - 默认（不带 `-Share`）行为不变，生成者本机版仍显示真实路径；CI 的配置总览页门禁改为 `-Check -Share`。
+  - 维护规则写入 `DESIGN.md`：提交前必须用 `-Share` 重新生成页面与截图。
+  - 顺带修复空 EnvCheck 清单的边界：`$envItems` 外层补 `@()`，避免 `if` 分支产生 AutomationNull、经深拷贝变成 `$null` 后 `@($null)` 计数为 1，让失败态误走健康明细。
+- **验证**：分享版 `config-preview.html` 307,185 bytes（300 KB 上限内），`-Check -Share` 一致（stable `e3c5192bd25f`）；对本机真实值 grep：`C:\Users\GigaByte`、`D:\Workspace\Code\TerminalConfig`、`MELI55A`、`GigaByte`、`用户名@主机名` 均 0 命中，占位符 `<repo>`/`<user>`/`<host>` 分别 18/11/3 处；本机版仍含真实仓库路径与用户目录。Pester 254/254（新增 5 条分享版用例：ShareMode、页面与内嵌 JSON 无身份值、本机版保留真实值、`-Check -Share` 语义、提示符预览），PSScriptAnalyzer clean；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）。截图改用分享版页面与合成态重拍。
+- **未验证**：GitHub Actions 未重跑（本轮本地提交不推送）；干净 runner 上的分享版 `-Check -Share` 只由本地模拟覆盖。
+
+## DEC-054: 首屏「首次使用」重排为三步，去掉生成者磁盘路径
+
+- **日期**：2026-12-13
+- **背景**：Owner 指出首屏顺序不对——陌生人拿到项目应先只读检测自己机器，再决定装不装；原首屏直接给 Bootstrap，且渲染生成者真实克隆路径 `Set-Location 'D:\...'`，对其他用户无意义。README 开篇术语（真源/运行态/junction）堆叠，陌生人看不懂。
+- **决策**：
+  - 首屏终端面板标题改为「首次使用 · 三步走」，顺序固定：① `pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1`（只读，不改系统；注释注明只有 5.1 时用 `powershell`）→ ② `powershell -NoProfile -File tools\Bootstrap.ps1`（无 pwsh 也可用）→ ③ `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`（生成本页/验收）。每步一行命令 + 下一行 12px `--text-muted` 预期结果；保留 `$` 提示符、`--code` 底与行内复制。
+  - 去掉 `{{REPO_SETLOCATION}}` 真实路径：模板与动作面板统一改为 `cd <你的克隆目录>` 占位，附「把 <你的克隆目录> 换成你 clone 的位置（仓库根目录）」小字，占位行不提供复制；「复制全部」只复制三条实际命令，并提示先 cd。`Get-PreviewRepoRootCommand` 固定返回占位，动作面板/页脚的 `Set-Location` 一并替换。
+  - README 开篇改为两句陌生人能懂的话（这是什么、装完得到什么），真源/链接/junction 说明移到「维护者视角」；「3 步快速开始」与页面统一为检测 → 安装 → 验收，第 2 步改 `powershell`，第 3 步改 `New-ConfigPreview.ps1` 并提示 `erge` 速查。
+  - `docs/release/v0.1.0.md` 同步三步与「首屏顺序以只读检测开始」；历史 Release 正文未改。
+- **验证**：PS 5.1 实测 `powershell -NoProfile -File tools\Invoke-EnvCheck.ps1` 可运行，输出 21 项检测（本机 exit 1，有必装项待处理），故步骤 1 保留 `pwsh` 并在注释给出 5.1 回退；页面 307,185 bytes（≤300 KB），`-Check -Share` 一致（stable `e3c5192bd25f`），`-Contrast` 夜灯/晨光各 40/40；Pester 254/254 + PSScriptAnalyzer clean。Playwright 1440/1024/820/768/390（另 320）：`scrollWidth == clientWidth`，面板宽等于内容列宽（1132/976/772/720/358），1024 面板高 284.5px、三步完整可见，三条命令 `code.scrollWidth == code.clientWidth`，复制全部按序为三条命令、无占位符/注释，控制台 0 错误。截图重拍 README 夜灯/晨光、`og-1200x630.jpg`、`dashboard-*`、`first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`layout-snapshot-*`。
+- **未验证**：Owner 观感验收；GitHub Actions 未重跑；>1600px 与 125%/150% 缩放未复测。
+
 ## DEC-053: 导航分隔线收进内容列
 
 - **日期**：2026-12-13

@@ -154,9 +154,18 @@ Describe '页面数据与真源一致' {
         @($stable.Data.Keys) | Should -Contain 'templateHash'
         @($stable.Data.Keys) | Should -Contain 'pageTheme'
         $stable.Data.schemaVersion | Should -Be 5
+        $stable.Data.shareMode | Should -BeFalse
         $stable.Data.pageTheme.file | Should -Be 'tools/preview/erge-theme.json'
         $stable.Data.pageTheme.hash | Should -Match '^[0-9a-f]{64}$'
         @($stable.Data.themeFiles).Count | Should -Be (@(Get-ChildItem (Join-Path $script:RepoRoot 'PowerShell\themes') -Filter '*.omp.json').Count + $(if (Test-Path (Join-Path $script:RepoRoot 'PowerShell\erge-cyberpunk.omp.json')) { 1 } else { 0 }))
+    }
+
+    It '稳定投影区分本机版与分享版（-Share），避免两版互相判一致' {
+        $local = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        $share = Get-PreviewStableProjection -RepoRoot $script:RepoRoot -Share
+        $local.Data.shareMode | Should -BeFalse
+        $share.Data.shareMode | Should -BeTrue
+        $share.Hash | Should -Not -Be $local.Hash
     }
 
     It '五处生效链接都有状态，且状态值合法' {
@@ -587,27 +596,40 @@ Describe '页面结构与离线性' {
         # 说明行在内容列内（flag + sub 同一行，窄屏可换行），下面是通栏终端面板
         $snapshotBar | Should -Match '(?s)<div class="snapshot-copy">\s*<p class="snapshot-flag">生成时快照 · 数据来自生成者机器</p>\s*<p class="snapshot-sub">[^<]*不检测打开者的终端[^<]*</p>\s*</div>'
         $snapshotBar | Should -Match 'class="term-panel"'
-        $snapshotBar | Should -Match '<span class="term-title">首次使用 · 在仓库根目录执行</span>'
-        # 终端会话固定三行：定位仓库 → Bootstrap（无 pwsh 也可用）→ 生成页面
+        $snapshotBar | Should -Match '<span class="term-title">首次使用 · 三步走</span>'
+        # 三步固定顺序：只读检测 → 安装/修复 → 生成本页；每步一行命令 + 一行预期结果
         ([regex]::Matches($snapshotBar, 'class="term-line"')).Count | Should -Be 3
         ([regex]::Matches($snapshotBar, 'class="term-prompt" aria-hidden="true">\$</span>')).Count | Should -Be 3
-        $snapshotBar | Should -Match '<code>Set-Location &#39;'
+        ([regex]::Matches($snapshotBar, 'class="term-result"')).Count | Should -Be 3
+        $snapshotBar | Should -Match '<code>pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1</code>'
         $snapshotBar | Should -Match '<code>powershell -NoProfile -File tools\\Bootstrap\.ps1</code>'
         $snapshotBar | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
-        $snapshotBar | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
-        $snapshotBar | Should -Match '<span class="term-comment"># 生成你的页面</span>'
-        $repoIndex = $snapshotBar.IndexOf('Set-Location &#39;')
+        $snapshotBar | Should -Match '<span class="term-comment"># 1 · 只读检测；5\.1 用 powershell</span>'
+        $snapshotBar | Should -Match '<span class="term-comment"># 2 · 安装/修复；无 pwsh 也可用</span>'
+        $snapshotBar | Should -Match '<span class="term-comment"># 3 · 生成本页/验收</span>'
+        $snapshotBar | Should -Match '预期：列出 21 项检测'
+        $snapshotBar | Should -Match '预期：按体检结果装依赖'
+        $snapshotBar | Should -Match '预期：生成属于你的总览页'
+        # 生成者真实克隆路径不得出现；改为可替换的尖括号占位，且该行没有复制按钮
+        $snapshotBar | Should -Not -Match 'Set-Location'
+        $snapshotBar | Should -Not -Match [regex]::Escape($script:RepoRoot)
+        $snapshotBar | Should -Match '<code>cd &lt;你的克隆目录&gt;</code>'
+        $snapshotBar | Should -Match '把 &lt;你的克隆目录&gt; 换成你 clone 的位置'
+        $cdBlock = [regex]::Match($snapshotBar, '(?s)<div class="term-cd">(.*?)</div>').Groups[1].Value
+        $cdBlock | Should -Not -Match 'class="copy"'
+        $envCheckIndex = $snapshotBar.IndexOf('pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1')
         $bootstrapIndex = $snapshotBar.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1')
         $regenIndex = $snapshotBar.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
-        $repoIndex | Should -BeGreaterOrEqual 0
-        $bootstrapIndex | Should -BeGreaterThan $repoIndex -Because '先定位到仓库根目录'
-        $regenIndex | Should -BeGreaterThan $bootstrapIndex -Because 'Bootstrap 在生成页面之前'
+        $envCheckIndex | Should -BeGreaterOrEqual 0
+        $bootstrapIndex | Should -BeGreaterThan $envCheckIndex -Because '先只读检测，再安装'
+        $regenIndex | Should -BeGreaterThan $bootstrapIndex -Because 'Bootstrap 在生成本页之前'
         # 每行都有原生复制按钮与唯一 aria-label，复用全局 [data-copy]
-        foreach ($command in @('powershell -NoProfile -File tools\Bootstrap.ps1', 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1')) {
+        foreach ($command in @('pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1', 'powershell -NoProfile -File tools\Bootstrap.ps1', 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1')) {
             $encoded = [regex]::Escape($command)
             $snapshotBar | Should -Match "<button type=`"button`" class=`"copy`" data-copy=`"$encoded`" aria-label=`"复制命令：$encoded`">复制</button>"
         }
-        $snapshotBar | Should -Match '<button type="button" class="copy" data-copy="Set-Location &#39;[^"]*" aria-label="复制命令：Set-Location '
+        $snapshotBar | Should -Match '先 cd 到克隆目录再执行'
+        $snapshotBar | Should -Match 'aria-label="复制命令：三步全部命令，按顺序，不含注释"'
         # 标识是可见文本，不是仅靠颜色或图标
         $script:Html | Should -Match '<p class="snapshot-flag">[^<]+</p>'
         $script:Html | Should -Not -Match '<p class="snapshot-flag"[^>]*aria-hidden="true"'
@@ -631,6 +653,13 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.term-prompt\{[^}]*color:var\(--brand-text\)'
         $template | Should -Match '\.term-comment\{[^}]*color:var\(--dim\)'
         $template | Should -Match '\.term-line code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
+        # 三步走：cd 占位行、步骤块与预期结果小字；占位行没有复制按钮
+        $template | Should -Match '\.term-cd\{[^}]*font-size:11\.5px'
+        $template | Should -Match '\.term-step\{[^}]*border-bottom'
+        $template | Should -Match '\.term-result\{[^}]*color:var\(--text-muted\)[^}]*font-size:12px'
+        $template | Should -Match '\.term-head-actions\{[^}]*margin-left:auto'
+        $template | Should -Match '\.term-hint\{[^}]*color:var\(--dim\)'
+        $template | Should -Not -Match '\.repo-prereq \.copy'
         # 旧首次使用列表已移除，不留死代码
         foreach ($dead in @('\.first-use-head', '\.first-use-title', '\.first-use-repo', '\.first-use-steps', '\.first-use-step\{', '\.step-label', '\.step-desc', '\.snapshot-cmd')) {
             $template | Should -Not -Match $dead
@@ -814,11 +843,11 @@ Describe '首屏终端会话块（DEC-052，合成快照）' {
         $script:TerminalBar = [regex]::Match($script:TerminalHtml, '(?s)<aside class="snapshot-bar".*?</aside>').Value
     }
 
-    It '渲染为三行终端会话，每行都有提示符、命令、复制按钮与 aria-label' {
+    It '渲染为三步终端会话，每步都有提示符、命令、预期结果、复制按钮与 aria-label' {
         $lines = [regex]::Matches($script:TerminalBar, '(?s)<div class="term-line">(.*?)</div>')
         $lines.Count | Should -Be 3
         $commands = @(
-            'Set-Location',
+            'pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1',
             'powershell -NoProfile -File tools\Bootstrap.ps1',
             'pwsh -NoProfile -File tools\New-ConfigPreview.ps1'
         )
@@ -829,23 +858,27 @@ Describe '首屏终端会话块（DEC-052，合成快照）' {
             $line | Should -Match ('aria-label="复制命令：' + [regex]::Escape($commands[$i]))
             $line | Should -Match '>复制</button>'
         }
-        $script:TerminalBar | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
-        $script:TerminalBar | Should -Match '<span class="term-comment"># 生成你的页面</span>'
+        ([regex]::Matches($script:TerminalBar, 'class="term-result"')).Count | Should -Be 3
+        $script:TerminalBar | Should -Match '<span class="term-comment"># 1 · 只读检测；5\.1 用 powershell</span>'
+        $script:TerminalBar | Should -Match '<span class="term-comment"># 2 · 安装/修复；无 pwsh 也可用</span>'
+        $script:TerminalBar | Should -Match '<span class="term-comment"># 3 · 生成本页/验收</span>'
+        $script:TerminalBar | Should -Not -Match 'Set-Location'
+        $script:TerminalBar | Should -Match '<code>cd &lt;你的克隆目录&gt;</code>'
     }
 
-    It '「复制全部」按顺序复制三条命令，换行分隔且不含注释' {
-        $bulk = [regex]::Match($script:TerminalBar, '<button type="button" class="copy" data-copy="([^"]*)" aria-label="复制命令：全部三行，按顺序，不含注释">复制全部</button>')
+    It '「复制全部」按顺序复制三条实际命令，换行分隔且不含占位符与注释' {
+        $bulk = [regex]::Match($script:TerminalBar, '<button type="button" class="copy" data-copy="([^"]*)" aria-label="复制命令：三步全部命令，按顺序，不含注释">复制全部</button>')
         $bulk.Success | Should -BeTrue
         # 换行用 &#10; 写入，避免属性序列化时丢失
         ([regex]::Matches($bulk.Groups[1].Value, '&#10;')).Count | Should -Be 2
         $decoded = [System.Net.WebUtility]::HtmlDecode($bulk.Groups[1].Value)
         $bulkLines = @($decoded -split "`n")
         $bulkLines.Count | Should -Be 3
-        $bulkLines[0] | Should -Match "^Set-Location '"
+        $bulkLines[0] | Should -BeExactly 'pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1'
         $bulkLines[1] | Should -BeExactly 'powershell -NoProfile -File tools\Bootstrap.ps1'
         $bulkLines[2] | Should -BeExactly 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1'
         $decoded | Should -Not -Match '#'
-        $decoded | Should -Not -Match '&#10;|&#39;'
+        $decoded | Should -Not -Match '&#10;|&#39;|<你的克隆目录>'
     }
 }
 
@@ -1142,7 +1175,7 @@ Describe '无上下文评审 P2：可用性与元数据' {
     It '窄屏只折叠生成信息，首次使用命令保持可见' {
         $script:Html | Should -Match '<details class="stamp-details" open>\s*<summary class="stamp-summary">'
         $script:Html | Should -Match '<summary class="stamp-summary"><span>生成 \d{2}:\d{2} · HEAD '
-        # 首次使用两步命令不再进 details：390 首屏必须能看到 Bootstrap。
+        # 首次使用三步命令不再进 details：390 首屏必须能看到只读检测与 Bootstrap。
         $script:Html | Should -Not -Match 'class="snapshot-more"'
         $script:Html | Should -Match 'class="first-use"'
         $script:ReviewTemplate | Should -Match 'syncCompactDetails'
@@ -1357,14 +1390,18 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         }
     }
 
-    It '首屏先给无 pwsh 也能跑的 Bootstrap，再给 pwsh 生成' {
+    It '首屏按只读检测 → 安装/修复 → 生成本页三步排列，且不渲染生成者路径' {
         $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
-        $snapshot | Should -Match '首次使用 · 在仓库根目录执行'
+        $snapshot | Should -Match '首次使用 · 三步走'
+        $snapshot | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $snapshot | Should -Match 'powershell -NoProfile -File tools\\Bootstrap\.ps1'
-        $snapshot | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
+        $snapshot | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
+        $snapshot.IndexOf('pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1') | Should -BeLessThan $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1')
         $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $snapshot.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
-        $snapshot | Should -Match '仓库根目录'
-        $snapshot | Should -Match 'Set-Location &#39;'
+        $snapshot | Should -Match '换成你 clone 的位置'
+        $snapshot | Should -Match 'cd &lt;你的克隆目录&gt;'
+        $snapshot | Should -Not -Match 'Set-Location'
+        $snapshot | Should -Not -Match [regex]::Escape($script:RepoRoot)
     }
 
     It '健康态结论限定为生成时快照，不再输出无条件的「健康」' {
@@ -1393,7 +1430,8 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $panel | Should -Match 'powershell -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $panel | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $panel | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
-        $panel | Should -Match 'Set-Location'
+        $panel | Should -Match 'cd &lt;你的克隆目录&gt;'
+        $panel | Should -Not -Match 'Set-Location'
         $html | Should -Match '未返回任何检测项'
         $html | Should -Match '模拟：EnvCheck 未返回数据'
     }
@@ -1482,11 +1520,13 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $html = Format-PreviewHtml -Snapshot $snap
         $panel = Get-StatusPanel $html
         $bulk = [regex]::Match($panel, 'data-copy="([^"]*)" aria-label="复制命令：全部命令').Groups[1].Value
-        $bulk | Should -Match '# 在仓库根目录执行'
+        $bulk | Should -Match '# 先 cd 到你的克隆目录'
         $bulk | Should -Match '# 第一步：一键引导'
         $bulk | Should -Match '# 重新体检'
+        $bulk | Should -Not -Match '<你的克隆目录>'
         $bulk.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $bulk.IndexOf('winget install')
-        $panel | Should -Match 'Set-Location &#39;'
+        $panel | Should -Match 'cd &lt;你的克隆目录&gt;'
+        $panel | Should -Not -Match 'Set-Location'
         $html | Should -Match '(?s)id="appendix".*?仓库根目录'
     }
 
@@ -1510,7 +1550,7 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $verdict | Should -Match 'class="verdict-next" data-verdict-next="actions"'
         $verdict | Should -Match 'class="next-action" href="#actions-title"'
         $verdict | Should -Match '查看需要你处理（\d+ 项）'
-        # 健康态没有动作时，主行动回到首次使用两步。
+        # 健康态没有动作时，主行动回到首次使用三步。
         # 合成「无动作」快照：Get-PreviewSnapshot 会按本机 live 链接追加 wezterm-links 修复动作，
         # 干净 runner 缺 WezTerm 链接时该动作必然出现，会让 verdict-next 走 actions 分支。
         # 本用例只验证「无动作的健康态」，故显式清空 Actions 锁定该分支，不依赖本机部署状态。
@@ -1519,7 +1559,7 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $healthy.Actions = @()
         $healthyVerdict = [regex]::Match((Format-PreviewHtml -Snapshot $healthy), '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
         $healthyVerdict | Should -Match 'class="verdict-next" data-verdict-next="first-use"'
-        $healthyVerdict | Should -Match '按页首两步在本机生成'
+        $healthyVerdict | Should -Match '按页首三步在本机检测并生成'
         # 桌面 1440 不显示该块；≤720px 才显示
         $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
         $template = Get-Content -LiteralPath $templatePath -Raw
@@ -1558,7 +1598,8 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $footer | Should -Match 'powershell -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $footer | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
         $footer | Should -Match '仓库根目录'
-        $footer | Should -Match 'Set-Location'
+        $footer | Should -Match 'cd &lt;你的克隆目录&gt;'
+        $footer | Should -Not -Match 'Set-Location'
         $footer | Should -Match '没有 pwsh 时'
         $panel.IndexOf('actions-footer') | Should -BeGreaterThan $panel.IndexOf('actions-more')
     }
@@ -1665,8 +1706,9 @@ Describe '状态分支守卫（测试纪律：只用合成状态）' {
         @($snap.Actions).Count | Should -BeGreaterThan 0 -Because '必装全缺失必须产生动作'
 
         $html = Format-PreviewHtml -Snapshot $snap
-        # 首屏快照条同时给出无 pwsh 也能跑的 Bootstrap 与 pwsh 生成两步。
+        # 首屏快照条按只读检测 → 安装/修复 → 生成本页三步排列。
         $snapshotBar = [regex]::Match($html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshotBar | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $snapshotBar | Should -Match 'powershell -NoProfile -File tools\\Bootstrap\.ps1'
         $snapshotBar | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
 
@@ -1759,5 +1801,66 @@ Describe '布局整改：01/05 单列与快照通栏栏宽（DEC-050）' {
         foreach ($anchor in @('id="status"', 'id="changes"', 'href="#status"', 'href="#changes"')) {
             $html | Should -Match ([regex]::Escape($anchor))
         }
+    }
+}
+
+Describe '分享版脱敏（-Share，DEC-055）' {
+    BeforeAll {
+        $script:ShareSnapshot = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -Share
+        $script:ShareHtml = Format-PreviewHtml -Snapshot $script:ShareSnapshot
+        $script:LocalHtml = Format-PreviewHtml -Snapshot $script:Snapshot
+        $script:IdentityValues = @(
+            @{ Name = '仓库路径'; Value = "$($script:RepoRoot)" }
+            @{ Name = '用户目录'; Value = "$env:USERPROFILE" }
+            @{ Name = '用户名'; Value = [Environment]::UserName }
+            @{ Name = '主机名'; Value = [Environment]::MachineName }
+        ) | Where-Object { $_.Value -and $_.Value.Length -ge 2 }
+    }
+
+    It '分享版在数据层标记 ShareMode，本机版保持真实值' {
+        $script:ShareSnapshot.ShareMode | Should -BeTrue
+        $script:Snapshot.ShareMode | Should -BeFalse
+        "$($script:ShareSnapshot.RepoRoot)" | Should -BeExactly '<repo>'
+        "$($script:Snapshot.RepoRoot)" | Should -BeExactly $script:RepoRoot
+    }
+
+    It '分享版页面与内嵌 JSON 不含真实仓库路径、用户目录、用户名与主机名' {
+        $blocks = @(
+            $script:ShareHtml
+            [regex]::Match($script:ShareHtml, '(?s)<script type="application/json" id="tc-stable">(.*?)</script>').Groups[1].Value
+            [regex]::Match($script:ShareHtml, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>').Groups[1].Value
+        )
+        foreach ($identity in $script:IdentityValues) {
+            foreach ($block in $blocks) {
+                $block | Should -Not -Match ([regex]::Escape($identity.Value)) -Because "分享版不得含$($identity.Name)"
+            }
+        }
+        $script:ShareHtml | Should -Match '(&lt;|<)repo(&gt;|>)'
+        $script:ShareHtml | Should -Match '(&lt;|<)user(&gt;|>)'
+    }
+
+    It '本机版仍渲染真实路径，供生成者自己排错' {
+        $script:LocalHtml | Should -Match ([regex]::Escape($script:RepoRoot))
+        if ($env:USERPROFILE) { $script:LocalHtml | Should -Match ([regex]::Escape($env:USERPROFILE)) }
+    }
+
+    It '-Check -Share 校验分享版；不带 -Share 时不接受分享版' {
+        $sharePath = Join-Path $TestDrive 'config-preview.share.html'
+        Set-Content -LiteralPath $sharePath -Value $script:ShareHtml -Encoding utf8NoBOM
+        $shareResult = Test-PreviewPage -Path $sharePath -RepoRoot $script:RepoRoot -Share
+        $shareResult.Ok | Should -BeTrue -Because ($shareResult.Issues -join '；')
+        $localResult = Test-PreviewPage -Path $sharePath -RepoRoot $script:RepoRoot
+        $localResult.Ok | Should -BeFalse
+        @($localResult.Issues) | Should -Contain '页面内嵌清单与当前仓库真源不一致（本机版；仓库提交页请用 -Check -Share）：请重跑 tools/New-ConfigPreview.ps1'
+    }
+
+    It '分享版提示符预览不含用户名@主机名（引擎可用时）' {
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -Share
+        if ("$($snap.Prompt.CurrentHtml)" -match 'prompt-empty') {
+            Set-ItResult -Skipped -Because '本机没有可用的提示符引擎，提示符预览未渲染'
+            return
+        }
+        $snap.Prompt.CurrentHtml | Should -Not -Match ([regex]::Escape([Environment]::UserName))
+        $snap.Prompt.CurrentHtml | Should -Not -Match ([regex]::Escape([Environment]::MachineName))
     }
 }

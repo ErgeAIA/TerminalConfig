@@ -989,7 +989,8 @@ function Get-PreviewStableProjection {
         [string]$TemplatePath,
         [string]$PageThemePath,
         [string]$DepsPath,
-        [string]$VersionPath
+        [string]$VersionPath,
+        [switch]$Share
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $version = Get-PreviewVersion -RepoRoot $root -VersionPath $VersionPath
@@ -1074,6 +1075,7 @@ function Get-PreviewStableProjection {
     $projection = [ordered]@{
         schemaVersion = 5
         version       = $version
+        shareMode     = [bool]$Share
         palette       = @($paletteRows)
         deps          = @($depRows)
         groups        = @($groupRows)
@@ -1413,12 +1415,81 @@ function Format-PreviewWingetPrereqHtml {
     '</div>'
 }
 
+function Get-PreviewShareReplacementMap {
+    # 分享版（-Share）在数据层抹掉生成者身份：仓库路径、用户目录、用户名、主机名。
+    # 顺序固定为仓库 → 用户目录 → 用户名 → 主机名，避免用户名替换破坏目录占位。
+    param([string]$RepoRoot)
+    $map = [System.Collections.Generic.List[object]]::new()
+    $add = {
+        param([string]$From, [string]$To)
+        if ($From -and $From.Length -ge 2) { $map.Add([pscustomobject]@{ From = $From; To = $To }) }
+    }
+    if ($RepoRoot) {
+        & $add "$RepoRoot" '<repo>'
+        & $add ($RepoRoot -replace '\\', '/') '<repo>'
+    }
+    $userProfile = "$env:USERPROFILE"
+    if ($userProfile) {
+        & $add $userProfile 'C:\Users\<user>'
+        & $add ($userProfile -replace '\\', '/') 'C:/Users/<user>'
+    }
+    $userName = [Environment]::UserName
+    if (-not $userName) { $userName = "$env:USERNAME" }
+    if ($userName) { & $add $userName '<user>' }
+    $machineName = [Environment]::MachineName
+    if (-not $machineName) { $machineName = "$env:COMPUTERNAME" }
+    if ($machineName) { & $add $machineName '<host>' }
+    return @($map)
+}
+
+function Hide-PreviewIdentityText {
+    param([string]$Text, [object[]]$Map)
+    if (-not $Text) { return $Text }
+    $result = $Text
+    foreach ($entry in @($Map)) {
+        $result = [regex]::Replace($result, [regex]::Escape($entry.From), $entry.To, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+    }
+    return $result
+}
+
+function Hide-PreviewIdentityValue {
+    param($Value, [object[]]$Map)
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [string]) { return (Hide-PreviewIdentityText -Text $Value -Map $Map) }
+    if ($Value -is [System.Collections.IDictionary]) {
+        $copy = if ($Value -is [System.Collections.Specialized.OrderedDictionary]) { [ordered]@{} } else { @{} }
+        foreach ($key in @($Value.Keys)) { $copy[$key] = Hide-PreviewIdentityValue -Value $Value[$key] -Map $Map }
+        return $copy
+    }
+    if ($Value -is [System.Management.Automation.PSCustomObject]) {
+        $props = [ordered]@{}
+        foreach ($property in $Value.PSObject.Properties) {
+            $props[$property.Name] = Hide-PreviewIdentityValue -Value $property.Value -Map $Map
+        }
+        return [pscustomobject]$props
+    }
+    if ($Value -is [System.Collections.IEnumerable]) {
+        # 逗号防止单元素数组被函数输出展开成标量（否则 stable JSON 的 shells/requires 会变形状）
+        $items = @(foreach ($item in $Value) { Hide-PreviewIdentityValue -Value $item -Map $Map })
+        return ,$items
+    }
+    return $Value
+}
+
+function Hide-PreviewIdentity {
+    param($Snapshot, [string]$RepoRoot)
+    $root = if ($RepoRoot) { $RepoRoot } elseif ($Snapshot.PSObject.Properties['RepoRoot']) { "$($Snapshot.RepoRoot)" } else { '' }
+    $map = Get-PreviewShareReplacementMap -RepoRoot $root
+    return Hide-PreviewIdentityValue -Value $Snapshot -Map $map
+}
+
 function Get-PreviewSnapshot {
     param(
         [string]$RepoRoot,
         [int]$Rounds = 5,
         [switch]$SkipStartup,
         [switch]$SkipPrompt,
+        [switch]$Share,
         $EnvCheckOverride,
         $WingetAvailableOverride
     )
@@ -1435,11 +1506,13 @@ function Get-PreviewSnapshot {
     $changelog = Get-PreviewChangelog -RepoRoot $root
     $git = Get-PreviewGit -RepoRoot $root
     $theme = Get-PreviewThemeTokenSet -RepoRoot $root
-    $stable = Get-PreviewStableProjection -RepoRoot $root
+    $stable = Get-PreviewStableProjection -RepoRoot $root -Share:$Share
     $version = Get-PreviewVersion -RepoRoot $root
     $weztermVersion = if (Get-Command wezterm -CommandType Application -ErrorAction SilentlyContinue) { ("$( & wezterm --version 2>$null )").Trim() } else { '未检测' }
 
-    $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
+    # 外层 @() 保证空清单是真正的空数组：if 分支直接返回 @() 会得到 AutomationNull，
+    # 经分享版深拷贝变成 $null，@($null) 计数为 1，会让空清单误走健康明细分支。
+    $envItems = @(if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) })
     $platform = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'windows' } else { 'other' }
     $unsupported = ($platform -ne 'windows') -or ($envCheck.Available -and $null -ne $envCheck.ExitCode -and [int]$envCheck.ExitCode -eq 3)
     $winget = if ($null -ne $WingetAvailableOverride) {
@@ -1483,7 +1556,7 @@ function Get-PreviewSnapshot {
         0 {
             [pscustomobject]@{
                 Class = 'ok'; Label = '生成时健康'; Title = '生成者机器：全部就绪'
-                Text  = '生成时必装项全部正常；可选缺失不影响核心功能。若你不是生成者，请按页首两步在本机生成。'
+                Text  = '生成时必装项全部正常；可选缺失不影响核心功能。若你不是生成者，请按页首三步在本机检测并生成。'
             }
         }
         1 {
@@ -1535,12 +1608,15 @@ function Get-PreviewSnapshot {
         Changelog        = $changelog
         Theme            = $theme
         StableHash       = $stable.Hash
+        StableData       = $stable.Data
+        ShareMode        = [bool]$Share
         Tools            = $tools
         Quick            = $quick
         Actions          = @($actions)
         Verdict          = $verdict
         WeztermVersion   = $weztermVersion
     }
+    if ($Share) { return Hide-PreviewIdentity -Snapshot $snapshot -RepoRoot $root }
     return $snapshot
 }
 
@@ -1596,17 +1672,14 @@ function Format-PreviewInline {
 }
 
 function Get-PreviewRepoRootCommand {
-    param($Snapshot)
-    $path = "$($Snapshot.RepoRoot)"
-    return "Set-Location '$($path -replace "'", "''")'"
+    # 页面给所有用户看，不能渲染生成者的真实克隆路径；统一用尖括号占位。
+    return 'cd <你的克隆目录>'
 }
 
 function Format-PreviewRepoPrereqHtml {
-    param($Snapshot)
-    $command = Get-PreviewRepoRootCommand -Snapshot $Snapshot
+    $command = Get-PreviewRepoRootCommand
     $encoded = ConvertTo-HtmlText $command
-    $aria = ConvertTo-HtmlText "复制命令：$command"
-    return "<div class=""repo-prereq""><span>前提：在<strong>仓库根目录</strong>打开终端</span><code>$encoded</code><button type=""button"" class=""copy"" data-copy=""$encoded"" aria-label=""$aria"">复制</button></div>"
+    return "<div class=""repo-prereq""><span>前提：先 <code>$encoded</code> 到<strong>仓库根目录</strong></span><span class=""repo-hint"">把 &lt;你的克隆目录&gt; 换成你 clone 的位置</span></div>"
 }
 
 function Format-PreviewGuideHtml {
@@ -1628,10 +1701,9 @@ function Format-PreviewGuideHtml {
 }
 
 function Format-PreviewBulkCopyHtml {
-    param($Snapshot, [object[]]$Actions)
+    param([object[]]$Actions)
     $lines = [System.Collections.Generic.List[string]]::new()
-    $lines.Add('# 在仓库根目录执行；路径不同时把下一行替换成你的克隆目录')
-    $lines.Add((Get-PreviewRepoRootCommand -Snapshot $Snapshot))
+    $lines.Add('# 先 cd 到你的克隆目录（仓库根目录），再按顺序执行')
     $lines.Add('# 第一步：一键引导（安装依赖、配置链接、Windows Terminal 设置与复检）')
     $lines.Add('powershell -NoProfile -File tools\Bootstrap.ps1')
     $lines.Add('# 第二步：生成本页（需要 pwsh；若第一步刚装好 PowerShell 7，请先新开终端）')
@@ -1695,7 +1767,7 @@ function Format-PreviewVerdictNextHtml {
 
     $html = [System.Text.StringBuilder]::new()
     $primaryHref = '#first-use'
-    $primaryLabel = '按页首两步在本机生成'
+    $primaryLabel = '按页首三步在本机检测并生成'
     $secondary = ''
     if ((-not $available) -or $unsupported) {
         $primaryHref = '#actions-title'
@@ -1704,7 +1776,7 @@ function Format-PreviewVerdictNextHtml {
     elseif ($count -gt 0) {
         $primaryHref = '#actions-title'
         $primaryLabel = "查看需要你处理（$count 项）"
-        $secondary = '<a class="next-link" href="#first-use">或按页首两步在本机生成</a>'
+        $secondary = '<a class="next-link" href="#first-use">或按页首三步在本机检测并生成</a>'
     }
     $null = $html.Append('<div class="verdict-next" data-verdict-next="' + $(if ($primaryHref -eq '#actions-title') { 'actions' } else { 'first-use' }) + '">')
     $null = $html.Append('<span class="kicker">下一步</span>')
@@ -1715,8 +1787,7 @@ function Format-PreviewVerdictNextHtml {
 }
 
 function Format-PreviewActionsFooterHtml {
-    param($Snapshot)
-    $repoCommand = Get-PreviewRepoRootCommand -Snapshot $Snapshot
+    $repoCommand = Get-PreviewRepoRootCommand
     $encodedRepo = ConvertTo-HtmlText $repoCommand
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append('<div class="actions-footer">')
@@ -1747,13 +1818,13 @@ function Format-PreviewActionsHtml {
     $html = [System.Text.StringBuilder]::new()
     $null = $html.Append((Format-PreviewWingetPrereqHtml -Available $wingetAvailable -Platform $platform))
     $null = $html.Append((Format-PreviewGuideHtml -Snapshot $Snapshot))
-    $null = $html.Append((Format-PreviewBulkCopyHtml -Snapshot $Snapshot -Actions $itemized))
+    $null = $html.Append((Format-PreviewBulkCopyHtml -Actions $itemized))
 
     if ($itemized.Count -eq 0) {
         $optional = @($Snapshot.OptionalMissing)
         $extra = if ($optional.Count -gt 0) { "<p class=""note"">另有 $($optional.Count) 项可选工具未安装，不影响核心功能；见下方健康明细。</p>" } else { '' }
         $null = $html.Append("<div class=""all-clear""><span class=""check"">✓</span><div><strong>生成时无需处理</strong><p>没有需要你执行的修复动作。</p>$extra</div></div>")
-        $null = $html.Append((Format-PreviewActionsFooterHtml -Snapshot $Snapshot))
+        $null = $html.Append((Format-PreviewActionsFooterHtml))
         return $html.ToString()
     }
 
@@ -1807,7 +1878,7 @@ function Format-PreviewActionsHtml {
         $null = $html.Append('</article>')
     }
     $null = $html.Append('</div></details>')
-    $null = $html.Append((Format-PreviewActionsFooterHtml -Snapshot $Snapshot))
+    $null = $html.Append((Format-PreviewActionsFooterHtml))
     return $html.ToString()
 }
 
@@ -2357,8 +2428,6 @@ function Format-PreviewHtml {
     $allMin = ($themeSet.Report | Measure-Object -Property Ratio -Minimum).Minimum
     $themeColorDark = '#{0:x2}{1:x2}{2:x2}' -f $dark.Rgb['bg'][0], $dark.Rgb['bg'][1], $dark.Rgb['bg'][2]
     $themeColorLight = '#{0:x2}{1:x2}{2:x2}' -f $light.Rgb['bg'][0], $light.Rgb['bg'][1], $light.Rgb['bg'][2]
-    $repoSetLocation = ConvertTo-HtmlText (Get-PreviewRepoRootCommand -Snapshot $Snapshot)
-
     $replacements = [ordered]@{
         '{{CSS_VARS}}'          = $cssVars
         '{{FONT_STACK}}'        = $fontStack
@@ -2400,11 +2469,10 @@ function Format-PreviewHtml {
         '{{APPENDIX_WEZTERM}}'  = Format-PreviewWeztermHtml -Snapshot $Snapshot
         '{{APPENDIX_REGEN}}'    = Format-PreviewRegenHtml -Snapshot $Snapshot
         '{{FOOTER}}'            = Format-PreviewFooterHtml -Snapshot $Snapshot
-        '{{STABLE_JSON}}'       = ConvertTo-PreviewJsonForHtml -Value (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot).Data
+        '{{STABLE_JSON}}'       = ConvertTo-PreviewJsonForHtml -Value $(if ($Snapshot.PSObject.Properties['StableData']) { $Snapshot.StableData } else { (Get-PreviewStableProjection -RepoRoot $Snapshot.RepoRoot -Share:$([bool]$Snapshot.ShareMode)).Data })
         '{{SNAPSHOT_JSON}}'     = ConvertTo-PreviewJsonForHtml -Value (ConvertTo-PreviewSnapshotJson -Snapshot $Snapshot)
         '{{MIN_CONTRAST}}'      = $allMin
         '{{CONTRAST_SUMMARY}}'  = $contrastSummary
-        '{{REPO_SETLOCATION}}'  = $repoSetLocation
     }
     $html = $template
     foreach ($key in $replacements.Keys) { $html = $html.Replace($key, [string]$replacements[$key]) }
@@ -2413,11 +2481,26 @@ function Format-PreviewHtml {
 
 # ---------------------------------------------------------------- 校验
 
+function Test-PreviewIdentityLeak {
+    param([string]$Html, [string]$RepoRoot)
+    $issues = [System.Collections.Generic.List[string]]::new()
+    $map = Get-PreviewShareReplacementMap -RepoRoot $RepoRoot
+    $found = @($map | Where-Object { $_.From -and $Html -match [regex]::Escape($_.From) } | ForEach-Object { $_.From })
+    if ($found.Count -gt 0) {
+        $issues.Add("页面仍含生成者身份信息：$($found -join '、')")
+    }
+    if ($Html -match 'C:\\Users\\(?!(?:&lt;|<)user(?:&gt;|>))') { $issues.Add('页面仍含真实用户目录路径（应为 C:\Users\<user>）') }
+    if ($Html -match 'C:/Users/(?!(?:&lt;|<)user(?:&gt;|>))') { $issues.Add('页面仍含真实用户目录路径（应为 C:/Users/<user>）') }
+    if ($Html -match '(?<!<)\b[A-Za-z0-9._-]+@[A-Za-z0-9._-]+\b') { $issues.Add('页面仍含用户名@主机名（应为 <user>@<host>）') }
+    return @($issues)
+}
+
 function Test-PreviewPage {
     param(
         [Parameter(Mandatory)][string]$Path,
         [string]$RepoRoot,
-        [string]$VersionPath
+        [string]$VersionPath,
+        [switch]$Share
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $issues = [System.Collections.Generic.List[string]]::new()
@@ -2444,12 +2527,16 @@ function Test-PreviewPage {
     }
     $embedded = $null
     try { $embedded = $stableMatch.Groups[1].Value | ConvertFrom-Json } catch { $issues.Add('tc-stable 不是合法 JSON') }
-    $current = Get-PreviewStableProjection -RepoRoot $root -VersionPath $VersionPath
+    $current = Get-PreviewStableProjection -RepoRoot $root -VersionPath $VersionPath -Share:$Share
     if ($embedded) {
         $embeddedHash = Get-PreviewStringHash -Text (ConvertTo-SafeJson $embedded)
         if ($embeddedHash -ne $current.Hash) {
-            $issues.Add('页面内嵌清单与当前仓库真源不一致：请重跑 tools/New-ConfigPreview.ps1')
+            $modeHint = if ($Share) { '（分享版）' } else { '（本机版；仓库提交页请用 -Check -Share）' }
+            $issues.Add("页面内嵌清单与当前仓库真源不一致$modeHint：请重跑 tools/New-ConfigPreview.ps1")
         }
+    }
+    if ($Share) {
+        foreach ($leak in @(Test-PreviewIdentityLeak -Html $html -RepoRoot $root)) { $issues.Add($leak) }
     }
     $snapshotMatch = [regex]::Match($html, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>')
     if (-not $snapshotMatch.Success) {

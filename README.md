@@ -1,15 +1,16 @@
 ﻿# TerminalConfig
 
-**一套终端配置，三个终端一致。** PowerShell、Git Bash、WezTerm 定制层的真源都在这个仓库；运行态通过链接（目录 junction / 符号链接）指向这里，改仓库即改生效配置。
+**把 Windows 终端一次性配好。** 这个仓库打包了 PowerShell、Git Bash 与 WezTerm 三套终端配置和常用工具；克隆后按下面三步执行，就能装好依赖、接上配置，并生成一页属于你机器的总览。
 
-> 本仓库承接原 `PSScript` 项目。部署后，`Documents\PowerShell`、`~/.bashrc`、`~/.bash_profile`、`~/.config/wezterm/{config,events}` 均为指向本仓库的链接。
+装完你会得到：统一的提示符与配色、`z` 目录跳转、模糊查找与历史搜索快捷键，以及一页随时可查的健康状态。
+
 ![TerminalConfig 配置情境仪表盘（夜灯主题）](docs/assets/preview/theme-night-1440.jpg)
 
 ## 新用户视角
 
 ### 3 步快速开始
 
-只想尽快生成自己的配置总览页时，页面首屏给了两步最短路径：先 `powershell -NoProfile -File tools\Bootstrap.ps1`，再 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`。
+不确定要不要装？第 1 步只读，看完再决定；页面首屏也按同样顺序给出这三步。
 
 在仓库根目录执行（完整说明、预期输出与排错见 **[docs/getting-started.md](docs/getting-started.md)**）：
 
@@ -17,14 +18,16 @@
 # 1. 只读体检：看缺什么、准备做什么，不改系统
 pwsh -NoProfile -File tools\Invoke-EnvCheck.ps1
 
-# 2. 一键引导：装依赖 → 建链接 → 写 Windows Terminal 设置 → 复检
-pwsh -NoProfile -File tools\Bootstrap.ps1
+# 2. 安装/修复：装依赖 → 建链接 → 写 Windows Terminal 设置 → 自动复检（无 pwsh 也可用）
+powershell -NoProfile -File tools\Bootstrap.ps1
 
-# 3. 新开窗口验收：提示符 / z + TAB / Ctrl+t、Ctrl+r（PowerShell）/ erge（PowerShell）
-erge
+# 3. 生成你的总览页并验收：看到本机健康与待处理项；新开终端后可用 erge 看速查
+pwsh -NoProfile -File tools\New-ConfigPreview.ps1
 ```
 
 - 体检退出码：`0` 必装项全部就绪、`1` 有必装项待处理且至少一项可自动安装/修复、`2` 仍有必装项只能人工处理、`3` 当前不是 Windows。
+- 只有 Windows PowerShell 5.1 时，第 1 步把 `pwsh` 换成 `powershell`（同样只读）。
+- 仓库里提交的 `config-preview.html` 是脱敏分享版（`-Share`）；自己生成默认是本机版，会显示你的真实路径。
 - 需要逐项挑选、预览或只装某几项时，用 `tools\Invoke-EnvSetup.ps1`（支持 `-WhatIf` / `-Only <id>` / `-Yes`）。
 - 只重建链接：`pwsh -NoProfile -File tools\Deploy.ps1`（幂等；会先重新生成两侧产物）。
 
@@ -39,6 +42,8 @@ erge
 - **脚本入口**：`Invoke-EnvCheck.ps1`（只读体检）、`Bootstrap.ps1`（一键引导）、`Invoke-EnvSetup.ps1`（交互安装/修复）、`Deploy.ps1`（建立生效链接）。
 
 ## 维护者视角
+
+> 技术说明：本仓库承接原 `PSScript` 项目。PowerShell、Git Bash、WezTerm 定制层的真源都在这里；部署后，`Documents\PowerShell`、`~/.bashrc`、`~/.bash_profile`、`~/.config/wezterm/{config,events}` 都是指向本仓库的链接（目录 junction / 符号链接），改仓库即改生效配置。
 
 ### 目录结构
 
