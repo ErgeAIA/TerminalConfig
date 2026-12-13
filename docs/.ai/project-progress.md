@@ -22,7 +22,7 @@ description: >
   - 视觉沿用 `--code` 底、`--line` 边框、`--brand-text` 提示符、`--dim` 注释；删除 32/68 分栏与旧 `.first-use-head/.first-use-title/.first-use-repo/.first-use-steps/.first-use-step/.step-label/.step-desc/.snapshot-cmd`；`.repo-prereq` 仍用于动作引导与失败面板，保留
   - 响应式：≥1024px 面板满内容列宽；≤720px 每行改 grid（prompt/cmd/copy 首行、注释次行），复制按钮 44px，390 无横向溢出
   - `Preview.Tests.ps1`：重写通栏结构用例，新增「首屏终端会话块（DEC-052，合成快照）」两条（三行结构 + 每行 aria-label；复制全部三行顺序/无注释）；总数 246 → **248**，状态分支守卫保持 3 条，既有断言未放宽
-  - 验证：`New-ConfigPreview.ps1` **297.4 KB**、`-Check` 一致（stable `af2896bdff7d`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Invoke-Tests.ps1 -Lint` **248/248** + PSScriptAnalyzer clean；干净 runner 模拟（deps oh-my-posh target 改不存在，按 SHA256 恢复、`git diff` 为空）**248/248**
+  - 验证：`New-ConfigPreview.ps1` **297.3 KB**、`-Check` 一致（stable `af2896bdff7d`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Invoke-Tests.ps1 -Lint` **248/248** + PSScriptAnalyzer clean；干净 runner 模拟（deps oh-my-posh target 改不存在，按 SHA256 恢复、`git diff` 为空）**248/248**
   - Playwright 1440/1024/820/768/390：`scrollWidth == clientWidth`；面板宽 1132/976/772/720/358（等于内容列宽）、面板高 189/189/189/189/276.6；三条命令 `code.scrollWidth == code.clientWidth`；复制按钮 32px（桌面）/44px（≤720）；「复制全部」aria-live 为三行命令且无注释；控制台 0 错误
   - 截图：重拍 README 夜灯/晨光 1440、390，`og-1200x630.jpg`，以及 `first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`dashboard-*`、`layout-snapshot-*` 中展示该通栏的当前页/合成态图；历史 `snapshot-bar-*` / `snapshot-attribution-*` / `snapshot-separator-*` 保留为既往 DEC 记录
   - 未验证：Owner 观感验收；GitHub Actions 未重跑（本地提交不推送）；>1600px 与 125%/150% 缩放未复测

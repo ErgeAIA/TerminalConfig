@@ -5,7 +5,7 @@ project: TerminalConfig
 updated: 2026-12-13
 description: >
   快照通栏改为说明一行 + 通栏终端面板（三行命令、行尾注释、逐行复制与复制全部）；
-  Pester 248/248，页面 297.4 KB，本地提交不推送。
+  Pester 248/248，页面 297.3 KB，本地提交不推送。
 ---
 
 # 交接：首屏首次使用终端会话式（DEC-052）
@@ -21,7 +21,7 @@ Owner 在三个原型中选定 **B 终端会话**：说明压成一行，下面�
 | ---- | ---- |
 | `tools/preview/preview.template.html` | `.snapshot-copy` 改为一行（flag + sub，可换行）；新增 `.term-panel`（`--code` 底、`--line` 边框、12px 圆角）、`.term-head/.term-title/.term-line/.term-prompt/.term-comment`；三行命令与逐行复制；「复制全部」`data-copy` 用 `&#10;` 连接三条命令、不含注释；删除 `@media (min-width:1024px)` 的 32/68 与旧 `.first-use-*`、`.step-*`、`.snapshot-cmd` |
 | `tools/env/tests/Preview.Tests.ps1` | 重写通栏结构用例；新增「首屏终端会话块（DEC-052，合成快照）」两条（三行结构 + 每行 aria-label；复制全部三行顺序/无注释）；总数 246 → 248；`-Lint` 小字档计数 16 → 17（新增 `.term-prompt`） |
-| `config-preview.html` | 重新生成（297.4 KB，stable `af2896bdff7d`） |
+| `config-preview.html` | 重新生成（297.3 KB，stable `af2896bdff7d`） |
 | `docs/assets/preview/` | 重拍展示该通栏的当前页/合成态图：`first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`dashboard-*`、`layout-snapshot-*`；README 夜灯/晨光 1440、390 与 `og-1200x630.jpg` |
 | `DESIGN.md` / `CHANGELOG.md` / `docs/.ai/{decision-log,project-progress}.md` | 记录新组件口径、本轮变更与验证结果 |
 
@@ -63,10 +63,10 @@ scrollWidth == clientWidth：390 390/390、320 320/320、768 768/768、820 820/8
 
 ```text
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1
-OK: 已生成 ...config-preview.html (297.4 KB)
+OK: 已生成 ...config-preview.html (297.3 KB)
 
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check
-OK: 页面与清单真源一致（297.4 KB · stable=af2896bdff7d）
+OK: 页面与清单真源一致（297.3 KB · stable=af2896bdff7d）
 
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Contrast
 OK: 夜灯 40 组全部达标（最低 3.91:1）

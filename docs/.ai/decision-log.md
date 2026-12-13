@@ -29,7 +29,7 @@ description: >
   - **测试**：重写通栏结构用例并新增「首屏终端会话块（DEC-052，合成快照）」两条用例；合成快照用 `Get-PreviewSnapshot -EnvCheckOverride` + `-WingetAvailableOverride`，并过滤 `wezterm-*` 注入动作。
 - **取舍依据**：不保留 32/68 分栏，是因为本轮目标明确要求说明不占左栏、面板满内容列宽；终端面板在 1024 下宽 976px，三条命令与注释均完整显示，比右栏约 650px 更稳。移动端选择「注释移到命令下一行」而不是隐藏注释，因为任务要求保留行尾注释的信息量；代价是 390 下每条命令行高增至 61–78px，但无横向溢出。
 - **验证**：
-  - `New-ConfigPreview.ps1` 生成 **297.4 KB**；`-Check` 一致（stable `af2896bdff7d`）；`-Contrast` 夜灯/晨光各 **40/40**（最低 3.91:1 / 3.45:1），终端三种前景 `text / card`、`text-muted / card`、`brand-text / card` 均 ≥4.5:1。
+  - `New-ConfigPreview.ps1` 生成 **297.3 KB**；`-Check` 一致（stable `af2896bdff7d`）；`-Contrast` 夜灯/晨光各 **40/40**（最低 3.91:1 / 3.45:1），终端三种前景 `text / card`、`text-muted / card`、`brand-text / card` 均 ≥4.5:1。
   - Pester 本机 **248/248** + PSScriptAnalyzer clean；干净 runner 模拟（`deps.json` 的 oh-my-posh detect/verify target 改不存在，跑完按 SHA256 恢复、`git diff` 为空）**248/248**；状态分支守卫保持 3 条，总数由 246 增至 248。
   - Playwright 实测 1440/1024/820/768/390（另含 320）：页面 `scrollWidth == clientWidth`；面板宽 1132/976/772/720/358，等于各档内容列宽；面板高 189/189/189/189/276.6（320 为 312.3）；三条命令 `code.scrollWidth == code.clientWidth` 全部成立；复制按钮桌面 32px、≤720px 44px；「复制全部」的 aria-live 文本为三行命令、顺序正确且无注释；控制台 0 错误。
   - 截图：README 夜灯/晨光 1440、390，`og-1200x630.jpg`，`first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`dashboard-*`、`layout-snapshot-*` 中展示该通栏的当前页/合成态图。
