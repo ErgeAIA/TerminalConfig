@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 v0.1.1 收口：主检出重生成分享版页面并重拍当前截图（DEC-058）
+  - PR #1 / 分支 `release/v0.1.1` 已存在（HEAD `00e4343`），本轮接管收口，不新建分支/PR
+  - 发现并修复：worktree 生成的 `config-preview.html` 含主检出绝对路径 `D:\Workspace\Code\TerminalConfig`，主检出 `-Check -Share` 失败；在项目工作区 `-Share` 重生成后页面回到健康态（退出码 0、待处理 0），身份值 grep 0 命中
+  - 页面 307,627 bytes（300.4 KiB）≤ 320 KiB；`-Check -Share` 一致（stable `a9fb19fb8587`）；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）
+  - 门禁：Pester **255/255** + PSScriptAnalyzer clean、`Test-GroupManifest` 34 组、`New-ProfileArtifact -Check` 一致
+  - 截图：从主检出健康分享版页面按既有 Playwright recipe 重拍 15 张当前展示图（hero 5 / dashboard 6 / theme 3 / og 1），尺寸与质量保持原值；历史 DEC 证据图保留
+  - PR CI 最近一次成功：run 49127792648（HEAD `00e4343`）251 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean
+  - 未验证：本轮新提交推送后的 PR checks；Owner 观感；合并 / tag / Release 未执行
 - **最后更新**：2026-12-13 v0.1.1 发版 PR 准备（DEC-057）
   - 分支 `release/v0.1.1`（基线 `19cbc9b`）：`VERSION` 0.1.0 → 0.1.1；CHANGELOG 2026-12-13「修复」补 BUG-007；新建 `docs/release/v0.1.1.md` 与 `v0.1.1-checklist.md`，只覆盖 tag 后 3 个提交
   - `config-preview.html` 用 `-Share` 重新生成，页面显示 `v0.1.1`；页面 311,840 bytes（304.5 KiB）≤ 320 KiB；`-Check -Share` 一致（stable `a9fb19fb8587`）

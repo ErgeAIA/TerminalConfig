@@ -16,6 +16,17 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-058: v0.1.1 收口：主检出重生成分享版页面并重拍当前截图
+
+- **日期**：2026-12-13
+- **背景**：DEC-057 在隔离 worktree 完成初版后，复核发现两处问题：① worktree 的 live 链接指向主检出 `D:\Workspace\Code\TerminalConfig`，`-Share` 只替换当前检出根与用户目录，页面把主检出绝对路径原样写入，主检出 `-Check -Share` 直接失败；② DEC-057 记录的截图只在旧图上更新版本字符串，stamp 与 HEAD 仍是旧值。PR #1 已存在（HEAD `00e4343`），本轮不新建分支/PR，在项目工作区接管收口。
+- **决策**：
+  - 在项目工作区 `D:\Workspace\Code\TerminalConfig` checkout `release/v0.1.1`，用 `-Share` 重新生成 `config-preview.html`；主检出 live 链接健康，页面回到「生成时健康 · 退出码 0 · 待处理 0」。
+  - 按既有 Playwright recipe 从该页面重拍 15 张当前展示截图（hero 5、dashboard 6、theme 3、og 1），尺寸/质量保持原值；历史 DEC 证据图保留原状，避免改写既往决策现场。
+  - 发布说明与预检清单的验证数字改为本轮主检出实测；DEC-057 的 worktree 数字保留为历史，不回写。
+- **验证**：`-Check -Share` `OK: 页面与清单真源一致（300.4 KB · stable=a9fb19fb8587）`；页面 307,627 bytes ≤ 327,680；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；Pester **255 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`Test-GroupManifest` `groups=20 helpGroups=14 total=34`；`New-ProfileArtifact -Check` 一致；分享版页面真实身份值 grep 0 命中（`D:\Workspace\Code\TerminalConfig`、`C:\Users\GigaByte`、`MELI55A`、`GigaByte`）。PR CI 最近一次成功 run 49127792648（HEAD `00e4343`）：251 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean，`-Check -Share` stable 一致。
+- **未验证**：Owner 观感验收；本轮新提交推送后的 PR checks 由协调员/后续确认；合并、tag、Release 未执行。
+
 ## DEC-057: v0.1.1 发版准备：版本号、分享版页面与截图同步
 
 - **日期**：2026-12-13
