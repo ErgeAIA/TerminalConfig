@@ -23,7 +23,7 @@ Owner 截图指出三处分栏失衡：01 左侧 verdict 卡被右侧高动作�
 | ---- | ---- |
 | `tools/preview/preview.template.html` | `.status-grid` → `1fr`；`.changes-grid` → `1fr`，提交卡移到变更日志之上；新增 `@media (min-width:1024px)` 快照通栏 `32fr/68fr`；≤720px 规则未动 |
 | `tools/env/tests/Preview.Tests.ps1` | 既有通栏用例新增桌面 32/68 断言；新增布局 Describe 3 条；总数 243 → 246 |
-| `config-preview.html` | 重新生成（295.8 KB，stable `2cb14c03f7d0`） |
+| `config-preview.html` | 重新生成（296.7 KB，stable `2cb14c03f7d0`） |
 | `docs/assets/preview/` | 新增 layout-* 章节截图；重拍 README/晨光首屏、og 与展示 01 旧布局的当前页/合成态截图 |
 | `DESIGN.md` / `CHANGELOG.md` / `docs/.ai/{decision-log,project-progress}.md` | 记录布局口径与本轮结果 |
 
@@ -49,18 +49,18 @@ scrollWidth == clientWidth：所有宽度成立
 快照命令代码区 clientWidth==scrollWidth：1440 353/368；1024 353/368；390 285/285
 快照通栏高度：1440 203.6（改前同）/ 1024 236.2（改前同）
 01 状态区高度：1440 1077.1（改前 957.7，+119.4）/ 1024 1114（改前 995.9）
-05 变更区高度：1440 1447.3（改前 1526.3，-79）
-页面总高：1440 8437（改前 8417，+20）
+05 变更区高度：1440 1539.8（布局改前的 1526.3 因新增 4 条 CHANGELOG 条目而略增）
+页面总高：1440 8549（改前 8417，+132，主要来自新增 CHANGELOG 条目）
 ```
 
 ## 门禁（实际输出）
 
 ```text
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1
-OK: 已生成 ...config-preview.html (295.8 KB)
+OK: 已生成 ...config-preview.html (296.7 KB)
 
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check
-OK: 页面与清单真源一致（295.8 KB · stable=2cb14c03f7d0）
+OK: 页面与清单真源一致（296.7 KB · stable=2cb14c03f7d0）
 
 $ pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Contrast
 OK: 夜灯 40 组全部达标（最低 3.91:1）
