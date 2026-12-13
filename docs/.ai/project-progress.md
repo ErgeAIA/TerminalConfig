@@ -17,6 +17,11 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 修复 CI 干净 runner 的 P3 状态依赖断言（DEC-045 / BUG-005）
+  - `tools/env/tests/Preview.Tests.ps1`：用例改为「处理卡片不嵌套非法 p，all-clear 的正文与 note 并列」；真实页面按当前状态校验 all-clear 兄弟结构或动作卡分支；用 `New-FakeSnapshot` + `Format-PreviewHtml` 合成「无动作 + 有可选」「无动作 + 无可选」「有修复动作」三态逐一锁定结构，未放宽为恒真断言；新增 `Get-ActionsPanel` 提取面板。用例总数仍 **226**
+  - 复现与验证：干净条件模拟（临时把 `deps.json` 的 oh-my-posh detect/verify target 改为不存在，运行后按原 SHA256 恢复，`git diff` 为空）→ Pester **226/226**；健康态 `Invoke-Tests.ps1 -Lint` **226/226** + PSScriptAnalyzer clean；`-Check` 一致（282.8 KB，stable `41ef8644c11a`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）
+  - 探针证据：干净态 `Actions=1` / 面板 actions 分支 / 非法 `<p>` 嵌套 0；健康态 `Actions=0` / all-clear / 嵌套 0
+  - 未验证：GitHub Actions run 未重跑，需推送后确认；未改页面行为、文案、模板与生成器
 - **当前分支**：main（跟踪 origin/main）
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；无上下文评审 P1/P2/P3 已修复（DEC-043 / DEC-044）；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI

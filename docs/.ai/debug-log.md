@@ -51,3 +51,12 @@ description: >
 - **修复**：主题与文件改为从已解析清单推导——`brand.prompt` 为 `loaded` 或 `skipped` 时都读 `poshTheme`，设置 `CurrentTheme` / `ConfigPath` / `CurrentFile` / `CurrentCommand`；`Engine` 仅在 `loaded` 时为 `oh-my-posh`，`skipped` 时保持 `none` 并新增 `EngineMissing = true`、`ThemeConfigured = true`。页面在引擎缺失时显示「当前引擎：引擎缺失（未生效）」「当前主题：已配置：unicorn · 引擎缺失未生效」并附原因；主题 pill 改为按清单全量渲染（不再要求有可渲染 HTML），无预览时给出说明。`brand.prompt` 为 `disabled` 时仍保持 `unknown`，不把用户主动关闭的组说成当前主题。`erge profile theme` 未改。
 - **验证限制**：本机有 oh-my-posh，无法真实卸载复现；用合成计划（`Status=skipped`）先把新断言跑红，再改产品代码转绿；另用 `Invoke-EnvCheck -Json` 的真实清单把 oh-my-posh 状态改为 `Missing`，经 `Get-PreviewSnapshot -EnvCheckOverride` 生成完整页面并截图。未在 GitHub Actions 上实跑。
 - **教训**：页面展示的「当前值」应来自清单/选择层这类确定输入，而不是「本机工具是否装好」这类运行时结果；运行时只决定「是否生效」。测试断言同样要按清单推导，环境差异只用来切换生效状态分支，不能作为期望值的来源。
+
+## BUG-005: CI 干净 runner 上「无需处理」结构断言失败（状态依赖）
+
+- **日期**：2026-12-13
+- **现象**：推送 `8d50d48` 后 CI run 49071001579 的「环境模块测试与干净运行冒烟」失败：Pester 222 passed / 1 failed / 3 skipped，唯一失败在 `Preview.Tests.ps1:1076`：`$script:Html | Should -Match '没有需要你执行的修复动作。</p><p class="note">'`。本机同版本 226/226。
+- **根因**：该断言直接匹配 all-clear 分支的运行期文案。干净 runner 缺 oh-my-posh 等必装依赖，`Actions.Count > 0`，「需要你处理」面板渲染动作卡而不是全清提示，字面量自然不存在；本机恰好无必修动作，断言才成立。属于把「本机健康状态」写进测试期望，与 DEC-038 / BUG-004 同类。
+- **修复**：只改测试。把断言改为结构不变量：`<p …>` 闭合前不得再出现 `<p`；并用 `New-FakeSnapshot` + `Format-PreviewHtml` 合成「无动作 + 有可选」「无动作 + 无可选」「有修复动作」三种输入，分别锁定 all-clear 的正文与 note 为并列兄弟、无 note 分支不补 note、动作卡分支不出现全清文案。真实页面按当前状态走对应分支断言，两种状态都成立。
+- **验证限制**：本机无法真实卸载全部必装依赖重启 runner；用「临时修改 `deps.json` 的 oh-my-posh detect/verify target 为不存在 → 跑完整 Pester → 按原哈希恢复」模拟缺依赖，得到 226/226，且探针确认该态 `Actions=1`、走动作卡分支、非法 `<p>` 嵌套 0。GitHub Actions 未重跑。
+- **教训**：测试期望只能来自确定输入或结构约束，不能来自「本机恰好健康」这类运行时状态。页面有多健康状态分支时，应显式合成每种分支输入并分别断言，而不是挑一个本机路径断言字面量。

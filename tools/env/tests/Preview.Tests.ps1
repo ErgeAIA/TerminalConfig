@@ -1057,6 +1057,12 @@ Describe '无上下文评审 P3：十二项收尾' {
             $lo = [math]::Min($l1, $l2)
             return [math]::Round(($hi + 0.05) / ($lo + 0.05), 2)
         }
+        function Get-ActionsPanel {
+            param([string]$Html)
+            $match = [regex]::Match($Html, '(?s)<h3 id="actions-title">需要你处理</h3>(.*?)<div class="panel health-panel">')
+            if (-not $match.Success) { throw '未找到「需要你处理」面板' }
+            return $match.Groups[1].Value
+        }
     }
 
     It '导航内边距与内容列一致：桌面 24px、≤720px 16px' {
@@ -1072,9 +1078,54 @@ Describe '无上下文评审 P3：十二项收尾' {
         $script:P3Template | Should -Match '\.health-ok\[open\] \.when-closed\{display:none\}'
     }
 
-    It '无需处理卡片改为并列 p，不再嵌套' {
-        $script:Html | Should -Match '没有需要你执行的修复动作。</p><p class="note">'
-        $script:Html | Should -Not -Match '没有需要你执行的修复动作。<p'
+    It '处理卡片不嵌套非法 p，all-clear 的正文与 note 并列' {
+        # 非法 p 嵌套：<p …> 闭合前又出现 <p（不依赖本机健康状态）。
+        $nestedP = '(?s)<p\b[^>]*>(?:(?!</p>).)*?<p\b'
+
+        # 真实页面：两个健康状态下该面板都不得嵌套；全清文案只在无动作时出现。
+        $realPanel = Get-ActionsPanel $script:Html
+        $realPanel | Should -Not -Match $nestedP
+        if ($realPanel -match '没有需要你执行的修复动作。') {
+            $realPanel | Should -Match '<p>没有需要你执行的修复动作。</p><p class="note">另有 \d+ 项可选工具未安装'
+        }
+        else {
+            $realPanel | Should -Match '<article class="action action-(?:warn|danger)">'
+            $realPanel | Should -Not -Match 'class="note"'
+        }
+
+        # 分支一：无动作 + 有可选未装 → 正文与 note 为并列兄弟节点。
+        $optionalItem = [pscustomobject]@{ Id = 'jq'; Name = 'jq'; State = 'OptionalMissing'; Purpose = 'JSON 处理' }
+        $healthy = New-FakeSnapshot -PlanGroups @()
+        $healthy.Actions = @()
+        $healthy.OptionalMissing = @($optionalItem)
+        $healthyPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $healthy)
+        $healthyPanel | Should -Match '<p>没有需要你执行的修复动作。</p><p class="note">另有 1 项可选工具未安装，不影响核心功能；见下方健康明细。</p>'
+        $healthyPanel | Should -Not -Match $nestedP
+
+        # 分支二：无动作 + 无可选未装 → 只输出正文，不补 note。
+        $quiet = New-FakeSnapshot -PlanGroups @()
+        $quiet.Actions = @()
+        $quiet.OptionalMissing = @()
+        $quietPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $quiet)
+        $quietPanel | Should -Match '<p>没有需要你执行的修复动作。</p></div></div>'
+        $quietPanel | Should -Not -Match 'class="note"'
+        $quietPanel | Should -Not -Match $nestedP
+
+        # 分支三：有修复动作（干净 runner）→ 不出现全清文案，动作卡正文不嵌套。
+        $fixing = New-FakeSnapshot -PlanGroups @()
+        $fixing.Actions = @([pscustomobject]@{
+                Id       = 'fzf'
+                Name     = 'fzf'
+                Action   = 'Install'
+                Detail   = '安装 fzf'
+                Command  = 'winget install --id junegunn.fzf --exact'
+                Source   = 'test'
+            })
+        $fixing.OptionalMissing = @($optionalItem)
+        $fixingPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $fixing)
+        $fixingPanel | Should -Not -Match '没有需要你执行的修复动作。'
+        $fixingPanel | Should -Match '<article class="action action-warn">.*?<p>安装 fzf</p>'
+        $fixingPanel | Should -Not -Match $nestedP
     }
 
     It '折叠行有 hover 背景，复制与筛选控件有按压态' {
