@@ -222,3 +222,7 @@ CI 只覆盖检测、单测、生成物比对与脚本语法解析，真实安�
 - [决策日志](docs/.ai/decision-log.md)：关键取舍（DEC-NNN）。
 - [交接文档](docs/handoff/)：历次会话交接。
 - [变更日志](CHANGELOG.md)：版本变更记录。
+
+## 许可证
+
+MIT © 2026 ErgeAIA · 详见 [LICENSE](LICENSE)
