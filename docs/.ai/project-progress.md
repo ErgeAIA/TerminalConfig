@@ -17,6 +17,11 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 测试纪律约定 + 状态分支守卫（DEC-049）
+  - `AGENTS.md` 新增 `## Testing & Gates`：运行态 Pester 用例必须用合成快照 fixture（`Get-PreviewSnapshot -EnvCheckOverride` 或显式构造状态），禁止断言本机实时生成物；说明 `-EnvCheckOverride` 仍按 live 链接注入 `wezterm-*` 动作、期望零动作须过滤；新增/修改用例须在干净 runner（缺依赖/无引擎/非 Windows/无 live 链接）通过；反面案例 DEC-045、DEC-047（BUG-005 / BUG-006）
+  - `tools/env/tests/Preview.Tests.ps1` 新增「状态分支守卫（测试纪律：只用合成状态）」Describe 3 条：全新机器（首屏 Bootstrap + 动作卡命令非空 + 无 all-clear + verdict→actions）、EnvCheck 失败（无「无需处理」+ 重跑入口 + 未检测）、exit 3（声明不支持 + 无 winget/all-clear + 环境不支持）；fixture 固定 `-WingetAvailableOverride $true` 并过滤 `wezterm-*` 注入，不读本机 EnvCheck；用例总数 240 → **243**
+  - 验证：本机 `Invoke-Tests.ps1 -Lint` **243/243** + PSScriptAnalyzer clean；干净 runner 模拟（deps oh-my-posh detect/verify target 改不存在，按 SHA256 恢复、`git diff` 空）**243/243**；`-Check` 一致（295.1 KB，stable `9fb6e3fcc527`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）
+  - 未验证：GitHub Actions 未重跑；本地提交不推送
 - **最后更新**：2026-12-13 修复 P2 批次引入的 CI 红（DEC-048 / BUG-006）
   - 根因：`Preview.Tests.ps1` 的「verdict 内有移动端下一步」健康态用例，`Get-PreviewSnapshot` 除 `-EnvCheckOverride` 外仍按本机 live 链接注入 `wezterm-links` 修复动作；本机 WezTerm 链接就位→0 动作→`first-use`，干净 runner 缺链接→1 动作→`actions`，断言 `data-verdict-next="first-use"` 失败（CI run 49080114598，236 passed / 1 failed / 3 skipped）
   - 修复：只改测试——健康态 fixture 在 `Get-PreviewSnapshot` 后显式 `$healthy.Actions = @()` 锁定「无动作」分支；动作分支仍由 `New-FakeEnvItems -AllMissing` 覆盖；未动模板/生成器/文案，断言未放宽

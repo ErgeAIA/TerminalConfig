@@ -43,6 +43,13 @@ YOU MUST 每次只推进一个阶段，完成即停，等用户验证
 | 直接加载仓库配置 | `. D:\Workspace\Code\TerminalConfig\PowerShell\Microsoft.PowerShell_profile.ps1` | README.md |
 | 生成配置总览页 | `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` | 产物 `config-preview.html` |
 
+## Testing & Gates
+
+IMPORTANT: 任何涉及运行状态的 Pester 用例必须使用合成快照 fixture（`Get-PreviewSnapshot -EnvCheckOverride` 或显式构造的状态对象），禁止直接断言本机实时生成物（本机 EnvCheck 结果、live 链接、已装引擎、winget 是否存在等）。
+- `Get-PreviewSnapshot -EnvCheckOverride` 只替换 EnvCheck 结果，仍会按 live 链接注入 `wezterm-*` 动作；凡期望「零动作 / 健康态」的用例，必须显式清空或过滤这些注入动作。
+- 新增或修改的用例必须能在干净 runner（缺依赖、无提示符引擎、非 Windows 状态、无 live 链接）下通过；状态分支请在 `tools/env/tests/Preview.Tests.ps1` 的「状态分支守卫」组里覆盖（全新机器 / EnvCheck 失败 / exit 3）。
+- 反面案例：DEC-045、DEC-047 两次 CI 红都是「断言本机健康态」造成的（BUG-005 / BUG-006）；本机全绿不代表干净 runner 全绿。
+
 ## Conventions
 
 | 观察到的现象 | 要求 Agent 的行为 |

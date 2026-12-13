@@ -16,6 +16,18 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-049: 测试纪律：运行态 Pester 用例只用合成快照，并新增状态分支守卫组
+
+- **日期**：2026-12-13
+- **背景**：DEC-045（BUG-005）与 DEC-047（BUG-006）两次 CI 红同源——用例把「本机健康态」写进断言，干净 runner 缺依赖或缺 live 链接时分支出走，被断言的文案/结构不存在。Owner 批准把这条纪律固化进 AGENTS.md，并在 Preview 测试里加守卫组，防止状态分支改动悄悄回退。
+- **决策**：
+  - AGENTS.md 新增 `## Testing & Gates`：任何涉及运行状态的 Pester 用例必须用合成快照 fixture（`Get-PreviewSnapshot -EnvCheckOverride` 或显式构造的状态），禁止直接断言本机实时生成物；写明 `-EnvCheckOverride` 仍会按 live 链接注入 `wezterm-*` 动作，期望「零动作 / 健康态」时须清空或过滤；新增/修改用例必须能在干净 runner（缺依赖、无引擎、非 Windows、无 live 链接）通过；反面案例 DEC-045、DEC-047（BUG-005 / BUG-006）。
+  - `tools/env/tests/Preview.Tests.ps1` 新增 `状态分支守卫（测试纪律：只用合成状态）` Describe 共 3 条：① 全新机器（必装全缺失）——首屏快照条含 Bootstrap + pwsh 两步、每张动作卡有非空命令或明确入口、无 all-clear、verdict 指向 actions；② EnvCheck 失败——`data-env-state="unknown"`、无「无需处理」、给出 powershell + pwsh 重跑入口、Verdict「未检测」；③ exit 3——`data-env-state="unsupported"`、声明「仅支持 Windows 10/11」、无 `winget install` / 无 winget 前置 / 无 all-clear、给出重跑入口、Verdict「环境不支持」。
+  - 守卫 fixture 只喂合成 EnvCheck：固定 `-WingetAvailableOverride $true` 并过滤 `wezterm-*` 注入动作，不读本机 EnvCheck、live 链接或 winget 存在性；用例总数 240 → 243。
+- **取舍依据**：守卫组独立成 Describe 并自带 fixture，而不是塞进 DEC-046 组，目的是让「测试纪律」这条约束自洽、状态分支改动时单独变红，且不依赖其他 Describe 的 helper 作用域。过滤 `wezterm-*` 而非断言其存在，是因为守卫验证的是三种 EnvCheck 状态分支，live 链接属于另一维度。未把守卫做成「读取真实页面再分支断言」，因为那正是要禁止的做法。
+- **验证**：本机 `Invoke-Tests.ps1 -Lint` → **243/243** + PSScriptAnalyzer clean；干净 runner 模拟（临时把 `deps.json` 的 oh-my-posh detect/verify target 改为不存在，跑后按原 SHA256 恢复、`git diff` 为空）→ **243/243**；`New-ConfigPreview.ps1 -Check` 一致（295.1 KB，stable `9fb6e3fcc527`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）。
+- **未验证**：GitHub Actions 未重跑（推送后确认）。
+
 ## DEC-048: 修复 P2 批次引入的 CI 红：verdict-next 健康态断言改为合成「无动作」快照
 
 - **日期**：2026-12-13

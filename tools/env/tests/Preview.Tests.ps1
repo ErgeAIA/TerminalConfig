@@ -1491,3 +1491,135 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         (ConvertTo-Json -InputObject $projection.Data -Depth 8 -Compress) | Should -Not -Match '"head"'
     }
 }
+
+# 测试纪律守卫：三种合成状态必须各自锁定关键不变量。
+# 本组只使用合成 EnvCheck（New-GuardOverride），不读取本机真实 EnvCheck；
+# 同时移除 live 链接注入的 wezterm-* 动作并固定 winget 检测，确保在干净 runner 可复现。
+# 状态分支（全新 / 失败 / exit 3）改动时，本组应第一时间变红。
+Describe '状态分支守卫（测试纪律：只用合成状态）' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'tools\env\TerminalEnv.psm1') -Force
+
+        function New-GuardEnvItems {
+            param([switch]$AllMissing)
+            $items = foreach ($dep in @($script:Deps.dependencies)) {
+                $required = [bool]$dep.required
+                $state = if (-not $AllMissing) { 'Ok' } elseif ($required) { 'Missing' } else { 'OptionalMissing' }
+                [pscustomobject]@{
+                    Id         = "$($dep.id)"
+                    Name       = "$($dep.name)"
+                    Purpose    = "$($dep.purpose)"
+                    Required   = $required
+                    Scope      = "$($dep.scope)"
+                    Admin      = [bool]$dep.admin
+                    WingetId   = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+                    RepairType = if ($dep.PSObject.Properties['repair']) { "$($dep.repair.type)" } else { '' }
+                    State      = $state
+                    Detected   = ''
+                    Expected   = "$($dep.detect.target)"
+                    Detail     = if ($state -eq 'Ok') { '' } elseif ($state -eq 'OptionalMissing') { '可选未装' } else { '命令不在 PATH' }
+                }
+            }
+            return @($items)
+        }
+
+        function New-GuardOverride {
+            param([object[]]$Items, [int]$ExitCode = 1, [bool]$Available = $true, [string]$ErrorText = '')
+            $plan = ConvertTo-TerminalEnvPlan -State @($Items)
+            $data = [pscustomobject]@{
+                environment = [pscustomobject]@{ GeneratedAt = '2000-01-01T00:00:00.0000000+00:00' }
+                items       = @($Items)
+                plan        = [pscustomobject]@{ Actions = @($plan.Actions); Summary = $plan.Summary }
+            }
+            return [pscustomobject]@{
+                Available = $Available
+                ExitCode  = if ($Available) { $ExitCode } else { $null }
+                Data      = if ($Available) { $data } else { $null }
+                Error     = $ErrorText
+            }
+        }
+
+        function New-GuardSnapshot {
+            param([object]$Override)
+            $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt `
+                -EnvCheckOverride $Override -WingetAvailableOverride $true
+            # 守卫只测 Windows 产品分支：固定平台，避免在非 Windows runner 上把分支翻成 unsupported。
+            $snap.Platform = 'windows'
+            # 去掉与本机 live 链接相关的注入动作，守卫只看合成 EnvCheck 产生的动作。
+            $snap.Actions = @($snap.Actions | Where-Object { "$($_.Id)" -notlike 'wezterm-*' })
+            return $snap
+        }
+
+        function Get-GuardPanel {
+            param([string]$Html)
+            $match = [regex]::Match($Html, '(?s)<h3 id="actions-title">需要你处理</h3>(.*?)<div class="panel health-panel">')
+            if (-not $match.Success) { throw '未找到「需要你处理」面板' }
+            return $match.Groups[1].Value
+        }
+    }
+
+    It '守卫 · 全新机器：首屏含 Bootstrap、动作卡命令非空、无 all-clear' {
+        $override = New-GuardOverride -Items (New-GuardEnvItems -AllMissing) -ExitCode 1
+        $snap = New-GuardSnapshot $override
+        # 合成态自检：没有任何 Ok 项，且动作全部来自注入的必装缺失。
+        @($snap.EnvItems | Where-Object { "$($_.State)" -eq 'Ok' }).Count | Should -Be 0
+        @($snap.EnvItems).Count | Should -Be @($script:Deps.dependencies).Count
+        @($snap.Actions).Count | Should -BeGreaterThan 0 -Because '必装全缺失必须产生动作'
+
+        $html = Format-PreviewHtml -Snapshot $snap
+        # 首屏快照条同时给出无 pwsh 也能跑的 Bootstrap 与 pwsh 生成两步。
+        $snapshotBar = [regex]::Match($html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshotBar | Should -Match 'powershell -NoProfile -File tools\\Bootstrap\.ps1'
+        $snapshotBar | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
+
+        $panel = Get-GuardPanel $html
+        $panel | Should -Not -Match '没有需要你执行的修复动作'
+        $panel | Should -Not -Match '生成时无需处理'
+        $panel | Should -Match 'data-guide="bootstrap"'
+        # 每张动作卡都必须有非空命令或明确入口。
+        $cards = [regex]::Matches($panel, '(?s)<article class="action[^"]*"[^>]*>.*?</article>')
+        $cards.Count | Should -BeGreaterThan 0
+        foreach ($card in $cards) {
+            $hasEntry = $card.Value -match 'data-action-entry='
+            $cmd = [regex]::Match($card.Value, '(?s)<div class="cmd"><code>(.*?)</code>').Groups[1].Value.Trim()
+            ($hasEntry -or $cmd) | Should -BeTrue -Because "动作卡必须有非空命令或明确入口：$($card.Value)"
+        }
+        # verdict 主行动指向动作面板。
+        $verdict = [regex]::Match($html, '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
+        $verdict | Should -Match 'data-verdict-next="actions"'
+    }
+
+    It '守卫 · EnvCheck 失败：失败面板无「无需处理」且给出重跑入口' {
+        $override = New-GuardOverride -Items @() -Available $false -ErrorText '模拟：守卫用例 EnvCheck 失败'
+        $snap = New-GuardSnapshot $override
+        [bool]$snap.Env.Available | Should -BeFalse
+        @($snap.Actions).Count | Should -Be 0
+
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-GuardPanel $html
+        $panel | Should -Match 'data-env-state="unknown"'
+        $panel | Should -Not -Match '无需处理'
+        $panel | Should -Not -Match '生成时无需处理'
+        $panel | Should -Not -Match '没有需要你执行的修复动作'
+        # 不知道 ≠ 没问题：必须给出可执行的重跑入口（powershell 回退 + pwsh）。
+        $panel | Should -Match 'powershell -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $panel | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $snap.Verdict.Label | Should -Be '未检测'
+    }
+
+    It '守卫 · exit 3：声明环境不支持，不输出 winget 安装与 all-clear' {
+        $override = New-GuardOverride -Items @() -ExitCode 3
+        $snap = New-GuardSnapshot $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $panel = Get-GuardPanel $html
+        $panel | Should -Match 'data-env-state="unsupported"'
+        $panel | Should -Match '仅支持 Windows 10/11'
+        $panel | Should -Not -Match 'winget install'
+        $panel | Should -Not -Match 'data-winget="missing"'
+        $panel | Should -Not -Match '无需处理'
+        $panel | Should -Not -Match '生成时无需处理'
+        $panel | Should -Not -Match '没有需要你执行的修复动作'
+        $panel | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $snap.Verdict.Label | Should -Be '环境不支持'
+    }
+}

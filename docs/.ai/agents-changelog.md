@@ -2,7 +2,7 @@
 title: AGENTS.md Changelog
 type: agents-changelog
 project: TerminalConfig
-updated: 2026-12-12
+updated: 2026-12-13
 description: >
   AGENTS.md 的变更记录，AGENTS.md 每改动一次就追加一行，不随日常开发更新。
   只追加，不删除或改写历史。AI 在本文件新增或修改任何条目后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -37,3 +37,4 @@ Commands 无交互式安装行 → update → 新增「交互式安装 / 修复 
 PowerShell/Modules/ 第三方模块清单（AGENTS.md 未逐项列举）→ drop → 删除 6 个零引用模块 Terminal-Icons / Microsoft.PowerToys.Configure / NerdFonts / DynamicParams / Fonts / Admin；AGENTS.md 正文无需改（模块目录仍属「生效配置位于 PowerShell/」契约面，见 DEC-022）
 <(无)> → keep → AGENTS.md 未改：Phase 6A 新增的是可选依赖 starship（tools/env/deps.json）与 brand.prompt.starship 组，Toolchain 表只列固定工具链；starship 未锁定版本、默认关闭，暂不进入该表（DEC-023）
 <(无)> → keep → AGENTS.md 未改：Phase 6B+6C 新增 eza / ripgrep / fd / delta / bottom / nvitop 均为可选依赖（deps.json）与 tools.modern-cli 组，Toolchain 表只列必装固定工具链；这些工具未锁定版本、默认行为不依赖它们（DEC-024）
+<(无)> → update → 新增「Testing & Gates」章节：运行态 Pester 用例必须用合成快照 fixture，禁止断言本机实时生成物；`-EnvCheckOverride` 仍需过滤 live 链接注入的 `wezterm-*` 动作；新增/修改用例须在干净 runner 通过；状态分支由 `Preview.Tests.ps1`「状态分支守卫」组覆盖；反面案例 DEC-045、DEC-047（BUG-005 / BUG-006）
