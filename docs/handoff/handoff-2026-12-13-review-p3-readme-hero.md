@@ -87,10 +87,10 @@ Playwright（系统 Chrome headless）：1440 / 1024 / 820 / 768 / 390 / 320 全
 
 ## 截图
 
-- README 首屏：`docs/assets/preview/theme-night-1440.jpg`（1440×900，107 KB）
-- 晨光首屏：`docs/assets/preview/theme-dawn-1440.jpg`（1440×900，106 KB）
+- README 首屏：`docs/assets/preview/theme-night-1440.jpg`（1440×900，105 KB）
+- 晨光首屏：`docs/assets/preview/theme-dawn-1440.jpg`（1440×900，103 KB）
 - 备用：`docs/assets/preview/theme-night-390.jpg`
-- 宽度实测：`review-p3-night-1024.jpg`、`-820`、`-768`、`-320`
+- 宽度实测：`review-p3-night-1024.jpg`、`-820`、`-768`、`-320`；晨光 390 实测 `review-p3-dawn-390.jpg`
 
 图中可见新眉标（GitHub v0.1.0 · Star 一下）与新快照条，无旧徽章/旧快照块。
 

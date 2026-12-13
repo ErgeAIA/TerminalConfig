@@ -25,7 +25,7 @@ description: >
   - `tools/preview/preview.template.html`：导航内边距 24/16px；折叠行 hover 与控件按压态；≤720px 解除 `#quickList`/`.group-list` 嵌套滚动、桌面加吸顶「226 条 · 滚动查看」；≤720px 眉标 `align-items:flex-start` + `vertical-align:top` + 圆点 2px；`.snapshot-inner` 换行 + `.snapshot-copy` 280px 基宽；≤720px 导航有溢出时右缘渐隐 + 44px 箭头（`#jumpMore`，末端自隐）；`.search-wrap` 用 `--control-line`；`.flash` 补 200ms 外环动画；「判决」改「结论」；导航高亮同步 `aria-current`
   - `tools/preview/TerminalPreview.psm1`：新增 `--control-line` 令牌（夜灯 30% 混合 `#706960`、晨光 44% 混合 `#89857F`）；健康必装项 summary 拆 `when-closed/when-open`；all-clear 卡片 `<p>` 改并列兄弟
   - `Preview.Tests.ps1`：新增 P3 12 条（模板字符串 + 两主题边界对比度），品牌小字档选择器 15→16，总数 **226**
-  - README：简介 blockquote 后新增且仅新增一行夜灯首屏图（alt 完整）；重拍 `theme-night-1440.jpg`/`theme-dawn-1440.jpg`、新增 `theme-night-390.jpg` 与 `review-p3-night-{1024,820,768,320}.jpg`
+  - README：简介 blockquote 后新增且仅新增一行夜灯首屏图（alt 完整）；重拍 `theme-night-1440.jpg`/`theme-dawn-1440.jpg`、新增 `theme-night-390.jpg`、`review-p3-night-{1024,820,768,320}.jpg` 与 `review-p3-dawn-390.jpg`
   - 门禁：`-Check` 一致（282.8 KB，stable `41ef8644c11a`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **226/226**、PSScriptAnalyzer clean；Playwright 1440/1024/820/768/390/320 `scrollWidth==clientWidth`、控制台 0 错误、1440 内容左缘三处 x=154、768 快照文案单行、390 箭头可达 05/06 且 `aria-current` 唯一、搜索框边界 ≥3.09、390 退出码底 841.2
   - 未验证：Owner 对渐隐箭头与 P3 整体观感的验收；README 图片在 GitHub 网页渲染路径上的实际效果；本地提交、不推送
 - **最后更新**：2026-12-13 无上下文设计评审 P1 + P2 九项修复（DEC-043）
