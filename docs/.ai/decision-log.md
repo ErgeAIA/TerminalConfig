@@ -16,6 +16,17 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-056: 分享版隐藏工作区脏标记，页面体积上限 300 KB → 320 KiB
+
+- **日期**：2026-12-13
+- **背景**：Owner 在推送前要求两处收尾：① `-Share` 生成的页面不应显示「生成时 N 处未提交」这类基于生成者工作区状态的提示；② 页面体积上限从 300 KB 提高到 320 KiB，为后续内容留出余量。
+- **决策**：
+  - 分享版脏标记：`Format-PreviewHtml` 的 `{{DIRTY}}` 与 `Format-PreviewFooterHtml` 在 `ShareMode` 下统一输出中性「分享版」，不再渲染工作区是否干净或未提交数量；`ConvertTo-PreviewSnapshotJson` 的 `git.dirty` 在分享版记为 `null`。默认本机模式保持原逻辑（`生成时 N 处未提交` / `生成时干净`）。
+  - 体积上限：`Test-PreviewPage` 由 `$size -gt 300KB` 改为 `$size -gt 320KB`，失败文案改为「超过 320 KB 上限」；测试用例改为「页面大小不超过 320 KB」与 `Should -BeLessOrEqual (320KB)`；CI 错误提示补「或超过 320 KB」；`docs/design/config-preview-dashboard.md` 性能行改为 ≤320KB；`DESIGN.md` 的 Share mode 段写明 320 KiB 门禁。
+  - 分享版 `config-preview.html` 重新生成；受 stamp 文案影响的截图（README 首屏、hero、dashboard、first-use、p2、review、layout-snapshot、layout-status、og 等）重拍。
+- **验证**：分享版页面 307,505 bytes（300.3 KB），上限 327,680 bytes（320 KiB），余量 20,175 bytes；`-Check -Share` 一致（stable `e3c5192bd25f`）；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；Pester **255/255** + PSScriptAnalyzer clean；干净 runner 模拟（deps oh-my-posh target 改不存在，按字节恢复）**254 passed / 0 failed / 1 skipped**（缺引擎时提示符用例按预期跳过）。分享版页面 grep：`处未提交` 0 命中、`· 分享版` 3 处、`"dirty":null` 1 处；本机版测试仍断言 `生成时 3 处未提交` 与 `生成时工作区 3 处未提交`。
+- **未验证**：Owner 观感验收；GitHub Actions 未重跑（本地提交不推送）。
+
 ## DEC-055: 仓库内页面改为 `-Share` 脱敏分享版
 
 - **日期**：2026-12-13

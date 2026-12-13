@@ -17,6 +17,12 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 分享版隐藏脏标记 + 体积上限 320 KiB（DEC-056）
+  - 分享版 `{{DIRTY}}` 与页脚在 `ShareMode` 下输出中性「分享版」，不再显示工作区是否干净或未提交数量；`tc-snapshot.git.dirty` 在分享版记为 `null`；本机版保持原逻辑
+  - 页面体积上限 300 KB → 320 KiB：`Test-PreviewPage` 常量与文案、Pester 用例/断言、CI 错误提示、`docs/design/config-preview-dashboard.md`、`DESIGN.md` 同步
+  - 验证：页面 307,505 bytes（300.3 KB），上限 327,680 bytes（320 KiB），余量 20,175 bytes；`-Check -Share` 一致（stable `e3c5192bd25f`）、`-Contrast` 夜灯/晨光各 40/40；Pester **255/255** + PSScriptAnalyzer clean；干净 runner 模拟 **254 passed / 0 failed / 1 skipped**；分享版 grep `处未提交` 0、`· 分享版` 3、`"dirty":null` 1
+  - 截图：重新生成分享版页面并重拍受 stamp 文案影响的图（README 首屏、hero、dashboard、first-use、p2、review、layout-snapshot、layout-status、og）
+  - 未验证：Owner 观感验收；GitHub Actions 未重跑（本地提交不推送）
 - **最后更新**：2026-12-13 首屏三步重排 + 分享版脱敏（DEC-054 / DEC-055）
   - 首屏「首次使用」改为三步走：只读检测 `Invoke-EnvCheck.ps1` → 安装/修复 `powershell Bootstrap.ps1` → 生成本页 `New-ConfigPreview.ps1`；每步一行命令 + 一行 12px 预期结果，标题「首次使用 · 三步走」
   - 去掉生成者真实克隆路径：模板、动作面板、页脚统一用 `cd <你的克隆目录>` 占位，占位行无复制按钮；「复制全部」只复制三条实际命令并提示先 cd

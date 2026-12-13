@@ -2336,7 +2336,9 @@ function Format-PreviewRegenHtml {
 function Format-PreviewFooterHtml {
     param($Snapshot)
     $head = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
-    $dirty = if (-not $Snapshot.Git.Available) { ' · git 状态未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
+    $shareMode = ($Snapshot.PSObject.Properties['ShareMode'] -and [bool]$Snapshot.ShareMode)
+    # 分享版是给外部用户看的，不暴露生成者工作区是否干净；只保留中性标识。
+    $dirty = if ($shareMode) { ' · 分享版' } elseif (-not $Snapshot.Git.Available) { ' · git 状态未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
     return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>本页生成于 <code>$head</code>；仓库可能已更新，重新生成以同步。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。页面配色：ThemeVault erge 夜灯/晨光（tools/preview/erge-theme.json）；终端侧仍用 TerminalConfig.Palette。</p>"
 }
 
@@ -2345,7 +2347,11 @@ function ConvertTo-PreviewSnapshotJson {
     $data = [ordered]@{
         schemaVersion = 2
         generatedAt   = $Snapshot.GeneratedAt.ToString('o')
-        git           = [ordered]@{ head = $Snapshot.Git.Head; short = $Snapshot.Git.Short; dirty = $Snapshot.Git.Dirty }
+        git           = [ordered]@{
+            head = $Snapshot.Git.Head; short = $Snapshot.Git.Short
+            # 分享版不把生成者工作区的脏标记写进内嵌数据。
+            dirty = if ($Snapshot.PSObject.Properties['ShareMode'] -and [bool]$Snapshot.ShareMode) { $null } else { $Snapshot.Git.Dirty }
+        }
         env           = [ordered]@{
             available = $Snapshot.Env.Available
             exitCode  = $Snapshot.Env.ExitCode
@@ -2418,7 +2424,9 @@ function Format-PreviewHtml {
         3 { '当前环境不支持' }
         default { '未检测' }
     }
-    $dirty = if (-not $Snapshot.Git.Available) { '生成时 git 未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { "生成时 $($Snapshot.Git.Dirty) 处未提交" } else { '生成时干净' }
+    $shareMode = ($Snapshot.PSObject.Properties['ShareMode'] -and [bool]$Snapshot.ShareMode)
+    # 分享版不展示「生成时 N 处未提交」这类工作区状态，只给中性表述。
+    $dirty = if ($shareMode) { '分享版' } elseif (-not $Snapshot.Git.Available) { '生成时 git 未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { "生成时 $($Snapshot.Git.Dirty) 处未提交" } else { '生成时干净' }
     $themeSummary = foreach ($id in @('dark', 'light')) {
         $entry = $themeSet.Themes[$id]
         $min = ($entry.Report | Measure-Object -Property Ratio -Minimum).Minimum
@@ -2509,7 +2517,7 @@ function Test-PreviewPage {
     }
     $item = Get-Item -LiteralPath $Path
     $size = $item.Length
-    if ($size -gt 300KB) { $issues.Add("页面 $([math]::Round($size/1KB,1)) KB，超过 300 KB 上限") }
+    if ($size -gt 320KB) { $issues.Add("页面 $([math]::Round($size/1KB,1)) KB，超过 320 KB 上限") }
     $html = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
 
     # 离线性看的是「页面加载时拉取的外部资源」，不含 <a href> 出站导航（如眉标里指向 B 站的署名链接）。

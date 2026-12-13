@@ -709,8 +709,8 @@ Describe '页面结构与离线性' {
         ($result.Issues -join ' ') | Should -Match '不一致'
     }
 
-    It '页面大小不超过 300 KB' {
-        (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (300KB)
+    It '页面大小不超过 320 KB' {
+        (Get-Item -LiteralPath $script:PagePath).Length | Should -BeLessOrEqual (320KB)
     }
 
     It '内嵌 stable / snapshot 都是合法 JSON，且不包含 </ 字符串' {
@@ -1852,6 +1852,25 @@ Describe '分享版脱敏（-Share，DEC-055）' {
         $localResult = Test-PreviewPage -Path $sharePath -RepoRoot $script:RepoRoot
         $localResult.Ok | Should -BeFalse
         @($localResult.Issues) | Should -Contain '页面内嵌清单与当前仓库真源不一致（本机版；仓库提交页请用 -Check -Share）：请重跑 tools/New-ConfigPreview.ps1'
+    }
+
+    It '分享版隐藏工作区脏标记，本机版仍显示未提交数量' {
+        $share = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -Share
+        $share.Git.Dirty = 3
+        $shareHtml = Format-PreviewHtml -Snapshot $share
+        $shareHtml | Should -Not -Match '处未提交'
+        $shareHtml | Should -Not -Match '生成时工作区'
+        $shareHtml | Should -Match '· 分享版'
+        $shareSnapshotJson = [regex]::Match($shareHtml, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>').Groups[1].Value | ConvertFrom-Json
+        $shareSnapshotJson.git.dirty | Should -BeNullOrEmpty
+
+        $local = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt
+        $local.Git.Dirty = 3
+        $localHtml = Format-PreviewHtml -Snapshot $local
+        $localHtml | Should -Match '生成时 3 处未提交'
+        $localHtml | Should -Match '生成时工作区 3 处未提交'
+        $localSnapshotJson = [regex]::Match($localHtml, '(?s)<script type="application/json" id="tc-snapshot">(.*?)</script>').Groups[1].Value | ConvertFrom-Json
+        $localSnapshotJson.git.dirty | Should -Be 3
     }
 
     It '分享版提示符预览不含用户名@主机名（引擎可用时）' {

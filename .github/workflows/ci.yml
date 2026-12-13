@@ -110,7 +110,7 @@ jobs:
         run: |
           & pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check -Share
           if ($LASTEXITCODE -ne 0) {
-              throw "配置总览页（分享版）与清单真源不一致：重跑 pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Share 后提交 config-preview.html"
+              throw "配置总览页（分享版）与清单真源不一致或超过 320 KB：重跑 pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Share 后提交 config-preview.html"
           }
 
           & pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Contrast
