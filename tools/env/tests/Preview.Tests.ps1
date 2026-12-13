@@ -609,6 +609,8 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.snapshot-inner\{[^}]*max-width:1180px[^}]*border-top:1px solid var\(--line\)[^}]*border-bottom:1px solid var\(--line\)[^}]*background:var\(--bg-surface\)'
         $template | Should -Not -Match '\.jump\{[^}]*border-top'
         $template | Should -Match '\.snapshot-inner\{[^}]*display:flex[^}]*justify-content:space-between'
+        # ≥1024px：固定左 32% / 右 68%，首次使用两条命令有稳定宽度；左栏不再抢右侧空间
+        $template | Should -Match '(?s)@media \(min-width:1024px\)\{.*?\.snapshot-inner\{display:grid;grid-template-columns:minmax\(0,32fr\) minmax\(0,68fr\);align-items:center\}'
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
         $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
         $template | Should -Match '\.snapshot-cmd code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
@@ -1621,5 +1623,45 @@ Describe '状态分支守卫（测试纪律：只用合成状态）' {
         $panel | Should -Not -Match '没有需要你执行的修复动作'
         $panel | Should -Match 'pwsh -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
         $snap.Verdict.Label | Should -Be '环境不支持'
+    }
+}
+
+Describe '布局整改：01/05 单列与快照通栏栏宽（DEC-050）' {
+    BeforeAll {
+        $script:LayoutTemplate = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+    }
+
+    It '01 状态区单列：verdict 在上、动作面板在下，四格数字等分满宽' {
+        $script:LayoutTemplate | Should -Match '\.status-grid\{display:grid;grid-template-columns:1fr;gap:18px;align-items:start\}'
+        $script:LayoutTemplate | Should -Not -Match '\.status-grid\{[^}]*fr[^}]*fr[^}]*\}'
+        $grid = [regex]::Match($script:LayoutTemplate, '(?s)<div class="status-grid">(.*?)<div class="panel health-panel">').Groups[1].Value
+        $verdictIndex = $grid.IndexOf('<article class="verdict')
+        $actionsIndex = $grid.IndexOf('<article class="panel" aria-labelledby="actions-title">')
+        $verdictIndex | Should -BeGreaterOrEqual 0
+        $actionsIndex | Should -BeGreaterThan $verdictIndex -Because 'verdict 卡必须在上，动作面板在下'
+        $script:LayoutTemplate | Should -Match '\.numbers\{display:grid;grid-template-columns:repeat\(4,1fr\);gap:1px'
+    }
+
+    It '05 变更区单列：最近提交卡在上、变更日志在下，不再右栏 300px' {
+        $script:LayoutTemplate | Should -Match '\.changes-grid\{display:grid;grid-template-columns:1fr;gap:18px;align-items:start\}'
+        $script:LayoutTemplate | Should -Not -Match '\.changes-grid\{[^}]*300px'
+        $grid = [regex]::Match($script:LayoutTemplate, '(?s)<div class="changes-grid">(.*?)</div>\s*</section>').Groups[1].Value
+        $commitIndex = $grid.IndexOf('class="panel commit-card"')
+        $changesIndex = $grid.IndexOf('{{CHANGES}}')
+        $commitIndex | Should -BeGreaterOrEqual 0
+        $changesIndex | Should -BeGreaterThan $commitIndex -Because '最近提交卡必须在变更日志之上'
+    }
+
+    It '生成的页面保留新顺序与章节锚点，导航行为不变' {
+        $html = $script:Html
+        $status = [regex]::Match($html, '(?s)<div class="status-grid">(.*?)<div class="panel health-panel">').Groups[1].Value
+        $status.IndexOf('<article class="verdict') | Should -BeGreaterOrEqual 0
+        $status.IndexOf('<article class="verdict') | Should -BeLessThan $status.IndexOf('aria-labelledby="actions-title"')
+        $changesSection = [regex]::Match($html, '(?s)<section class="section" id="changes".*?</section>').Value
+        $changesSection.IndexOf('commit-card') | Should -BeGreaterOrEqual 0
+        $changesSection.IndexOf('commit-card') | Should -BeLessThan $changesSection.IndexOf('<article class="panel">')
+        foreach ($anchor in @('id="status"', 'id="changes"', 'href="#status"', 'href="#changes"')) {
+            $html | Should -Match ([regex]::Escape($anchor))
+        }
     }
 }

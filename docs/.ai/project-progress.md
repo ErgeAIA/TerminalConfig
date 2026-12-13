@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 布局分栏整改（DEC-050）
+  - `tools/preview/preview.template.html`：`.status-grid` 改单列（verdict 在上、动作面板在下，满内容列宽）；`.changes-grid` 改单列并把「最近提交」卡移到变更日志之上；新增 `@media (min-width:1024px)` 让快照通栏固定 `32fr/68fr`（≤1023 仍 flex 换行、≤720 仍单列）
+  - 全页分栏按「高度差 ≤ 较短栏 30% 且无截断」复审：01（差 675.8px）与 05（差 1340.2px）改单列；02 groups/links（差 26.4% @1440 / 29.7% @1024）与 hero（差 5.4%）保留；03/04/06 本身单列；未统一全改
+  - `Preview.Tests.ps1` 新增布局 Describe 3 条（01 单列与四格等分、05 单列与提交卡在上、生成页顺序与锚点），并把快照桌面 32/68 断言并入既有通栏用例；总数 243 → **246**，未放宽既有断言
+  - 验证：`New-ConfigPreview.ps1` **295.8 KB**、`-Check` 一致（stable `2cb14c03f7d0`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Invoke-Tests.ps1 -Lint` **246/246** + PSScriptAnalyzer clean
+  - Playwright 实测 1440/1024/820/768/390：`scrollWidth == clientWidth`；01 两卡宽度等于内容列宽（1132/976/772/720/358）；快照命令 `clientWidth == scrollWidth`（1440 353/368、1024 353/368、390 285）；通栏高度 1440 203.6 / 1024 236.2（增幅 0）；页面总高 1440 8437（+20px）
+  - 截图：新增 `layout-{snapshot,status,changes}-{night,dawn}-{1440,1024,820,768,390}.jpg`；重拍 README 夜灯首屏、`theme-dawn-1440.jpg`、`og-1200x630.jpg`，以及 `dashboard-*`、`review-p2-firstscreen-*`、`review-p3-*`、`p2-*`、`first-use-*` 中展示 01 旧布局的当前页/合成态图
+  - 未验证：GitHub Actions 未重跑；>1600 超宽屏与 125%/150% 缩放未复测；本地提交不推送
 - **最后更新**：2026-12-13 v0.1.0 发版材料准备（未打 tag / 未建 Release / 未推送）
   - 新增 `docs/release/v0.1.0.md`（定位、用户价值、使用方式、已知限制、验证记录、升级说明）与 `docs/release/v0.1.0-checklist.md`（版本、CHANGELOG、README/页面口径、LICENSE/忽略规则、敏感文件、遗留标记、体积与门禁逐项结论）
   - 许可证：按 Owner 决定新增仓库根 `LICENSE`（标准 MIT，2026，ErgeAIA），README 末尾新增「许可证」小节，发布说明与预检同步为 MIT；无 `package.json`，现有 `*.psd1` 无 `license` 字段，未新建清单文件

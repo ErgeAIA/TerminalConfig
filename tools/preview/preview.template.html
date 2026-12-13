@@ -139,7 +139,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .pill-unknown{background:var(--panel2);color:var(--dim);border:1px dashed var(--line)}
 
 /* ---------- 状态 ---------- */
-.status-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+.status-grid{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
 .verdict{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:14px;padding:20px 22px;background:var(--panel);min-width:0}
 .verdict-warn{border-left-color:var(--warn)}
 .verdict-danger{border-left-color:var(--danger)}
@@ -325,7 +325,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 #qempty{color:var(--dim);font-size:13px;padding:18px 4px}
 
 /* ---------- 变更 ---------- */
-.changes-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.changes-grid{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
 .cl-date{font-size:14px;font-weight:800;color:var(--brand-text);margin:14px 0 4px}
 .cl-date:first-child{margin-top:0}
 .cl-sub{font-size:12.5px;font-weight:700;margin:8px 0 2px}
@@ -374,6 +374,10 @@ footer code{font-size:11.5px}
 footer p{margin:0 0 5px;text-wrap:pretty}
 
 /* ---------- 响应式 ---------- */
+/* ≥1024px：快照通栏固定左 32% / 右 68%，右侧首次使用命令有稳定宽度；窄屏沿用 flex 换行与 ≤720px 单列 */
+@media (min-width:1024px){
+  .snapshot-inner{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:center}
+}
 @media (max-width:1000px){
   .status-grid{grid-template-columns:1fr}
   .groups-panel,.links-panel{grid-column:span 12}
@@ -642,13 +646,13 @@ footer p{margin:0 0 5px;text-wrap:pretty}
       </div>
     </div>
     <div class="changes-grid">
-      <article class="panel">{{CHANGES}}</article>
       <aside class="panel commit-card">
         <span class="kicker">最近提交</span>
         <p class="commit-subject">{{HEAD_SUBJECT}}</p>
         <p class="note"><code class="hash">{{HEAD}}</code> · {{DIRTY}}</p>
         <p class="note">生成页面前，工作区状态取自 <code>git status --porcelain</code>。</p>
       </aside>
+      <article class="panel">{{CHANGES}}</article>
     </div>
   </section>
 
