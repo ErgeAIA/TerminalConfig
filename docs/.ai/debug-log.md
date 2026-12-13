@@ -61,6 +61,15 @@ description: >
 - **验证限制**：本机无法真实卸载全部必装依赖重启 runner；用「临时修改 `deps.json` 的 oh-my-posh detect/verify target 为不存在 → 跑完整 Pester → 按原哈希恢复」模拟缺依赖，得到 226/226，且探针确认该态 `Actions=1`、走动作卡分支、非法 `<p>` 嵌套 0。GitHub Actions 未重跑。
 - **教训**：测试期望只能来自确定输入或结构约束，不能来自「本机恰好健康」这类运行时状态。页面有多健康状态分支时，应显式合成每种分支输入并分别断言，而不是挑一个本机路径断言字面量。
 
+## BUG-007: CI 干净 runner 上「本机版仍渲染真实路径」断言失败（依赖 live 链接/EnvCheck）
+
+- **日期**：2026-12-13
+- **现象**：CI run 49114124564 的 `Preview.Tests.ps1:1843` 用例「本机版仍渲染真实路径，供生成者自己排错」失败：断言 `$script:RepoRoot` 出现在本机版 HTML 中。本机 255/255，干净 runner 才失败。同类问题第三次（BUG-004 / 005 / 006 之后）。
+- **根因**：本机模式并不会无条件把 `RepoRoot` 渲染进页面。它只通过两条运行时数据出现：`Get-PreviewLinkState` 的 `Target`（live 链接存在且指向仓库时）和 EnvCheck 明细的 `Detected`（本机体检报告链接目标）。干净 runner 上 live 链接缺失、EnvCheck 也报 missing，两者都为空，页面自然不含仓库路径；本机恰好部署了链接且 EnvCheck 正常，断言才通过。测试把「本机运行时状态」当成了「本机模式必然渲染」。
+- **修复**：只改测试，不动生成器/模板。BeforeAll 显式构造五条「已就位」的合成链接（`Target` 指向 `$script:RepoRoot`，`Path` 位于 `$env:USERPROFILE`），复制快照后覆盖 `Links` 再渲染本机版 HTML；用例先自检 fixture（5 条 Target 都在仓库根下、5 条 Path 都含用户目录），再断言 HTML 含仓库路径与用户目录。分享版「0 命中」用例保持不变。另把同 Describe 的「脏标记」用例补上 `Git.Available=$true` / `Short='testsha'`，去掉对 runner 是否安装 git 的依赖。
+- **验证限制**：无法在本地真实移除 live 链接；用探针复现干净态——快照 `Links=@()` 且清空所有 `EnvItem.Detected` 后，旧断言所需的本机版 HTML **不含** `RepoRoot`（复现 CI 根因）；套用合成链接 fixture 后 HTML 含 `RepoRoot` 与 `USERPROFILE`（修复生效）。本机全量 **255/255**、PSScriptAnalyzer clean；deps oh-my-posh 探测目标临时改不存在后恢复，全量 **254 passed / 0 failed / 1 skipped**；`-Check -Share` 一致（300.3 KB · stable `e3c5192bd25f`）、`-Contrast` 两主题各 40/40。GitHub Actions 未重跑。
+- **教训**：本机模式≠必然渲染真实路径；路径能否出现取决于 live 链接与 EnvCheck 两项运行时输入。凡断言「本机版含 X」，必须显式构造会让 X 出现的输入，或直接断言数据字段；不能拿本机已部署状态当默认。
+
 ## BUG-006: CI 干净 runner 上「移动端下一步」判定断言失败（live 链接注入动作）
 
 - **日期**：2026-12-13

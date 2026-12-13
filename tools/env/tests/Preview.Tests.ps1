@@ -1808,10 +1808,25 @@ Describe '分享版脱敏（-Share，DEC-055）' {
     BeforeAll {
         $script:ShareSnapshot = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -Share
         $script:ShareHtml = Format-PreviewHtml -Snapshot $script:ShareSnapshot
-        $script:LocalHtml = Format-PreviewHtml -Snapshot $script:Snapshot
+
+        # 本机版路径渲染不依赖 live 链接：干净 runner 上链接缺失时 Target 为空，
+        # 仓库路径不会出现在 HTML 里。这里显式构造五条「已就位」的合成链接，
+        # 让本机模式的渲染分支在任何 runner 上都确定出现真实路径。
+        $userProfile = if ($env:USERPROFILE) { "$env:USERPROFILE" } else { "$env:HOME" }
+        $script:UserProfileFixture = $userProfile
+        $script:LocalLinkFixture = @(
+            [pscustomobject]@{ Id = 'profile-link'; Label = 'PowerShell 配置目录'; Path = (Join-Path $userProfile 'Documents\PowerShell'); Expected = (Join-Path $script:RepoRoot 'PowerShell'); Target = (Join-Path $script:RepoRoot 'PowerShell'); LinkType = 'Junction'; State = 'ok' }
+            [pscustomobject]@{ Id = 'bashrc-link'; Label = 'Git Bash 入口'; Path = (Join-Path $userProfile '.bashrc'); Expected = (Join-Path $script:RepoRoot 'Bash\.bashrc'); Target = (Join-Path $script:RepoRoot 'Bash\.bashrc'); LinkType = 'SymbolicLink'; State = 'ok' }
+            [pscustomobject]@{ Id = 'bash-profile-link'; Label = 'Git Bash 登录入口'; Path = (Join-Path $userProfile '.bash_profile'); Expected = (Join-Path $script:RepoRoot 'Bash\.bash_profile'); Target = (Join-Path $script:RepoRoot 'Bash\.bash_profile'); LinkType = 'SymbolicLink'; State = 'ok' }
+            [pscustomobject]@{ Id = 'wezterm-config-link'; Label = 'WezTerm 配置层'; Path = (Join-Path $userProfile '.config\wezterm\config'); Expected = (Join-Path $script:RepoRoot 'Wezterm\config'); Target = (Join-Path $script:RepoRoot 'Wezterm\config'); LinkType = 'Junction'; State = 'ok' }
+            [pscustomobject]@{ Id = 'wezterm-events-link'; Label = 'WezTerm 事件层'; Path = (Join-Path $userProfile '.config\wezterm\events'); Expected = (Join-Path $script:RepoRoot 'Wezterm\events'); Target = (Join-Path $script:RepoRoot 'Wezterm\events'); LinkType = 'Junction'; State = 'ok' }
+        )
+        $script:LocalSnapshot = $script:Snapshot | Select-Object *
+        $script:LocalSnapshot.Links = $script:LocalLinkFixture
+        $script:LocalHtml = Format-PreviewHtml -Snapshot $script:LocalSnapshot
         $script:IdentityValues = @(
             @{ Name = '仓库路径'; Value = "$($script:RepoRoot)" }
-            @{ Name = '用户目录'; Value = "$env:USERPROFILE" }
+            @{ Name = '用户目录'; Value = $userProfile }
             @{ Name = '用户名'; Value = [Environment]::UserName }
             @{ Name = '主机名'; Value = [Environment]::MachineName }
         ) | Where-Object { $_.Value -and $_.Value.Length -ge 2 }
@@ -1839,9 +1854,13 @@ Describe '分享版脱敏（-Share，DEC-055）' {
         $script:ShareHtml | Should -Match '(&lt;|<)user(&gt;|>)'
     }
 
-    It '本机版仍渲染真实路径，供生成者自己排错' {
+    It '本机版仍渲染真实路径，供生成者自己排错（合成链接 fixture，不读 live 状态）' {
+        $script:LocalSnapshot.ShareMode | Should -BeFalse
+        # fixture 自检：五条合成链接的 Target 都指向仓库根，且 Path 都含用户目录。
+        @($script:LocalLinkFixture | Where-Object { $_.Target -like "$($script:RepoRoot)*" }).Count | Should -Be 5
+        @($script:LocalLinkFixture | Where-Object { $_.Path -like "$($script:UserProfileFixture)*" }).Count | Should -Be 5
         $script:LocalHtml | Should -Match ([regex]::Escape($script:RepoRoot))
-        if ($env:USERPROFILE) { $script:LocalHtml | Should -Match ([regex]::Escape($env:USERPROFILE)) }
+        $script:LocalHtml | Should -Match ([regex]::Escape($script:UserProfileFixture))
     }
 
     It '-Check -Share 校验分享版；不带 -Share 时不接受分享版' {
@@ -1856,6 +1875,9 @@ Describe '分享版脱敏（-Share，DEC-055）' {
 
     It '分享版隐藏工作区脏标记，本机版仍显示未提交数量' {
         $share = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -Share
+        # 固定 git 可用与脏计数，避免依赖 runner 是否安装了 git 或工作区状态。
+        $share.Git.Available = $true
+        $share.Git.Short = 'testsha'
         $share.Git.Dirty = 3
         $shareHtml = Format-PreviewHtml -Snapshot $share
         $shareHtml | Should -Not -Match '处未提交'
@@ -1865,6 +1887,8 @@ Describe '分享版脱敏（-Share，DEC-055）' {
         $shareSnapshotJson.git.dirty | Should -BeNullOrEmpty
 
         $local = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt
+        $local.Git.Available = $true
+        $local.Git.Short = 'testsha'
         $local.Git.Dirty = 3
         $localHtml = Format-PreviewHtml -Snapshot $local
         $localHtml | Should -Match '生成时 3 处未提交'

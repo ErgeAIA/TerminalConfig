@@ -17,6 +17,11 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 修复 CI 干净 runner 上「本机版仍渲染真实路径」断言（BUG-007）
+  - 根因：本机模式只在 live 链接 `Target` 或 EnvCheck `Detected` 含仓库路径时才渲染它；干净 runner 两者皆空，原用例依赖本机状态才通过
+  - 修复：只改测试——显式构造五条「已就位」合成链接（Target 指向仓库根、Path 位于 USERPROFILE），复制快照覆盖 Links 后渲染本机版 HTML；分享版 0 命中用例保持不变；脏标记用例补 `Git.Available/Short` 固定值
+  - 验证：探针复现干净态旧 HTML 不含 RepoRoot、套 fixture 后含 RepoRoot 与 USERPROFILE；本机 **255/255** + PSScriptAnalyzer clean；deps 模拟 **254 passed / 0 failed / 1 skipped**；`-Check -Share` 一致（300.3 KB · stable `e3c5192bd25f`）、`-Contrast` 双主题各 40/40
+  - 未验证：GitHub Actions 未重跑（本地提交不推送）
 - **最后更新**：2026-12-13 分享版隐藏脏标记 + 体积上限 320 KiB（DEC-056）
   - 分享版 `{{DIRTY}}` 与页脚在 `ShareMode` 下输出中性「分享版」，不再显示工作区是否干净或未提交数量；`tc-snapshot.git.dirty` 在分享版记为 `null`；本机版保持原逻辑
   - 页面体积上限 300 KB → 320 KiB：`Test-PreviewPage` 常量与文案、Pester 用例/断言、CI 错误提示、`docs/design/config-preview-dashboard.md`、`DESIGN.md` 同步
