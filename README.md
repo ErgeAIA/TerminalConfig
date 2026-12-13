@@ -9,9 +9,9 @@
 
 ### 3 步快速开始
 
-在仓库根目录执行（完整说明、预期输出与排错见 **[docs/getting-started.md](docs/getting-started.md)**）：
-
 只想尽快生成自己的配置总览页时，页面首屏给了两步最短路径：先 `powershell -NoProfile -File tools\Bootstrap.ps1`，再 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`。
+
+在仓库根目录执行（完整说明、预期输出与排错见 **[docs/getting-started.md](docs/getting-started.md)**）：
 
 ```powershell
 # 1. 只读体检：看缺什么、准备做什么，不改系统
