@@ -144,7 +144,7 @@ function Get-PreviewThemeTokenSet {
 
     $canonical = @(
         'bg', 'bg-surface', 'bg-surface-2', 'card', 'text', 'text-muted', 'text-dim',
-        'border', 'hairline', 'accent', 'accent-hover', 'accent-foreground', 'accent-text',
+        'border', 'control-line', 'hairline', 'accent', 'accent-hover', 'accent-foreground', 'accent-text',
         'focus', 'ok', 'warn', 'danger', 'info', 'pill-text', 'nav-active-text'
     )
     $themes = [ordered]@{}
@@ -180,6 +180,8 @@ function Get-PreviewThemeTokenSet {
         $info = Get-PreviewStatusRgb -Theme $theme -Role 'info'
         # 填充状态色的文字：深色主题用主题的 accent-foreground（近黑），浅色主题用 bg（暖纸白）。
         $pillText = if ($id -eq 'dark') { $accentFg } else { $bg }
+        # 表单控件边界：--line 对控件底不足 3:1，用正文色与边框色混合到刚好 ≥3:1（夜灯 #706960，晨光 #89857F）。
+        $controlBorder = Get-MixedRgb -A $text -B $border -WeightA $(if ($id -eq 'dark') { 0.30 } else { 0.44 })
 
         $rgb = [ordered]@{
             'bg'               = $bg
@@ -190,6 +192,7 @@ function Get-PreviewThemeTokenSet {
             'text-muted'       = $textMuted
             'text-dim'         = $textDim
             'border'           = $border
+            'control-line'     = $controlBorder
             'hairline'         = $hairline
             'accent'           = $accent
             'accent-hover'     = $accentHover
@@ -1493,7 +1496,7 @@ function Format-PreviewActionsHtml {
     if (@($Snapshot.Actions).Count -eq 0) {
         $optional = @($Snapshot.OptionalMissing)
         $extra = if ($optional.Count -gt 0) { "<p class=""note"">另有 $($optional.Count) 项可选工具未安装，不影响核心功能；见下方健康明细。</p>" } else { '' }
-        return "<div class=""all-clear""><span class=""check"">✓</span><div><strong>无需处理</strong><p>没有需要你执行的修复动作。$extra</p></div></div>"
+        return "<div class=""all-clear""><span class=""check"">✓</span><div><strong>无需处理</strong><p>没有需要你执行的修复动作。</p>$extra</div></div>"
     }
     $html = [System.Text.StringBuilder]::new()
     $actionLabels = @{ Install = '安装'; Upgrade = '升级'; Repair = '修复'; Configure = '配置'; Manual = '需人工' }
@@ -1536,7 +1539,7 @@ function Format-PreviewHealthHtml {
         $null = $html.Append('</div>')
     }
     if ($requiredHealthy.Count -gt 0) {
-        $null = $html.Append("<details class=""health-ok""><summary>健康必装项 $($requiredHealthy.Count) 项（已折叠）</summary><div class=""health-grid"">")
+        $null = $html.Append("<details class=""health-ok""><summary>健康必装项 $($requiredHealthy.Count) 项<span class=""when-closed"">（已折叠）</span><span class=""when-open"">（已展开）</span></summary><div class=""health-grid"">")
         foreach ($item in $requiredHealthy) {
             $null = $html.Append('<div class="health-item"><div class="health-row">')
             $null = $html.Append("<div class=""health-name""><strong>$(ConvertTo-HtmlText $item.Name)</strong><code>$($(ConvertTo-HtmlText $item.Id))</code></div>")

@@ -3,6 +3,7 @@
 **一套终端配置，三个终端一致。** PowerShell、Git Bash、WezTerm 定制层的真源都在这个仓库；运行态通过链接（目录 junction / 符号链接）指向这里，改仓库即改生效配置。
 
 > 本仓库承接原 `PSScript` 项目。部署后，`Documents\PowerShell`、`~/.bashrc`、`~/.bash_profile`、`~/.config/wezterm/{config,events}` 均为指向本仓库的链接。
+![TerminalConfig 配置情境仪表盘（夜灯主题）](docs/assets/preview/theme-night-1440.jpg)
 
 ## 新用户视角
 

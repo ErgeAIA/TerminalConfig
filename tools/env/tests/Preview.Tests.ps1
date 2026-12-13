@@ -843,9 +843,9 @@ Describe '颜色与对比度' {
         foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
             $large | Should -Contain $selector
         }
-        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头
-        $small.Count | Should -Be 15
-        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.snapshot-more>summary::after')) {
+        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头、导航滚动箭头
+        $small.Count | Should -Be 16
+        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.snapshot-more>summary::after', '.jump-more')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档
@@ -1034,5 +1034,107 @@ Describe '无上下文评审 P2：可用性与元数据' {
         $script:ReviewTemplate | Should -Match 'syncCompactDetails'
         $script:ReviewTemplate | Should -Match "matchMedia\('\(max-width:720px\)'\)"
         $script:ReviewTemplate | Should -Match '\.stamp-details\{min-width:0;border-top:1px solid var\(--line\)\}'
+    }
+}
+
+Describe '无上下文评审 P3：十二项收尾' {
+    BeforeAll {
+        $script:P3Template = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+
+        function Get-P3Luminance {
+            param([int[]]$Rgb)
+            $channels = foreach ($value in $Rgb) {
+                $s = $value / 255.0
+                if ($s -le 0.04045) { $s / 12.92 } else { [math]::Pow((($s + 0.055) / 1.055), 2.4) }
+            }
+            return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2]
+        }
+        function Get-P3Ratio {
+            param([int[]]$Fg, [int[]]$Bg)
+            $l1 = Get-P3Luminance -Rgb $Fg
+            $l2 = Get-P3Luminance -Rgb $Bg
+            $hi = [math]::Max($l1, $l2)
+            $lo = [math]::Min($l1, $l2)
+            return [math]::Round(($hi + 0.05) / ($lo + 0.05), 2)
+        }
+    }
+
+    It '导航内边距与内容列一致：桌面 24px、≤720px 16px' {
+        $script:P3Template | Should -Match '\.jump-inner\{max-width:1180px;margin:0 auto;padding:0 24px'
+        $script:P3Template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.jump-inner\{padding:0 16px\}'
+    }
+
+    It '健康折叠文案随 details[open] 切换，不再写死已折叠' {
+        $script:Html | Should -Match '<summary>健康必装项 \d+ 项<span class="when-closed">（已折叠）</span><span class="when-open">（已展开）</span></summary>'
+        $script:Html | Should -Not -Match '项（已折叠）</summary>'
+        $script:P3Template | Should -Match '\.health-ok \.when-open\{display:none\}'
+        $script:P3Template | Should -Match '\.health-ok\[open\] \.when-open\{display:inline\}'
+        $script:P3Template | Should -Match '\.health-ok\[open\] \.when-closed\{display:none\}'
+    }
+
+    It '无需处理卡片改为并列 p，不再嵌套' {
+        $script:Html | Should -Match '没有需要你执行的修复动作。</p><p class="note">'
+        $script:Html | Should -Not -Match '没有需要你执行的修复动作。<p'
+    }
+
+    It '折叠行有 hover 背景，复制与筛选控件有按压态' {
+        $script:P3Template | Should -Match '\.tool-block>summary:hover\{background:color-mix\(in srgb,var\(--text\) 4%,var\(--panel\)\)\}'
+        $script:P3Template | Should -Match '\.appendix-block>summary:hover\{background:color-mix\(in srgb,var\(--text\) 4%,var\(--panel\)\)\}'
+        $script:P3Template | Should -Match 'transition:background-color \.15s ease'
+        $script:P3Template | Should -Match '\.copy:active,\.theme-btn:active,\.theme-pill:active,\.filter:active,\.qrow:active\{transform:translateY\(1px\)\}'
+    }
+
+    It '移动端解除嵌套滚动，桌面保留窗口并加吸顶计数' {
+        $script:P3Template | Should -Match '#quickList\{max-height:min\(68vh,760px\);overflow:auto'
+        $script:P3Template | Should -Match '(?s)@media \(max-width:720px\)\{.*?#quickList\{max-height:none;overflow:visible;overscroll-behavior:auto'
+        $script:P3Template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.group-list\{max-height:none;overflow:visible\}'
+        $script:P3Template | Should -Match '\.quick-more\{position:sticky;top:0'
+        $script:Html | Should -Match '<div id="quickList"><p class="quick-more">\d+ 条 · 滚动查看</p>'
+    }
+
+    It '导航高亮同时设置并清理 aria-current' {
+        $script:P3Template | Should -Match "link\.setAttribute\('aria-current', 'location'\)"
+        $script:P3Template | Should -Match "link\.removeAttribute\('aria-current'\)"
+    }
+
+    It '眉标窄屏改为顶对齐，圆点贴住第一行品牌文字' {
+        $script:P3Template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.eyebrow\{vertical-align:top\}'
+        $script:P3Template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.eyebrow\{align-items:flex-start\}'
+        $script:P3Template | Should -Match '\.eyebrow \.dot\{margin-top:2px\}'
+    }
+
+    It '快照文案可换行且保留最小宽度，避免单字断行' {
+        $script:P3Template | Should -Match '\.snapshot-inner\{[^}]*flex-wrap:wrap'
+        $script:P3Template | Should -Match '\.snapshot-copy\{[^}]*flex:1 1 280px'
+    }
+
+    It '窄屏导航有溢出时右缘箭头可达，滚到末端隐藏' {
+        $script:Html | Should -Match '<button type="button" class="jump-more" id="jumpMore" aria-controls="jumpNav" aria-label="查看更多章节" hidden>'
+        $script:P3Template | Should -Match '\.jump-more:not\(\[hidden\]\)\{display:flex\}'
+        $script:P3Template | Should -Match 'jumpMore\.hidden = !\(max > 4'
+    }
+
+    It '表单控件边界用 --control-line，两主题对底与面板均 ≥3:1' {
+        $script:P3Template | Should -Match '\.search-wrap\{[^}]*border:1px solid var\(--control-line\)'
+        $set = Get-PreviewThemeTokenSet -RepoRoot $script:RepoRoot
+        foreach ($id in @('dark', 'light')) {
+            $tokens = $set.Themes[$id].Rgb
+            $fg = [int[]]$tokens['control-line']
+            foreach ($surface in @('bg', 'bg-surface')) {
+                (Get-P3Ratio -Fg $fg -Bg ([int[]]$tokens[$surface])) | Should -BeGreaterOrEqual 3.0
+            }
+        }
+    }
+
+    It '.flash 有 200ms 动画，降低动态时省略' {
+        $script:P3Template | Should -Match '@keyframes prompt-flash\{'
+        $script:P3Template | Should -Match '\.prompt-preview\.flash\{animation:prompt-flash \.2s ease-out\}'
+        $script:P3Template | Should -Match '(?s)@media \(prefers-reduced-motion:reduce\)\{.*?\.prompt-preview\.flash\{animation:none\}'
+        $script:P3Template | Should -Match "box\.classList\.add\('flash'\)"
+    }
+
+    It '首屏导语改用「结论」，不再出现「先看判决」' {
+        $script:Html | Should -Match '先看结论与需要执行的动作'
+        $script:Html | Should -Not -Match '先看判决'
     }
 }

@@ -79,8 +79,8 @@ li{margin:.2em 0}
 .stamp code{font-size:.9em}
 /* 生成者机器快照：hero 与导航之间的通栏状态带，提醒这页不属于打开它的人 */
 .snapshot-bar{border:0;background:transparent}
-.snapshot-inner{max-width:1180px;margin:0 auto;padding:6px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-surface);display:flex;align-items:center;justify-content:space-between;gap:10px 24px}
-.snapshot-copy{display:grid;gap:1px;min-width:0}
+.snapshot-inner{max-width:1180px;margin:0 auto;padding:6px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-surface);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
+.snapshot-copy{display:grid;gap:1px;flex:1 1 280px;min-width:0}
 .snapshot-flag{margin:0;color:var(--brand-text);font-size:13px;font-weight:700;letter-spacing:.2px;line-height:1.3}
 .snapshot-sub{margin:0;color:var(--text-muted);font-size:12.5px;line-height:1.45;text-wrap:pretty}
 .snapshot-run{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
@@ -98,10 +98,14 @@ li{margin:.2em 0}
   border-bottom:1px solid var(--line);
   backdrop-filter:blur(10px);
 }
-.jump-inner{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+.jump-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
 .jump a{display:block;padding:12px 12px;color:var(--dim);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover{color:var(--text);text-decoration:none}
 .jump a.active{color:var(--nav-active-text);border-bottom-color:var(--brand)}
+/* ≤430px：导航右侧渐隐 + 箭头，被裁的 05/06 仍有可见入口，且不增加导航高度 */
+.jump-more{display:none;position:absolute;right:0;top:0;bottom:0;width:48px;align-items:center;justify-content:center;border:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 46%);color:var(--brand-text);font:inherit;font-size:17px;line-height:1;cursor:pointer;z-index:2}
+.jump-more:not([hidden]){display:flex}
+.jump-more:hover{color:var(--text)}
 
 /* ---------- 通用 ---------- */
 main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
@@ -157,6 +161,10 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .health-ok>summary{cursor:pointer;color:var(--dim);font-size:12.5px;padding:8px 2px}
 .health-ok>summary:hover{color:var(--text)}
 .health-ok[open]>summary{margin-bottom:8px}
+/* 折叠状态文案随 details[open] 切换，不再出现「展开却写着已折叠」 */
+.health-ok .when-open{display:none}
+.health-ok[open] .when-open{display:inline}
+.health-ok[open] .when-closed{display:none}
 .health-grid{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .health-row{display:grid;grid-template-columns:minmax(180px,1.1fr) 86px minmax(120px,1.4fr);gap:10px;align-items:center;background:var(--panel2);padding:9px 12px;min-width:0}
 .health-name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
@@ -176,6 +184,8 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .copy:hover{border-color:var(--focus);color:var(--accent-text)}
 .copy.copied{background:var(--ok);border-color:var(--ok);color:var(--pill-text)}
 .copy.copied::after{content:" ✓"}
+/* 按压反馈：只做 1px 位移，不改变布局尺寸 */
+.copy:active,.theme-btn:active,.theme-pill:active,.filter:active,.qrow:active{transform:translateY(1px)}
 
 /* ---------- 配置 ---------- */
 .config-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;align-items:start}
@@ -195,6 +205,8 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .theme-reset:hover{color:var(--brand-text);border-color:var(--focus)}
 .theme-cmd-list{margin-top:10px}
 .prompt-preview{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;min-height:58px}
+@keyframes prompt-flash{0%{box-shadow:0 0 0 2px var(--focus)}100%{box-shadow:0 0 0 2px transparent}}
+.prompt-preview.flash{animation:prompt-flash .2s ease-out}
 .prompt-empty{color:var(--dim);font-size:13px}
 .theme-pills{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
 .theme-pill{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--dim);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer;min-height:32px}
@@ -233,7 +245,8 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 /* ---------- 工具 ---------- */
 .tool-list{display:grid;gap:10px}
 .tool-block{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
-.tool-block>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px}
+.tool-block>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px;transition:background-color .15s ease}
+.tool-block>summary:hover{background:color-mix(in srgb,var(--text) 4%,var(--panel))}
 .tool-block>summary::-webkit-details-marker{display:none}
 .tool-block>summary::after{content:"▸";margin-left:auto;color:var(--brand-text);transition:transform .2s ease}
 .tool-block[open]>summary::after{transform:rotate(90deg)}
@@ -246,7 +259,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .tool-why li{margin:.2em 0}
 
 /* ---------- 速查 ---------- */
-.search-wrap{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.search-wrap{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--control-line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
 .search-wrap:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent)}
 #q{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font:inherit;font-size:15px;padding:8px 2px;outline:0}
 #q::placeholder{color:var(--dim)}
@@ -256,6 +269,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .filter:hover{color:var(--text);border-color:var(--focus)}
 .filter.active{background:var(--accent);border-color:var(--accent);color:var(--accent-foreground);font-weight:700}
 #quickList{max-height:min(68vh,760px);overflow:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-color:var(--line) transparent}
+.quick-more{position:sticky;top:0;z-index:2;margin:0 0 10px;padding:6px 10px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:8px;color:var(--dim);font-size:11.5px;letter-spacing:.3px}
 .qgroup{margin-bottom:18px}
 .qgroup[hidden]{display:none}
 .qgroup h3{font-size:13px;color:var(--brand-text);margin-bottom:7px;letter-spacing:.4px}
@@ -287,7 +301,8 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 
 /* ---------- 附录 ---------- */
 .appendix-block{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px;overflow:hidden}
-.appendix-block>summary{cursor:pointer;padding:14px 18px;font-weight:700;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.appendix-block>summary{cursor:pointer;padding:14px 18px;font-weight:700;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px;transition:background-color .15s ease}
+.appendix-block>summary:hover{background:color-mix(in srgb,var(--text) 4%,var(--panel))}
 .appendix-block>summary::-webkit-details-marker{display:none}
 .appendix-block>summary::after{content:"▸";color:var(--brand-text);transition:transform .2s ease}
 .appendix-block[open]>summary::after{transform:rotate(90deg)}
@@ -333,6 +348,16 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   body{font-size:14px}
   /* 触屏点按目标 ≥44px：桌面视觉不变，只在窄屏抬升 */
   .theme-btn,.copy,.filter,.theme-pill,.theme-reset,.qrow,.snapshot-cmd .copy{min-height:44px}
+  /* 眉标折行时圆点贴住第一行品牌文字，不悬在两行之间；vertical-align 防行盒被基线抬高 */
+  .eyebrow{vertical-align:top}
+  .eyebrow{align-items:flex-start}
+  .eyebrow .dot{margin-top:2px}
+  .jump-inner{padding:0 16px}
+  .jump-inner{padding-right:56px}
+  /* 移动端解除嵌套滚动：整页一条滚动轴，列表不再困住手势 */
+  #quickList{max-height:none;overflow:visible;overscroll-behavior:auto;padding-right:0}
+  .quick-more{display:none}
+  .group-list{max-height:none;overflow:visible}
   .hero{padding:20px 16px 12px}
   .lede{margin-bottom:6px}
   .hero-side{align-items:flex-start}
@@ -383,10 +408,12 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .numbers{grid-template-columns:1fr 1fr}
   /* 眉标链接 44px 点按区；负 margin 抵消 padding，不抬高行高 */
   .eyebrow a{display:inline-block;padding-block:12px;margin-block:-12px}
+  /* 导航右侧渐隐 + 箭头；按钮绝对定位，导航高度不变（≤720px 预留右缘空间） */
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition:none!important;animation:none!important}
+  .prompt-preview.flash{animation:none}
 }
 </style>
 </head>
@@ -440,7 +467,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
 </aside>
 
 <nav class="jump" aria-label="页面导航">
-  <div class="jump-inner">
+  <div class="jump-inner" id="jumpNav">
     <a href="#status">01 健康与待处理</a>
     <a href="#config">02 当前配置</a>
     <a href="#tools">03 工具</a>
@@ -448,6 +475,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     <a href="#changes">05 变更</a>
     <a href="#appendix">06 出处</a>
   </div>
+  <button type="button" class="jump-more" id="jumpMore" aria-controls="jumpNav" aria-label="查看更多章节" hidden>→</button>
 </nav>
 
 <main id="main">
@@ -457,7 +485,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
       <span class="idx" aria-hidden="true">01</span>
       <div>
         <h2 id="status-title">现在健康吗</h2>
-        <p>先看判决与需要执行的动作；健康的必装项折叠在明细里，不占注意力。</p>
+        <p>先看结论与需要执行的动作；健康的必装项折叠在明细里，不占注意力。</p>
       </div>
     </div>
     <div class="status-grid">
@@ -547,7 +575,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
       <button type="button" class="filter" data-filter="wez" aria-pressed="false">WezTerm</button>
     </div>
     <p id="qempty" hidden>没有匹配项。换个关键词，或点“全部”。</p>
-    <div id="quickList">{{QUICK}}</div>
+    <div id="quickList"><p class="quick-more">{{QUICK_COUNT}} 条 · 滚动查看</p>{{QUICK}}</div>
   </section>
 
   <section class="section" id="changes" aria-labelledby="changes-title">
@@ -639,6 +667,24 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   if (compactQuery) {
     if (compactQuery.addEventListener) { compactQuery.addEventListener('change', syncCompactDetails); }
     else if (compactQuery.addListener) { compactQuery.addListener(syncCompactDetails); }
+  }
+
+  // ≤430px 导航右缘箭头：滚到末端即隐藏，避免无效按钮
+  var jumpNav = document.getElementById('jumpNav');
+  var jumpMore = document.getElementById('jumpMore');
+  function updateJumpMore(){
+    if (!jumpNav || !jumpMore) return;
+    var max = jumpNav.scrollWidth - jumpNav.clientWidth;
+    jumpMore.hidden = !(max > 4 && jumpNav.scrollLeft < max - 2);
+  }
+  if (jumpNav && jumpMore) {
+    jumpMore.addEventListener('click', function(){
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      jumpNav.scrollBy({ left: Math.max(120, Math.round(jumpNav.clientWidth * 0.7)), behavior: reduce ? 'auto' : 'smooth' });
+    });
+    jumpNav.addEventListener('scroll', updateJumpMore);
+    window.addEventListener('resize', updateJumpMore);
+    updateJumpMore();
   }
 
   function copyText(text){
@@ -820,7 +866,13 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(entry){
         if (!entry.isIntersecting) return;
-        links.forEach(function(link){ link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id); });
+        var active = '#' + entry.target.id;
+        links.forEach(function(link){
+          var on = link.getAttribute('href') === active;
+          link.classList.toggle('active', on);
+          if (on) { link.setAttribute('aria-current', 'location'); }
+          else { link.removeAttribute('aria-current'); }
+        });
       });
     }, {rootMargin:'-20% 0px -70% 0px'});
     sections.forEach(function(section){ io.observe(section); });

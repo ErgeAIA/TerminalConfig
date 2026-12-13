@@ -16,6 +16,29 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-044: 无上下文评审 P3 十二项收尾 + README 首屏图
+
+- **日期**：2026-12-13
+- **背景**：item 50 的 P1/P2 已由 DEC-043 修复并在 `b58ab35` 上线；评审遗留 P3 清单 12 项（导航左缘、折叠文案、非法 `<p>`、hover/按压态、嵌套滚动、`aria-current`、眉标折行、快照断字、移动导航入口、搜索框边界、`.flash` 死代码、「判决」措辞）。同轮 Owner 要求为 README 补一张当前界面首屏图，并重拍 `docs/assets/preview/` 下过期的夜灯/晨光首屏图。
+- **决策**：
+  1. **导航左缘**：`.jump-inner` 内边距 20px → 24px（桌面），≤720px 16px，与 `.hero`/`main` 内容列同边；导航背景仍通宽。
+  2. **折叠文案**：健康必装项 summary 改为 `健康必装项 N 项` + `.when-closed（已折叠）`/`.when-open（已展开）`，由 `.health-ok[open]` 切换显示，不再写死。
+  3. **非法嵌套**：`Format-PreviewActionsHtml` 的 all-clear 分支把 `<p>…</p>` 与可选说明 `<p class="note">` 改为并列兄弟节点。
+  4. **hover / 按压**：`.tool-block>summary`、`.appendix-block>summary` 加 4% text 混合背景与 150ms 过渡；`.copy/.theme-btn/.theme-pill/.filter/.qrow` 加 `:active{transform:translateY(1px)}`；`prefers-reduced-motion` 由既有全局规则与显式 `.flash` 规则共同关闭。
+  5. **嵌套滚动**：≤720px 去掉 `#quickList` 与 `.group-list` 的 `max-height`，`#quickList` 的 `overscroll-behavior` 改 `auto`；桌面保留窗口，并在 `#quickList` 顶部加吸顶 `.quick-more`（`{{QUICK_COUNT}} 条 · 滚动查看`）。
+  6. **aria-current**：滚动观察器切换 `.active` 时同步 `aria-current="location"`，其余导航项移除该属性。
+  7. **眉标折行**：≤720px `.eyebrow` 改 `align-items:flex-start` 并加 `vertical-align:top`，`.dot` 加 `margin-top:2px`；`vertical-align` 用于抵消 inline-flex 基线变化（否则 390 首屏会被抬高 6px、退出码挤出 844）。
+  8. **快照断字**：`.snapshot-inner` 加 `flex-wrap:wrap`，`.snapshot-copy` 设 `flex:1 1 280px`；768/820 命令块落到第二行，文案保持单行，不再出现「机/器」单字断行。
+  9. **移动导航入口**：≤720px（导航有溢出时）保持单行导航，右缘加渐隐 + 44px 箭头按钮（`#jumpMore`，绝对定位不增加导航高度），点击滚动 `#jumpNav`，到末端自动隐藏；05/06 可一次点击到达。
+  10. **搜索框边界**：生成侧新增 `--control-line` 令牌，由正文色与 `--border` 混合（夜灯 30% → `#706960`，晨光 44% → `#89857F`），仅 `.search-wrap` 使用；对 `bg`/`bg-surface` 实测 3.44/3.18 与 3.29/3.09，`-Contrast` 组数保持 40/40。
+  11. **`.flash` 死代码**：补 `prompt-flash` 200ms 外环淡出动画，`selectTheme()` 的既有 class 调用保留；`prefers-reduced-motion` 下 `animation:none`。
+  12. **措辞**：「先看判决与需要执行的动作」→「先看结论与需要执行的动作」。
+  - README：在简介 blockquote 之后新增且仅新增一行夜灯首屏图，alt 为「TerminalConfig 配置情境仪表盘（夜灯主题）」；重拍 `theme-night-1440.jpg`、`theme-dawn-1440.jpg`（1440×900、JPG q80、约 107/106 KB），并留 `theme-night-390.jpg` 备用，不插入 README。
+- **验证**：`New-ConfigPreview -Check` 一致（282.8 KB，stable `41ef8644c11a`）；`-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **226/226**（新增 P3 12 条，原 214 未删减；品牌小字档选择器 15→16）；PSScriptAnalyzer clean。Playwright（系统 Chrome headless）：1440/1024/820/768/390/320 全部 `scrollWidth==clientWidth`、控制台 0 错误；1440 内容左缘 hero/main/nav 均为 x=154；768 快照文案 18 字单行；390 导航箭头点击后 `#changes/#appendix` 进入视口且按钮隐藏，`aria-current` 仅一项；搜索框边界两主题四组 ≥3.09；hover 背景变化、`:active` `matrix(...,1)`、`.flash` 动画名 `prompt-flash` 0.2s；390×844 退出码底 841.2 仍在首屏。
+- **取舍依据**：第 9 项不换两行导航——390 首屏只剩约 3px 预算，换行会立即把退出码挤出 844；渐隐+箭头不增加高度，代价是多一个按钮和滚动状态 JS。第 8 项接受 768/820 快照条从 56px 增至 102px（两行），换取文案永不断字；这是任务给出的「≤1000px 堆叠」选项。第 10 项不把新组合塞进 `-Contrast`，保持门禁 40 组口径，改由单测 + Playwright 单独断言。
+- **已知代价**：390 导航右缘会遮住 04 的尾字，需要箭头/横向滚动才能看到 05/06；320 快照说明末行 2 字（非单字）；健康 summary 的 DOM 同时含「已折叠」「已展开」两个 span，`display:none` 决定可见与可访问名，纯文本复制会带出两者。
+- **未验证**：Owner 对渐隐箭头、工具摘要 hover 与 P3 整体观感的验收；README 图片在 GitHub 网页渲染路径上的实际效果（本轮只验证本地相对路径与文件存在）；GitHub Actions 未运行。
+
 ## DEC-043: 无上下文设计评审 P1 + P2 九项修复（速查行结构、触控与元信息）
 
 - **日期**：2026-12-13
