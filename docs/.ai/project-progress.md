@@ -17,6 +17,11 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 v0.1.0 发版材料准备（未打 tag / 未建 Release / 未推送）
+  - 新增 `docs/release/v0.1.0.md`（定位、用户价值、使用方式、已知限制、验证记录、升级说明）与 `docs/release/v0.1.0-checklist.md`（版本、CHANGELOG、README/页面口径、LICENSE/忽略规则、敏感文件、遗留标记、体积与门禁逐项结论）
+  - 验证：`-Check` 一致（295.1 KB · stable `9fb6e3fcc527`）；Pester **243/243** + PSScriptAnalyzer clean；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；GitHub Actions run 49082269378 success（HEAD `da1ddd0`）
+  - 待 Owner 决定：仓库无 LICENSE；README「3 步快速开始」与页面首屏「首次使用」的次序/范围不一致；`PowerShell/Modules/PSFzf/2.7.12/PSGetModuleInfo.xml` 含个人路径、`config-preview.html` 含生成者路径与主机名；`.screenshots/` 未纳入仓库根 `.gitignore`
+  - 未验证：干净 Windows Sandbox 的 Bootstrap 全流程、非 Windows 实机；未推送、未打 tag
 - **最后更新**：2026-12-13 测试纪律约定 + 状态分支守卫（DEC-049）
   - `AGENTS.md` 新增 `## Testing & Gates`：运行态 Pester 用例必须用合成快照 fixture（`Get-PreviewSnapshot -EnvCheckOverride` 或显式构造状态），禁止断言本机实时生成物；说明 `-EnvCheckOverride` 仍按 live 链接注入 `wezterm-*` 动作、期望零动作须过滤；新增/修改用例须在干净 runner（缺依赖/无引擎/非 Windows/无 live 链接）通过；反面案例 DEC-045、DEC-047（BUG-005 / BUG-006）
   - `tools/env/tests/Preview.Tests.ps1` 新增「状态分支守卫（测试纪律：只用合成状态）」Describe 3 条：全新机器（首屏 Bootstrap + 动作卡命令非空 + 无 all-clear + verdict→actions）、EnvCheck 失败（无「无需处理」+ 重跑入口 + 未检测）、exit 3（声明不支持 + 无 winget/all-clear + 环境不支持）；fixture 固定 `-WingetAvailableOverride $true` 并过滤 `wezterm-*` 注入，不读本机 EnvCheck；用例总数 240 → **243**
