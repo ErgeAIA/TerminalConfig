@@ -17,6 +17,13 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 v0.1.1 发版 PR 准备（DEC-057）
+  - 分支 `release/v0.1.1`（基线 `19cbc9b`）：`VERSION` 0.1.0 → 0.1.1；CHANGELOG 2026-12-13「修复」补 BUG-007；新建 `docs/release/v0.1.1.md` 与 `v0.1.1-checklist.md`，只覆盖 tag 后 3 个提交
+  - `config-preview.html` 用 `-Share` 重新生成，页面显示 `v0.1.1`；页面 311,840 bytes（304.5 KiB）≤ 320 KiB；`-Check -Share` 一致（stable `a9fb19fb8587`）
+  - 门禁：`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Test-GroupManifest` 无 issue、`New-ProfileArtifact -Check` 一致；Pester worktree **253 passed / 2 failed**（两条 live junction 用例要求链接指向当前检出，主检出基线 **255/255**，干净 runner 跳过），PSScriptAnalyzer clean
+  - 截图：112 张中约 55 张含版本徽标；重拍 15 张当前展示图（hero 5 / dashboard 6 / theme 3 / og 1），历史 DEC 证据图保留原状
+  - 隔离 worktree 的 live 链接指向主检出，生成的页面如实显示 3 条链接漂移 + 1 条 WezTerm 动作；合并后从主检出重新生成即可回到健康态
+  - 未验证：PR CI、Owner 观感；合并 / tag / Release 未执行
 - **最后更新**：2026-12-13 修复 CI 干净 runner 上「本机版仍渲染真实路径」断言（BUG-007）
   - 根因：本机模式只在 live 链接 `Target` 或 EnvCheck `Detected` 含仓库路径时才渲染它；干净 runner 两者皆空，原用例依赖本机状态才通过
   - 修复：只改测试——显式构造五条「已就位」合成链接（Target 指向仓库根、Path 位于 USERPROFILE），复制快照覆盖 Links 后渲染本机版 HTML；分享版 0 命中用例保持不变；脏标记用例补 `Git.Available/Short` 固定值
