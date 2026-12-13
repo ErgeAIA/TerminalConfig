@@ -101,10 +101,9 @@ li{margin:.2em 0}
 .jump{
   position:sticky;top:0;z-index:50;
   background:color-mix(in srgb,var(--bg) 90%,transparent);
-  border-bottom:1px solid var(--line);
   backdrop-filter:blur(10px);
 }
-.jump-inner{max-width:1180px;margin:0 auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.jump-inner{max-width:1180px;margin:0 auto;padding:0 24px;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto}
 .jump a{display:block;padding:12px 12px;color:var(--dim);font-size:13px;white-space:nowrap;border-bottom:2px solid transparent}
 .jump a:hover{color:var(--text);text-decoration:none}
 .jump a.active{color:var(--nav-active-text);border-bottom-color:var(--brand)}
