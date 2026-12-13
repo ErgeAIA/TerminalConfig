@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 审计 P2 收尾（DEC-047，P2-6/7/8/9 + winget 前置 + HEAD 提示）
+  - `tools/preview/preview.template.html`：快照标识改「生成时快照 · 数据来自生成者机器」，说明同时覆盖生成者与打开者；verdict 卡退出码后新增移动端 `.verdict-next`（桌面隐藏）；新增 next-action / next-link / winget-prereq / actions-footer 样式；动作卡的 `.action-cause` 改为 why 段内行内块
+  - `tools/preview/TerminalPreview.psm1`：新增 `Get-PreviewWingetState`（只查 `Get-Command winget`）、`Format-PreviewWingetPrereqHtml`、`Format-PreviewVerdictNextHtml`、`Format-PreviewActionsFooterHtml`；`Get-PreviewSnapshot` 新增 `-WingetAvailableOverride`；动作卡删除逐卡来源、原因并入 why、Manual 无命令说明并入原因；动作面板底部只留一次「来源：」并新增重新体检/重新生成命令；页脚新增「本页生成于 <sha>；仓库可能已更新」；稳定投影未改（schemaVersion 5，无 HEAD）
+  - `Preview.Tests.ps1`：更新快照文案与 action-cause 结构断言，新增 DEC-047 六条用例（快照双覆盖、verdict 下一步、来源去重与四块、面板底部命令、winget 两分支、HEAD 提示与稳定投影），总数 **240**
+  - 验证：`New-ConfigPreview.ps1` 295.1 KB、`-Check` 一致（stable `9fb6e3fcc527`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **240/240**、PSScriptAnalyzer clean；干净 runner 模拟（改 oh-my-posh target 后按原字节恢复，`git diff` 为空）**240/240**
+  - Playwright 1440/390 当前页 + 全新机器 / 失败 / exit 3 / 缺 winget 四态：无横向滚动、控制台 0 错误；1440 verdict top 603.5 与改动前一致；390 首屏可聚焦主行动为 Bootstrap 复制按钮（top 553.5），verdict 下一步 top 1293.2（仍在首屏下方，未压缩首次使用条）；动作卡 4 块、面板「来源：」1 次；缺 winget 态出现前置说明，有 winget 态不出现
+  - 截图：`docs/assets/preview/p2-{current,fresh,failed,unsupported,winget-missing}-night-{1440,390}.jpg`、`p2-fresh-actions-night-1440.jpg`
+  - 未验证：干净 Windows Sandbox/VM、非 Windows 实机、GitHub Actions；Owner 对 390「下一步」仍在首屏下方的取舍与两种备选布局的确认；未推送
 - **最后更新**：2026-12-13 首屏首次使用路径与动作闭环（DEC-046，审计 P0-1 + P1-2/3/4/5）
   - `tools/preview/preview.template.html`：快照条改为「生成者机器快照 + 首次使用（推荐）」两段，右侧常显两步命令（`powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）、仓库根目录前提与可复制 `Set-Location`；≤720px 转单列、两步不再折叠；verdict kicker 改「生成时快照 · 总体状态」，数字标签改「生成时正常」；新增 guide-card / actions-bulk / actions-more / repo-prereq / failure 样式
   - `tools/preview/TerminalPreview.psm1`：`Platform` 与 unsupported 判定；健康 verdict 限定为「生成时健康 / 生成者机器：全部就绪」；exit 1 区分可自动修复与需人工；动作卡补 `Why`（deps.json `why[0]`/`summary`）与原因行（EnvCheck `item.Detail`）；Manual 固定给重新体检入口；动作面板顶部一键引导 + 复制全部命令，逐项命令默认折叠，Configure 卡移除；EnvCheck 失败 / exit 3 / 非 Windows 渲染独立失败面板（重跑体检 powershell+pwsh、重新生成、平台声明），健康明细为空写明原因；非 Windows 不输出 winget 安装动作

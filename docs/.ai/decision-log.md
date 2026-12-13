@@ -16,6 +16,21 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-047: 审计 P2 收尾：移动端下一步、快照文案、动作卡去重、winget 前置与 HEAD 提示
+
+- **日期**：2026-12-13
+- **背景**：只读设计审计（`terminalconfig-preview-design-audit-2026-12-13.md`）的 P2-6/7/8/9 与「其他观察」两条（winget 未建模、页面可能落后于仓库）在 DEC-046 后仍未处理。P0 与 P1 已由 DEC-046 修复；本次不改 `-Check` 稳定投影、不做 P2-5 点击执行、保持单文件离线与零运行时网络请求。
+- **决策**：
+  - **P2-6**：verdict 卡退出码之后新增移动端「下一步」块（`.verdict-next`，≤720px 显示、桌面 `display:none`）。有动作时主行动为「查看需要你处理（N 项）」锚到 `#actions-title`，健康态主行动为「按页首两步在本机生成」锚到 `#first-use`，失败态锚到失败面板；另给「或按页首两步在本机生成」次链接。390×844 实测该块 top **1293.2**，仍在首屏下方：DEC-046 的两步首次使用条（314–779）已占满首屏并把 verdict 推到 960.8；首屏主行动由快照条第一步的 Bootstrap 复制按钮承担（top **553.5 < 844**，可聚焦）。没有为把 verdict 拉进首屏而压缩或折叠首次使用条，避免回退 DEC-046 与挤压导航。两种可选布局留给 Owner：①移动端把首次使用详情收进 `<details>`（verdict 进首屏，主命令需一次展开）；②移动端把状态区移到快照条之前（verdict 进首屏，但归属声明落在结论之后，违反 DESIGN 的 Don't）。
+  - **P2-7**：快照条文案改为「生成时快照 · 数据来自生成者机器」+「这份数据在生成时采集，不检测打开者的终端；若你不是生成者，请以本机为准并重新生成。」删除「非你的机器」绝对断言；历史 CHANGELOG 条目仍保留旧措辞（只追加不删历史），Pester 只校验快照条本身。
+  - **P2-8**：动作卡删除逐卡「来源：」；原因行并入 why 同一段（`.action-cause` 作为行内块），每卡固定 4 块（head / why+cause / command / 工具说明）；面板底部只保留一条「来源：Invoke-EnvCheck.ps1 -Json → plan.Actions」；Manual 卡的「无自动修复命令」并入原因行，不再单列 note。
+  - **P2-9**：动作面板底部新增 `.actions-footer`：`powershell -NoProfile -File tools\Invoke-EnvCheck.ps1`（重跑体检，powershell 回退）与 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`（重新生成），附仓库根 `Set-Location` 前提与「没有 pwsh 时先用一键引导」说明；健康态与有动作态都渲染。
+  - **其他观察 1（winget 前置）**：新增 `Get-PreviewWingetState`（只查 `Get-Command winget`，不调用 winget、不联网）与 `Format-PreviewWingetPrereqHtml`。缺 winget 且平台为 Windows 时，动作面板顶部显示「应用安装程序」（App Installer）说明与 Microsoft Store 网页入口（`https://apps.microsoft.com/detail/9nblggh4nns1`，非 `ms-windows-store:` 深链）；有 winget / 非 Windows / exit 3 不显示。未把 winget 加入 `deps.json`，避免改变 21 项计数与退出码语义。`Get-PreviewSnapshot` 新增 `-WingetAvailableOverride` 供测试与合成页使用。
+  - **其他观察 2（HEAD 提示）**：页脚新增「本页生成于 `<sha>`；仓库可能已更新，重新生成以同步。」；HEAD 只作文案提示，不进入稳定投影（schemaVersion 仍 5），`-Check` 语义不变。
+- **取舍依据**：P2-6 没有选「折叠首次使用条」或「移动端把状态区提到快照条之前」——前者回退 DEC-046 的「两步始终可见」并让主命令多一次展开，后者让归属声明落在结论之后，违反 DESIGN 的 Don't；本次只加 verdict 内入口，首屏主行动继续由 DEC-046 的 Bootstrap 复制按钮承担，并把两个布局选项交给 Owner。P2-8 把 why 与 cause 合并为一段，是因为「为什么」与「检测结论」同属原因，分成两段会把卡片推到 5 块；命令仍只在 `.cmd` 渲染一次。winget 走页面级检测而不是 deps.json，是因为后者会改变必装项计数、`plan.Actions` 与退出码，超出「前置提示」的范围；页面检测只读命令是否存在，干净 runner 稳定。HEAD 放页脚而不是 stamp，是为了非侵入且不在桌面首屏增加信息；不纳入稳定投影，避免每次提交都要求重生成。
+- **验证**：`New-ConfigPreview.ps1` 生成 **295.1 KB**；`-Check` 一致（stable `9fb6e3fcc527`）；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；`Invoke-Tests.ps1 -Lint` Pester **240/240**、PSScriptAnalyzer clean；干净 runner 模拟（临时把 `deps.json` 的 oh-my-posh detect/verify target 改为不存在，按原字节恢复，`git diff` 为空）同样 **240/240**。Playwright（系统 Chrome）在 1440×900 与 390×844 实拍当前页与 `-EnvCheckOverride` 合成的全新机器 / EnvCheck 失败 / exit 3 / 缺 winget 四态：全部 `scrollWidth == clientWidth`、控制台 0 错误；桌面 1440 verdict top 603.5 与改动前一致；390 首屏可聚焦主行动为 Bootstrap 复制按钮（top 553.5、bottom 597.5），verdict 下一步 top 1293.2；全新态 10 张动作卡均为 4 块、面板「来源：」恰好 1 次；缺 winget 态出现 `data-winget="missing"` 与 Microsoft Store 链接，有 winget 态不出现；失败 / exit 3 无 all-clear、无 winget 提示。截图：`docs/assets/preview/p2-current-night-{1440,390}.jpg`、`p2-fresh-night-{1440,390}.jpg`、`p2-failed-night-{1440,390}.jpg`、`p2-unsupported-night-{1440,390}.jpg`、`p2-winget-missing-night-{1440,390}.jpg`、`p2-fresh-actions-night-1440.jpg`。
+- **未验证**：干净 Windows Sandbox/VM 的 Bootstrap 全流程、非 Windows 实机、GitHub Actions 重跑；Owner 对 390「下一步」仍位于首屏下方的取舍与两种备选布局的确认；页面全文中「非你的机器」仍会出现在历史 CHANGELOG 条目里（不是当前断言）。
+
 ## DEC-046: 首屏首次使用路径与动作闭环（审计 P0-1 + P1-2/3/4/5）
 
 - **日期**：2026-12-13

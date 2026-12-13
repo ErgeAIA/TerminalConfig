@@ -572,9 +572,12 @@ Describe '页面结构与离线性' {
         $template | Should -Not -Match '\.hero-meta'
     }
 
-    It '导航前通栏标注生成者机器快照，并给出首次使用两步命令' {
-        $script:Html | Should -Match '生成者机器快照 · 非你的机器'
-        $script:Html | Should -Match '数据来自生成者的机器，不检测你的终端'
+    It '导航前通栏标注生成时快照，并给出首次使用两步命令' {
+        $script:Html | Should -Match '生成时快照 · 数据来自生成者机器'
+        $script:Html | Should -Match '若你不是生成者，请以本机为准并重新生成'
+        # 不再断言「非你的机器」；历史 CHANGELOG 条目仍可能保留旧措辞，这里只校验快照条本身。
+        $snapshotBar = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshotBar | Should -Not -Match '非你的机器'
         # 位于 hero 与导航之间，单条通栏；hero 右栏不再重复
         $script:Html | Should -Match '(?s)</header>\s*<aside class="snapshot-bar" aria-label="生成者机器快照">.*?</aside>\s*<nav class="jump"'
         $heroSide = [regex]::Match($script:Html, '(?s)<div class="hero-side">(.*?)</div>\s*</header>').Groups[1].Value
@@ -1139,7 +1142,7 @@ Describe '无上下文评审 P3：十二项收尾' {
         $fixing.OptionalMissing = @($optionalItem)
         $fixingPanel = Get-ActionsPanel (Format-PreviewHtml -Snapshot $fixing)
         $fixingPanel | Should -Not -Match '没有需要你执行的修复动作。'
-        $fixingPanel | Should -Match '<article class="action action-warn" data-action="Install">.*?<p class="action-cause">安装 fzf</p>'
+        $fixingPanel | Should -Match '<article class="action action-warn" data-action="Install">.*?<p class="action-why">.*?<span class="action-cause">安装 fzf</span></p>'
         $fixingPanel | Should -Not -Match $nestedP
     }
 
@@ -1387,5 +1390,100 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
         $bulk.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $bulk.IndexOf('winget install')
         $panel | Should -Match 'Set-Location &#39;'
         $html | Should -Match '(?s)id="appendix".*?仓库根目录'
+    }
+
+    It '快照文案同时覆盖生成者与打开者，不再断言「非你的机器」' {
+        $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+        $snapshot | Should -Match '生成时快照 · 数据来自生成者机器'
+        $snapshot | Should -Match '不检测打开者的终端'
+        $snapshot | Should -Match '若你不是生成者，请以本机为准并重新生成'
+        $snapshot | Should -Not -Match '非你的机器'
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Not -Match '非你的机器'
+    }
+
+    It 'verdict 内有移动端「下一步」主行动，桌面隐藏' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $html = Format-PreviewHtml -Snapshot $snap
+        $verdict = [regex]::Match($html, '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
+        $verdict | Should -Match 'class="verdict-next" data-verdict-next="actions"'
+        $verdict | Should -Match 'class="next-action" href="#actions-title"'
+        $verdict | Should -Match '查看需要你处理（\d+ 项）'
+        # 健康态没有动作时，主行动回到首次使用两步
+        $healthyOverride = New-EnvOverride -Items (New-FakeEnvItems) -ExitCode 0
+        $healthy = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $healthyOverride
+        $healthyVerdict = [regex]::Match((Format-PreviewHtml -Snapshot $healthy), '(?s)<article class="verdict[^"]*">(.*?)</article>').Groups[1].Value
+        $healthyVerdict | Should -Match 'class="verdict-next" data-verdict-next="first-use"'
+        $healthyVerdict | Should -Match '按页首两步在本机生成'
+        # 桌面 1440 不显示该块；≤720px 才显示
+        $templatePath = Join-Path $script:RepoRoot 'tools\preview\preview.template.html'
+        $template = Get-Content -LiteralPath $templatePath -Raw
+        $template | Should -Match '\.verdict-next\{display:none\}'
+        $template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.verdict-next\{display:flex'
+    }
+
+    It '动作卡来源只在面板底部出现一次，单卡信息不超过四块' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $panel = Get-StatusPanel (Format-PreviewHtml -Snapshot $snap)
+        ([regex]::Matches($panel, '来源：')).Count | Should -Be 1
+        $panel | Should -Match '<p class="src panel-src">来源：Invoke-EnvCheck\.ps1 -Json → plan\.Actions</p>'
+        $cards = [regex]::Matches($panel, '(?s)<article class="action[^"]*"[^>]*>.*?</article>')
+        $cards.Count | Should -BeGreaterThan 0
+        foreach ($card in $cards) {
+            $value = $card.Value
+            $value | Should -Not -Match 'class="src">来源：'
+            ([regex]::Matches($value, '<div class="action-head">')).Count | Should -Be 1
+            ([regex]::Matches($value, '<p class="action-why">')).Count | Should -Be 1
+            ([regex]::Matches($value, '<span class="action-cause">')).Count | Should -BeLessOrEqual 1
+            ([regex]::Matches($value, '<div class="cmd">')).Count | Should -Be 1
+            ([regex]::Matches($value, 'class="src" href="#tool-')).Count | Should -BeLessOrEqual 1
+        }
+    }
+
+    It '动作面板底部给出重新体检与重新生成命令（含仓库根前提与 pwsh 回退）' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $snap = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override
+        $panel = Get-StatusPanel (Format-PreviewHtml -Snapshot $snap)
+        $footerStart = $panel.IndexOf('<div class="actions-footer">')
+        $footerStart | Should -BeGreaterOrEqual 0
+        $footer = $panel.Substring($footerStart)
+        $footer | Should -Match 'powershell -NoProfile -File tools\\Invoke-EnvCheck\.ps1'
+        $footer | Should -Match 'pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1'
+        $footer | Should -Match '仓库根目录'
+        $footer | Should -Match 'Set-Location'
+        $footer | Should -Match '没有 pwsh 时'
+        $panel.IndexOf('actions-footer') | Should -BeGreaterThan $panel.IndexOf('actions-more')
+    }
+
+    It '缺 winget 时显示前置说明与 Microsoft Store 入口，有 winget 时不出现' {
+        $items = New-FakeEnvItems -AllMissing
+        $override = New-EnvOverride -Items $items -ExitCode 1
+        $missing = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override -WingetAvailableOverride $false
+        $missingPanel = Get-StatusPanel (Format-PreviewHtml -Snapshot $missing)
+        $missingPanel | Should -Match 'data-winget="missing"'
+        $missingPanel | Should -Match '应用安装程序'
+        $missingPanel | Should -Match 'apps\.microsoft\.com'
+        $missingPanel | Should -Not -Match 'ms-windows-store:'
+
+        $present = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt -EnvCheckOverride $override -WingetAvailableOverride $true
+        (Get-StatusPanel (Format-PreviewHtml -Snapshot $present)) | Should -Not -Match 'data-winget="missing"'
+
+        # 纯函数分支：非 Windows 也不输出 winget 前置提示
+        Format-PreviewWingetPrereqHtml -Available $false -Platform 'windows' | Should -Match 'data-winget="missing"'
+        Format-PreviewWingetPrereqHtml -Available $true -Platform 'windows' | Should -Be ''
+        Format-PreviewWingetPrereqHtml -Available $false -Platform 'other' | Should -Be ''
+    }
+
+    It '页面提示生成于哪个 HEAD，并提醒仓库可能已更新' {
+        $script:Html | Should -Match '本页生成于 <code>[^<]+</code>；仓库可能已更新，重新生成以同步。'
+        # 稳定投影不包含 git HEAD：HEAD 变化不应让 -Check 失败
+        $projection = Get-PreviewStableProjection -RepoRoot $script:RepoRoot
+        (ConvertTo-Json -InputObject $projection.Data -Depth 8 -Compress) | Should -Not -Match '"head"'
     }
 }

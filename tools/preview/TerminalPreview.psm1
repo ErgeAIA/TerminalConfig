@@ -1391,13 +1391,36 @@ function ConvertTo-PreviewActionList {
     return @($list)
 }
 
+function Get-PreviewWingetState {
+    # winget 是安装动作的前置条件：只查本机命令是否存在，不调用 winget、不联网。
+    param()
+    $available = $false
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        $available = $null -ne (Get-Command winget -CommandType Application -ErrorAction Ignore)
+    }
+    return [pscustomobject]@{
+        Available = $available
+    }
+}
+
+function Format-PreviewWingetPrereqHtml {
+    param([bool]$Available = $true, [string]$Platform = 'windows')
+    if ($Available -or $Platform -ne 'windows') { return '' }
+    return '<div class="winget-prereq" data-winget="missing">' +
+    '<span class="kicker">前置条件</span>' +
+    '<p><strong>这台机器没有 winget。</strong>一键引导与逐项 winget 安装命令会失败；Windows 10 需先安装「应用安装程序」（App Installer）。</p>' +
+    '<p>获取入口：在 Microsoft Store 搜索「应用安装程序」，或打开 <a href="https://apps.microsoft.com/detail/9nblggh4nns1" target="_blank" rel="noopener noreferrer">Microsoft Store 页面</a>。</p>' +
+    '</div>'
+}
+
 function Get-PreviewSnapshot {
     param(
         [string]$RepoRoot,
         [int]$Rounds = 5,
         [switch]$SkipStartup,
         [switch]$SkipPrompt,
-        $EnvCheckOverride
+        $EnvCheckOverride,
+        $WingetAvailableOverride
     )
     $root = Get-PreviewRepoRoot -RepoRoot $RepoRoot
     $envCheck = if ($EnvCheckOverride) { $EnvCheckOverride } else { Get-PreviewEnvCheck -RepoRoot $root }
@@ -1419,6 +1442,9 @@ function Get-PreviewSnapshot {
     $envItems = if ($envCheck.Available -and $envCheck.Data -and $envCheck.Data.PSObject.Properties['items']) { @($envCheck.Data.items) } else { @() }
     $platform = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'windows' } else { 'other' }
     $unsupported = ($platform -ne 'windows') -or ($envCheck.Available -and $null -ne $envCheck.ExitCode -and [int]$envCheck.ExitCode -eq 3)
+    $winget = if ($null -ne $WingetAvailableOverride) {
+        [pscustomobject]@{ Available = [bool]$WingetAvailableOverride }
+    } else { Get-PreviewWingetState }
     $tools = Get-PreviewToolList -RepoRoot $root -EnvItems $envItems
     $quick = Get-PreviewQuickItemList -RepoRoot $root -Plan $plan -EnvItems $envItems -Links $links -Tools $tools -Unsupported:$unsupported
     $healthy = @($envItems | Where-Object { "$($_.State)" -eq 'Ok' }).Count
@@ -1491,6 +1517,7 @@ function Get-PreviewSnapshot {
         GeneratedAt      = (Get-Date)
         RepoRoot         = $root
         Platform         = $platform
+        WingetAvailable  = [bool]$winget.Available
         Version          = $version
         Git              = $git
         Env              = $envCheck
@@ -1658,6 +1685,51 @@ function Format-PreviewFailureHtml {
     return $html.ToString()
 }
 
+function Format-PreviewVerdictNextHtml {
+    param($Snapshot)
+    $available = [bool]$Snapshot.Env.Available
+    $exitCode = if ($available -and $null -ne $Snapshot.Env.ExitCode) { [int]$Snapshot.Env.ExitCode } else { $null }
+    $platform = if ($Snapshot.PSObject.Properties['Platform']) { "$($Snapshot.Platform)" } else { 'windows' }
+    $unsupported = ($exitCode -eq 3) -or ($platform -ne 'windows')
+    $count = @($Snapshot.Actions | Where-Object { "$($_.Action)" -ne 'Configure' }).Count
+
+    $html = [System.Text.StringBuilder]::new()
+    $primaryHref = '#first-use'
+    $primaryLabel = '按页首两步在本机生成'
+    $secondary = ''
+    if ((-not $available) -or $unsupported) {
+        $primaryHref = '#actions-title'
+        $primaryLabel = '查看重跑体检命令'
+    }
+    elseif ($count -gt 0) {
+        $primaryHref = '#actions-title'
+        $primaryLabel = "查看需要你处理（$count 项）"
+        $secondary = '<a class="next-link" href="#first-use">或按页首两步在本机生成</a>'
+    }
+    $null = $html.Append('<div class="verdict-next" data-verdict-next="' + $(if ($primaryHref -eq '#actions-title') { 'actions' } else { 'first-use' }) + '">')
+    $null = $html.Append('<span class="kicker">下一步</span>')
+    $null = $html.Append("<a class=""next-action"" href=""$primaryHref"">$(ConvertTo-HtmlText $primaryLabel)</a>")
+    $null = $html.Append($secondary)
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
+function Format-PreviewActionsFooterHtml {
+    param($Snapshot)
+    $repoCommand = Get-PreviewRepoRootCommand -Snapshot $Snapshot
+    $encodedRepo = ConvertTo-HtmlText $repoCommand
+    $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append('<div class="actions-footer">')
+    $null = $html.Append('<span class="kicker">完成后 · 重新体检（powershell 回退）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command 'powershell -NoProfile -File tools\Invoke-EnvCheck.ps1' -Label '复制命令'))
+    $null = $html.Append('<span class="kicker">重新生成本页（需要 pwsh）</span>')
+    $null = $html.Append((Get-PreviewCommandBlock -Command 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1' -Label '复制命令'))
+    $null = $html.Append("<p class=""note"">两条命令都在仓库根目录执行（<code>$encodedRepo</code>，路径不同时替换）；没有 pwsh 时，先用「一键引导」安装 PowerShell 7。</p>")
+    $null = $html.Append('<p class="src panel-src">来源：Invoke-EnvCheck.ps1 -Json → plan.Actions</p>')
+    $null = $html.Append('</div>')
+    return $html.ToString()
+}
+
 function Format-PreviewActionsHtml {
     param($Snapshot)
     $available = [bool]$Snapshot.Env.Available
@@ -1671,7 +1743,9 @@ function Format-PreviewActionsHtml {
 
     # Windows Terminal 设置由「一键引导」覆盖，逐项列表不再重复一张 Configure 卡。
     $itemized = @($Snapshot.Actions | Where-Object { "$($_.Action)" -ne 'Configure' })
+    $wingetAvailable = if ($Snapshot.PSObject.Properties['WingetAvailable']) { [bool]$Snapshot.WingetAvailable } else { $true }
     $html = [System.Text.StringBuilder]::new()
+    $null = $html.Append((Format-PreviewWingetPrereqHtml -Available $wingetAvailable -Platform $platform))
     $null = $html.Append((Format-PreviewGuideHtml -Snapshot $Snapshot))
     $null = $html.Append((Format-PreviewBulkCopyHtml -Snapshot $Snapshot -Actions $itemized))
 
@@ -1679,6 +1753,7 @@ function Format-PreviewActionsHtml {
         $optional = @($Snapshot.OptionalMissing)
         $extra = if ($optional.Count -gt 0) { "<p class=""note"">另有 $($optional.Count) 项可选工具未安装，不影响核心功能；见下方健康明细。</p>" } else { '' }
         $null = $html.Append("<div class=""all-clear""><span class=""check"">✓</span><div><strong>生成时无需处理</strong><p>没有需要你执行的修复动作。</p>$extra</div></div>")
+        $null = $html.Append((Format-PreviewActionsFooterHtml -Snapshot $Snapshot))
         return $html.ToString()
     }
 
@@ -1716,21 +1791,23 @@ function Format-PreviewActionsHtml {
 
         $null = $html.Append("<article class=""action action-$class"" data-action=""$($action.Action)""$entryAttr>")
         $null = $html.Append("<div class=""action-head""><span class=""pill pill-$class"">$label</span><strong>$(ConvertTo-HtmlText $action.Name)</strong></div>")
-        $null = $html.Append("<p class=""action-why""><span class=""kicker"">为什么</span>$(Format-PreviewInline $why)</p>")
-        if ("$($action.Detail)") {
-            $null = $html.Append("<p class=""action-cause"">$(Format-PreviewInline $action.Detail)</p>")
+        $cause = "$($action.Detail)"
+        if ($isManual -and -not "$($action.Command)" -and $cause -notmatch '该项没有可自动执行的修复命令') {
+            $cause = if ($cause) { "$cause；该项没有可自动执行的修复命令，处理后重新体检。" } else { '该项没有可自动执行的修复命令，处理后重新体检。' }
         }
+        $null = $html.Append("<p class=""action-why""><span class=""kicker"">为什么</span>$(Format-PreviewInline $why)")
+        if ($cause) {
+            $null = $html.Append("<span class=""action-cause"">$(Format-PreviewInline $cause)</span>")
+        }
+        $null = $html.Append('</p>')
         $null = $html.Append((Get-PreviewCommandBlock -Command $command -Label $commandLabel))
-        if ($isManual -and -not "$($action.Command)") {
-            $null = $html.Append('<p class="note">该项没有可自动执行的修复命令；按上方原因人工处理后重新体检。</p>')
-        }
-        $null = $html.Append("<span class=""src"">来源：$($action.Source)</span>")
         if (@($Snapshot.Tools | Where-Object { "$($_.Id)" -eq "$($action.Id)" }).Count -gt 0) {
             $null = $html.Append('<a class="src" href="#tool-' + (ConvertTo-HtmlText $action.Id) + '">查看工具说明</a>')
         }
         $null = $html.Append('</article>')
     }
     $null = $html.Append('</div></details>')
+    $null = $html.Append((Format-PreviewActionsFooterHtml -Snapshot $Snapshot))
     return $html.ToString()
 }
 
@@ -2189,7 +2266,7 @@ function Format-PreviewFooterHtml {
     param($Snapshot)
     $head = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
     $dirty = if (-not $Snapshot.Git.Available) { ' · git 状态未检测' } elseif ($Snapshot.Git.Dirty -gt 0) { " · 生成时工作区 $($Snapshot.Git.Dirty) 处未提交" } else { ' · 生成时工作区干净' }
-    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。页面配色：ThemeVault erge 夜灯/晨光（tools/preview/erge-theme.json）；终端侧仍用 TerminalConfig.Palette。</p>"
+    return "<p>生成时间 $($Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')) · git HEAD <code>$head</code>$dirty · 页面为本机生成时快照，不承诺其他机器一致。</p><p>本页生成于 <code>$head</code>；仓库可能已更新，重新生成以同步。</p><p>数据来源：Invoke-EnvCheck.ps1 -Json · tools/env/deps.json · tools/profile/groups.json + help.json · profile.local.json · live 链接 · oh-my-posh / starship · profile.generated.ps1 · Measure-Startup.ps1 · CHANGELOG.md · git。页面配色：ThemeVault erge 夜灯/晨光（tools/preview/erge-theme.json）；终端侧仍用 TerminalConfig.Palette。</p>"
 }
 
 function ConvertTo-PreviewSnapshotJson {
@@ -2299,6 +2376,7 @@ function Format-PreviewHtml {
         '{{VERDICT_LABEL}}'     = $Snapshot.Verdict.Label
         '{{VERDICT_TITLE}}'     = ConvertTo-HtmlText $Snapshot.Verdict.Title
         '{{VERDICT_TEXT}}'      = ConvertTo-HtmlText $Snapshot.Verdict.Text
+        '{{VERDICT_NEXT}}'      = Format-PreviewVerdictNextHtml -Snapshot $Snapshot
         '{{NUM_HEALTHY}}'       = $Snapshot.Healthy
         '{{NUM_REQUIRED}}'      = @($Snapshot.RequiredIssues).Count
         '{{NUM_OPTIONAL}}'      = @($Snapshot.OptionalMissing).Count
@@ -2425,7 +2503,9 @@ Export-ModuleMember -Function @(
     'Get-PreviewChangelog', 'Get-PreviewWeztermKeyList', 'Get-PreviewLinkState', 'Get-PreviewArtifact',
     'Get-PreviewPlan', 'Get-PreviewGit', 'Get-PreviewQuickItemList', 'ConvertTo-PreviewActionList',
     'Get-PreviewStringHash', 'Get-PreviewFileHash', 'ConvertTo-PreviewJsonForHtml',
-    'Get-PreviewThemeSet', 'Format-PreviewThemePanelHtml', 'Get-PreviewToolList', 'Format-PreviewToolsHtml'
+    'Get-PreviewThemeSet', 'Format-PreviewThemePanelHtml', 'Get-PreviewToolList', 'Format-PreviewToolsHtml',
+    'Get-PreviewWingetState', 'Format-PreviewWingetPrereqHtml', 'Format-PreviewVerdictNextHtml',
+    'Format-PreviewActionsFooterHtml'
 )
 
 

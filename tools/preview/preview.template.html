@@ -177,7 +177,20 @@ main{max-width:1180px;margin:0 auto;padding:12px 24px 48px}
 .actions-more .note{margin:0}
 .action-why{margin:0 0 4px;color:var(--dim);font-size:13px}
 .action-why .kicker{margin-right:6px}
-.action-cause{margin:0 0 8px;color:var(--text-muted);font-size:12.5px}
+.action-why .action-cause{display:block;margin-top:2px;color:var(--text-muted);font-size:12.5px}
+.verdict-next{display:none}
+.next-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;padding:8px 14px;background:var(--accent);color:var(--accent-foreground);font-size:12.5px;font-weight:700;text-decoration:none;min-height:40px}
+.next-action:hover{color:var(--accent-foreground);text-decoration:underline;text-underline-offset:3px}
+.next-link{color:var(--accent-text);font-size:12.5px;text-decoration:none}
+.next-link:hover,.next-link:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.winget-prereq{display:grid;gap:4px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel2)}
+.winget-prereq .kicker{margin:0}
+.winget-prereq p{margin:0;color:var(--dim);font-size:12.5px;line-height:1.5}
+.winget-prereq a{color:var(--accent-text)}
+.actions-footer{display:grid;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.actions-footer .kicker{margin:4px 0 0}
+.actions-footer p{margin:0}
+.actions-footer .panel-src{margin-top:6px;color:var(--text-dim);font-size:11.5px}
 .env-failure{display:grid;gap:10px}
 .failure-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .failure-reason{margin:0;color:var(--dim);font-size:13px}
@@ -405,6 +418,9 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .numbers{grid-template-columns:repeat(2,1fr);margin-top:14px}
   .exit-line{margin-top:8px}
   .verdict{padding:16px 18px}
+  .verdict-next{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .verdict-next .kicker{margin:0}
+  .next-action{min-height:44px}
   .health-row,.optional-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
   .health-detected{grid-column:1/-1}
   .runtime-grid{grid-template-columns:1fr}
@@ -470,10 +486,10 @@ footer p{margin:0 0 5px;text-wrap:pretty}
 <aside class="snapshot-bar" aria-label="生成者机器快照">
   <div class="snapshot-inner">
     <div class="snapshot-copy">
-      <p class="snapshot-flag">生成者机器快照 · 非你的机器</p>
-      <p class="snapshot-sub">数据来自生成者的机器，不检测你的终端。首次使用请按右侧两步，在本机生成属于你的页面。</p>
+      <p class="snapshot-flag">生成时快照 · 数据来自生成者机器</p>
+      <p class="snapshot-sub">这份数据在生成时采集，不检测打开者的终端；若你不是生成者，请以本机为准并重新生成。</p>
     </div>
-    <div class="first-use">
+    <div class="first-use" id="first-use">
       <div class="first-use-head">
         <p class="first-use-title">首次使用（推荐）</p>
         <p class="first-use-repo">前提：在<strong>仓库根目录</strong>打开终端；路径不同时替换为你的克隆目录。</p>
@@ -538,6 +554,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
           <div><b>{{NUM_TOTAL}}</b><span>检测总数</span></div>
         </div>
         <div class="exit-line"><span>体检退出码</span><code>{{EXIT_CODE}}</code><span>· {{EXIT_MEANING}}</span>{{DRIFT_NOTE}}</div>
+        {{VERDICT_NEXT}}
       </article>
       <article class="panel" aria-labelledby="actions-title">
         <h3 id="actions-title">需要你处理</h3>
