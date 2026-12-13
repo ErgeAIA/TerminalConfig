@@ -16,6 +16,20 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-051: 发版两项待决按 A 落地：README 两步最短路径指引 + 清理 vendored 个人路径
+
+- **日期**：2026-12-13
+- **背景**：v0.1.0 发版预检（`docs/release/v0.1.0-checklist.md`）留下两项待决：README「3 步快速开始」（只读体检 → Bootstrap → 验收）与页面首屏「首次使用」（Bootstrap → 重新生成总览页）的次序/范围不一致；`PowerShell/Modules/PSFzf/2.7.12/PSGetModuleInfo.xml` 的 `InstalledLocation` 含维护者本机用户名与路径，`config-preview.html` 含生成者本机路径与 `用户名@主机名`。Owner 对两项均选择方案 A。
+- **决策**：
+  - **README（方案 A）**：保持「只读体检 → Bootstrap → 新窗口验收」三步不变，在「3 步快速开始」标题下、第一段命令前新增一句：「只想尽快生成自己的配置总览页时，页面首屏给了两步最短路径：先 `powershell -NoProfile -File tools\Bootstrap.ps1`，再 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1`。」`docs/getting-started.md` 与页面首屏未改。
+  - **vendored 元数据（方案 A）**：删除 `PSGetModuleInfo.xml` 的 `InstalledLocation` 节点，未采用替换为 `%USERPROFILE%\...` 的写法。该节点只是 PowerShellGet 的安装位置展示元数据，模块发现依赖 PSModulePath 与 `.psd1`；删除后 XML 仍是合法 CLIXML（9 个同级字段，无 `InstalledLocation`）。
+  - **页面**：`config-preview.html` 保留「生成者机器快照」定位，不在生成阶段做路径脱敏；在 `docs/release/v0.1.0.md` 的「已知限制与边界」声明页面含生成者本机路径与 `用户名@主机名`，外部用户应重新生成自己的页面。
+  - **忽略规则**：仓库根 `.gitignore` 新增 `.screenshots/`（此前仅靠本机全局忽略规则）。
+  - **文档同步**：`docs/release/v0.1.0-checklist.md` 第 3 节标记「按 A 处理」、第 4 节 LICENSE 标记「MIT 已加入」并更新 `.screenshots/` 状态、第 5 节标记「已清理 vendored 路径；页面保留并在发版说明声明」；结论摘要与第 0 节清单同步。
+- **取舍依据**：README 选 A 而非改写三步，是因为体检/Bootstrap/验收覆盖「从零到可用」，页面两步覆盖「尽快拿到自己的总览页」，两者目标不同；把体检降级会改变新用户上手路径，并需同步改 `docs/getting-started.md`。vendored 元数据选删除而非替换通用值，是因为 `%USERPROFILE%` 不是 PowerShellGet 可解析的真实路径，保留伪路径会让按该字段定位的脚本困惑；删除后模块发现与导入已实测正常。页面不做脱敏，是因为页面本身就是「生成时快照」，脱敏属于生成行为变更，超出本轮范围。
+- **验证**：`Get-Module -ListAvailable PSFzf` 返回 2.7.12（ModuleBase 仍为 live junction 路径）；`Import-Module PSFzf` 成功，`(Get-Module PSFzf).Version` = 2.7.12；`[xml]` 解析 `PSGetModuleInfo.xml` 成功且无 `InstalledLocation`。`New-ConfigPreview.ps1 -Check` 一致（296.7 KB · stable `2cb14c03f7d0`，与改动前相同）；`Invoke-Tests.ps1 -Lint` Pester **246/246**、PSScriptAnalyzer clean。
+- **未验证**：GitHub Actions 未重跑；未打 tag、未建 Release、未推送。发版说明与预检的验证记录仍为 DEC-050 之前的 243/295.1 KB（页面已在 DEC-050 更新为 296.7 KB），本轮未刷新，发版前需决定是否同步。
+
 ## DEC-050: 布局整改：01 与 05 改单列、快照通栏固定 32/68、全页分栏按判据审查
 
 - **日期**：2026-12-13

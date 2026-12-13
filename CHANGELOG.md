@@ -18,6 +18,7 @@
 - 配置总览页首屏新增「生成者机器快照 · 非你的机器」标识：说明数据来自生成者的机器、不检测打开者的终端，并提供一条可复制的 `pwsh -NoProfile -File tools\New-ConfigPreview.ps1` 命令，便于在你自己机器上生成属于你的这页（DEC-039）
 
 ### 变更
+- README「3 步快速开始」新增一句两步最短路径指引（`powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`），三步流程保持不变；删除 vendored `PSGetModuleInfo.xml` 的 `InstalledLocation` 本机路径，并补仓库根 `.gitignore` 的 `.screenshots/` 规则（DEC-051）
 - 配置总览页 01「现在健康吗」改为单列：verdict 卡在上、动作面板在下，两卡均占满内容列宽；四格数字在满宽下等分四列，动作面板顺序与内容不变（DEC-050）
 - 配置总览页 05「变更」改为单列：「最近提交」独立卡片移到变更区顶部，变更日志在其下，二者均满内容列宽；日志条目与顺序不变（DEC-050）
 - 配置总览页快照通栏在 ≥1024px 固定左 32% / 右 68%，首次使用三条命令在 1440 与 1024 均完整显示；≤1023px 沿用 flex 换行，≤720px 仍为单列（DEC-050）

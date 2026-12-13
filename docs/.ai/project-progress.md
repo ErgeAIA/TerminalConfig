@@ -17,6 +17,12 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 发版两项待决按 A 落地（DEC-051）
+  - README「3 步快速开始」保留三步不变，标题下、第一段命令前新增一句两步最短路径（`powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）；`docs/getting-started.md` 与页面未改
+  - `PowerShell/Modules/PSFzf/2.7.12/PSGetModuleInfo.xml` 删除 `InstalledLocation` 节点（含 `C:\Users\<用户名>\...`）；`[xml]` 解析成功且无该节点，`Get-Module -ListAvailable PSFzf` 返回 2.7.12，`Import-Module PSFzf` 成功，`Invoke-EnvCheck -Json` 的 psfzf 项仍为 `Ok` / 退出码 0
+  - 仓库根 `.gitignore` 新增 `.screenshots/`；`docs/release/v0.1.0.md` 已知限制新增「维护者机器快照含生成者本机路径与 `用户名@主机名`」；`docs/release/v0.1.0-checklist.md` 第 3/4/5 节与结论摘要、第 0 节清单同步为已处理
+  - 验证：`New-ConfigPreview.ps1 -Check` 一致（296.7 KB · stable `2cb14c03f7d0`，与改动前相同）；`Invoke-Tests.ps1 -Lint` **246/246** + PSScriptAnalyzer clean；本地提交不推送
+  - 遗留：发版说明与预检的验证记录仍为 DEC-050 前的 243/295.1 KB，本轮未刷新，发版前需决定是否同步
 - **最后更新**：2026-12-13 布局分栏整改（DEC-050）
   - `tools/preview/preview.template.html`：`.status-grid` 改单列（verdict 在上、动作面板在下，满内容列宽）；`.changes-grid` 改单列并把「最近提交」卡移到变更日志之上；新增 `@media (min-width:1024px)` 让快照通栏固定 `32fr/68fr`（≤1023 仍 flex 换行、≤720 仍单列）
   - 全页分栏按「高度差 ≤ 较短栏 30% 且无截断」复审：01（差 675.8px）与 05（差 1340.2px）改单列；02 groups/links（差 26.4% @1440 / 29.7% @1024）与 hero（差 5.4%）保留；03/04/06 本身单列；未统一全改

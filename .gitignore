@@ -14,5 +14,8 @@ bin/
 Thumbs.db
 *.swp
 
+# 本地截图（不入库）
+.screenshots/
+
 # 用户选择层（DEC-017）：个人分组开关，不入库
 profile.local.json
