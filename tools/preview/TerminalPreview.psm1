@@ -1476,7 +1476,8 @@ function Get-PreviewCommandBlock {
     param([string]$Command, [string]$Label = '复制')
     if (-not $Command) { return '' }
     $encoded = ConvertTo-HtmlText $Command
-    return "<div class=""cmd""><code>$encoded</code><button type=""button"" class=""copy"" data-copy=""$encoded"">$Label</button></div>"
+    $aria = ConvertTo-HtmlText "复制命令：$Command"
+    return "<div class=""cmd""><code>$encoded</code><button type=""button"" class=""copy"" data-copy=""$encoded"" aria-label=""$aria"">$Label</button></div>"
 }
 
 function Format-PreviewInline {
@@ -1630,7 +1631,7 @@ function Format-PreviewThemePanelHtml {
     $themeCmd = if ($currentCommand) { $currentCommand } else { 'erge profile theme <id>' }
     $themeCmdDesc = if ($currentCommand) { '当前主题的切换命令；重启 shell 生效' } else { '把 <id> 换成上方任一同名主题' }
     $null = $html.Append('<div class="cmd-list theme-cmd-list"><span class="kicker">切换命令</span>')
-    $null = $html.Append('<div class="cmd-row"><code id="themeCmdText">' + (ConvertTo-HtmlText $themeCmd) + '</code><span id="themeCmdDesc">' + (ConvertTo-HtmlText $themeCmdDesc) + '</span><button type="button" class="copy" id="themeCmdCopy" data-copy="' + (ConvertTo-HtmlText $themeCmd) + '">复制</button></div>')
+    $null = $html.Append('<div class="cmd-row"><code id="themeCmdText">' + (ConvertTo-HtmlText $themeCmd) + '</code><span id="themeCmdDesc">' + (ConvertTo-HtmlText $themeCmdDesc) + '</span><button type="button" class="copy" id="themeCmdCopy" data-copy="' + (ConvertTo-HtmlText $themeCmd) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$themeCmd") + '">复制</button></div>')
     $null = $html.Append('</div>')
 
     $null = $html.Append('<div class="cmd-list"><span class="kicker">怎么换</span>')
@@ -1642,7 +1643,7 @@ function Format-PreviewThemePanelHtml {
             @{ Text = 'erge profile enable brand.prompt'; Desc = '切回 oh-my-posh + 当前主题' }
             @{ Text = 'pwsh -NoProfile -File tools\profile\New-ProfileArtifact.ps1'; Desc = '改完 groups.json 后重建启动产物' }
         )) {
-        $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $cmd.Text) + '</code><span>' + (ConvertTo-HtmlText $cmd.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $cmd.Text) + '">复制</button></div>')
+        $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $cmd.Text) + '</code><span>' + (ConvertTo-HtmlText $cmd.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $cmd.Text) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$($cmd.Text)") + '">复制</button></div>')
     }
     $null = $html.Append('</div>')
     return $html.ToString()
@@ -1737,7 +1738,7 @@ function Format-PreviewToolsHtml {
     $null = $html.Append('<div class="tool-list">')
     foreach ($tool in $tools) {
         $availability = if ($tool.Required) { '必装' } else { '可选' }
-        $availabilityClass = if ($tool.Required) { 'pill-warn' } else { 'pill-off' }
+        $availabilityClass = if ($tool.Required) { 'pill-neutral' } else { 'pill-off' }
         $stateInfo = Get-PreviewToolStateLabel -State "$($tool.State)"
         $null = $html.Append('<details class="tool-block" id="tool-' + (ConvertTo-HtmlText $tool.Id) + '">')
         $null = $html.Append('<summary><h3>' + (ConvertTo-HtmlText $tool.Name) + '</h3><span class="pill ' + $availabilityClass + '">' + $availability + '</span><span class="pill ' + $stateInfo.Class + '">' + $stateInfo.Label + '</span></summary>')
@@ -1751,7 +1752,7 @@ function Format-PreviewToolsHtml {
         if (@($tool.Usage).Count -gt 0) {
             $null = $html.Append('<span class="kicker">命令</span><div class="cmd-list">')
             foreach ($usage in @($tool.Usage)) {
-                $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $usage.Command) + '</code><span>' + (ConvertTo-HtmlText $usage.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $usage.Command) + '">复制</button></div>')
+                $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $usage.Command) + '</code><span>' + (ConvertTo-HtmlText $usage.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $usage.Command) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$($usage.Command)") + '">复制</button></div>')
             }
             $null = $html.Append('</div>')
         }
@@ -1787,7 +1788,7 @@ function Format-PreviewQuickHtml {
             $search = ConvertTo-HtmlText ($item.Search.ToLowerInvariant())
             $copy = ConvertTo-HtmlText $item.Copy
             $stateClass = if ($item.State -in @('loaded', 'ok', 'fresh')) { '' } else { ' is-off' }
-            $aria = if ($item.Type -eq 'tool') { '' } else { " aria-label=""$($item.Label)：$(ConvertTo-HtmlText $item.Title)，点击复制""" }
+            $aria = if ($item.Type -eq 'tool') { " aria-label=""工具：$(ConvertTo-HtmlText $item.Title)，点击复制安装命令""" } else { " aria-label=""$($item.Label)：$(ConvertTo-HtmlText $item.Title)，点击复制""" }
             $null = $html.Append("<button type=""button"" class=""qrow$stateClass"" data-type=""$($item.Type)"" data-search=""$search"" data-copy=""$copy""$aria>")
             if ($item.Type -ne 'tool') { $null = $html.Append("<span class=""qtag"">$($item.Label)</span>") }
             $null = $html.Append("<span class=""qtitle"">$(ConvertTo-HtmlText $item.Title)</span>")
@@ -1848,7 +1849,7 @@ function Format-PreviewFileMapHtml {
     $null = $html.Append('<p class="note">改之前先确认真源位置；生效路径是指向仓库的链接，不要直接改 live 副本。</p><div class="filemap">')
     foreach ($row in $fileMap) {
         $null = $html.Append('<div class="filerow"><div><strong>' + (ConvertTo-HtmlText $row.What) + '</strong><code>' + (ConvertTo-HtmlText $row.Where) + '</code></div>')
-        if ($row.Command) { $null = $html.Append('<button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $row.Command) + '">复制命令</button>') }
+        if ($row.Command) { $null = $html.Append('<button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $row.Command) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$($row.Command)") + '">复制命令</button>') }
         $null = $html.Append('</div>')
     }
     $null = $html.Append('</div>')
@@ -1932,7 +1933,7 @@ function Format-PreviewRegenHtml {
             @{ Text = 'pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -Check'; Desc = '校验已提交页面与清单真源一致' }
             @{ Text = 'pwsh -NoProfile -File tools/New-ConfigPreview.ps1 -SkipStartup -SkipPrompt'; Desc = '快速重生成（跳过启动测量与主题渲染）' }
         )) {
-        $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $cmd.Text) + '</code><span>' + (ConvertTo-HtmlText $cmd.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $cmd.Text) + '">复制</button></div>')
+        $null = $html.Append('<div class="cmd-row"><code>' + (ConvertTo-HtmlText $cmd.Text) + '</code><span>' + (ConvertTo-HtmlText $cmd.Desc) + '</span><button type="button" class="copy" data-copy="' + (ConvertTo-HtmlText $cmd.Text) + '" aria-label="' + (ConvertTo-HtmlText "复制命令：$($cmd.Text)") + '">复制</button></div>')
     }
     $null = $html.Append('</div>')
     return $html.ToString()
@@ -2031,11 +2032,16 @@ function Format-PreviewHtml {
     }
     $contrastSummary = $themeSummary -join ' · '
     $allMin = ($themeSet.Report | Measure-Object -Property Ratio -Minimum).Minimum
+    $themeColorDark = '#{0:x2}{1:x2}{2:x2}' -f $dark.Rgb['bg'][0], $dark.Rgb['bg'][1], $dark.Rgb['bg'][2]
+    $themeColorLight = '#{0:x2}{1:x2}{2:x2}' -f $light.Rgb['bg'][0], $light.Rgb['bg'][1], $light.Rgb['bg'][2]
 
     $replacements = [ordered]@{
         '{{CSS_VARS}}'          = $cssVars
         '{{FONT_STACK}}'        = $fontStack
         '{{GENERATED_AT}}'      = $Snapshot.GeneratedAt.ToString('yyyy-MM-dd HH:mm:ss')
+        '{{GENERATED_CLOCK}}'   = $Snapshot.GeneratedAt.ToString('HH:mm')
+        '{{THEME_COLOR_DARK}}'  = $themeColorDark
+        '{{THEME_COLOR_LIGHT}}' = $themeColorLight
         '{{VERSION}}'           = ConvertTo-HtmlText ("v" + $Snapshot.Version)
         '{{HEAD}}'              = if ($Snapshot.Git.Available) { $Snapshot.Git.Short } else { '未检测' }
         '{{HEAD_SUBJECT}}'      = ConvertTo-HtmlText $Snapshot.Git.Subject

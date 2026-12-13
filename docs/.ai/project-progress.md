@@ -21,6 +21,13 @@ description: >
 - **阶段**：Phase 1（Bash 启动加速）已验收；Phase 2（PowerShell 编译期静态产物）已落地待用户验证（DEC-020）；Phase 3（erge 速查升级 + 拆分 help.json）已落地待用户验证（DEC-021）；Phase 4（新用户上手指南 + README 第一屏）已落地待用户验证；Phase 5（清理 6 个零引用第三方模块）已落地待验证（DEC-022）；Phase 6A（双提示符引擎 starship）已落地待验证（DEC-023）；Phase 6B/6C（可选现代 CLI 工具链 + 监控升级）已落地待验证（DEC-024）；Phase 7（配置总览页重构为情境仪表盘）已落地待验证（DEC-025），复审修复已本地提交（DEC-026），CI 干净 runner 兼容修复已本地提交待推；Phase 8 已由 Owner 决定不做
 - **代码**：PowerShell/ 为薄转发 profile（约 75 行）+ themes/ 11 套备选（当前生效 unicorn）+ Modules/（TerminalConfig.Palette 色源、TerminalConfig.Groups 清单校验与计划器、TerminalConfig.Profile 加载器与实现，另有 vendored CompletionPredictor 0.1.1 与自建 ZoxidePredictor）、Scripts/、powershell.config.json；Bash/ 为 `.bashrc` 入口 + lib/ 九个模块（00-colors 与 05-groups 为生成物，01-cache 为共享缓存层，10-logo…60-prompt 手写）；Wezterm/ 为 config/ + events/ 定制层（基座在 upstream clone）；tools/ 含 Deploy.ps1、Bootstrap.ps1、New-ConfigPreview.ps1（入口）、preview/（TerminalPreview 数据/渲染模块 + HTML 模板）、Invoke-EnvCheck.ps1、Invoke-EnvSetup.ps1、Measure-Startup.ps1、Snapshot-Env.ps1、Compare-EnvSnapshot.ps1、env/（deps.json + 两个模块 + 单测）、profile/（groups.json + 校验器 + 产物生成器）；`.github/workflows/ci.yml` 为 CI
 - **工具链**：PowerShell 7+ / oh-my-posh / zoxide / PSFzf + fzf / bat / nvidia-smi（均运行时依赖，未锁定版本）；可选 starship（`brand.prompt.starship`，未锁定）
+- **最后更新**：2026-12-13 无上下文设计评审 P1 + P2 九项修复（DEC-043）
+  - P1：`flash()` 对 `.qrow` 只闪行内 `.qcopy`，原文本存 JS 属性，1.3 s 还原；行的 `outerHTML` 369→370（仅文案 +1 字）→369、高度 40/40/40、子节点 4/4/4，复制写入与 live 播报保持
+  - P2：折叠行/速查行/导航焦点环内收 −4px；≤720px 目标 44px、≤430px 眉标链接 44.6px；筛选选中态与速查 hover 改 accent；124 个复制按钮全部带 `复制命令：…` 名称、21 个工具行带 `工具：…`，名称恰为「复制」的重复项 0；元数据字号 11–11.5px、速查标题 13px；head 补 description/OG/Twitter/favicon/双 theme-color；「必装」改中性 pill；三处网格 `align-items:start`；≤720px 生成信息与快照命令折叠，390×844 首屏数字底 809、退出码底 841
+  - 门禁：`New-ConfigPreview -Check` 一致（278.2 KB，stable `a8bf2790ed5f`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、Pester **214/214**（新增 P1 回归 + P2 结构 6 条）、PSScriptAnalyzer clean
+  - Playwright：1440/1024/820/768/390/320 `scrollWidth==clientWidth`、控制台 0 错误；四类焦点环实测 `outline-offset:-4px`；390 各控件 44px
+  - 截图：`review-p2-firstscreen-{night,dawn}-1440.jpg`、`review-p2-firstscreen-night-390.jpg`、`review-p2-focus-{tool,appendix,qrow,nav}-night-1440.jpg`、`review-p2-filter-{dark,light}-1440.jpg`、`review-p2-pill-{dark,light}-1440.jpg`、`og-1200x630.jpg`
+  - 未验证：Owner 对移动端密度与中性必装 pill 的观感验收；og:image 的 GitHub raw URL 需首次推送后可达；本地提交、不推送，GitHub Actions 未运行
 - **最后更新**：2026-12-13 快照通栏分隔线与浅底收进内容列（DEC-042 / item 52）
   - `tools/preview/preview.template.html`：`.snapshot-bar` 改为透明整宽占位（`border:0;background:transparent`）；`.snapshot-inner`（max-width 1180、padding 24px）承担上下 1px `--line` 边框与 `--bg-surface` 浅底，分隔线与浅底不再通宽
   - `.jump` 去掉通宽 `border-top`，快照条内容宽下边线成为与导航共用的唯一分隔线（不叠加两条）；导航保留 `border-bottom`

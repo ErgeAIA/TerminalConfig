@@ -16,6 +16,28 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-043: 无上下文设计评审 P1 + P2 九项修复（速查行结构、触控与元信息）
+
+- **日期**：2026-12-13
+- **背景**：`config-preview.html` 经无上下文设计评审，结论 needs work、无 P0，列出 P1 1 项、P2 9 项、P3 若干。本单只修 P1 与全部 P2，P3 不碰；评审实测的 copy-lint 0 FAIL、perf 0 FAIL、正文对比度 ≥4.8:1 不得退化。
+- **决策**：
+  - **P1 速查行结构**：`flash()` 先判断目标是否为 `.qrow`，是则只取行内 `.qcopy`，原文本存于 `target._old` 属性（不再写 `data-old`/`copied` 到行按钮），1.3 s 后还原；复制写入与 live region 播报不变。
+  - **P2-1 焦点环**：`.tool-block>summary`、`.appendix-block>summary`、`.qrow`、`.jump a` 的 `:focus-visible` 改 `outline-offset:-4px`；其他控件保留外扩 3px。
+  - **P2-2 触控目标**：≤720px 给 `.theme-btn/.copy/.filter/.theme-pill/.theme-reset/.qrow/.snapshot-cmd .copy` 设 `min-height:44px`；≤430px 眉标链接 `display:inline-block;padding-block:12px;margin-block:-12px`，点按高 44.6px 而不抬高行高。
+  - **P2-3 选中态**：`.filter.active` 改 `--accent`/`--accent-foreground`；`.qrow:hover` 改 8% accent 混合；`--info` 只留给 `.pill-info` 等语义信息状态。
+  - **P2-4 复制名称**：所有生成侧 `.copy` 加 `aria-label="复制命令：<命令>"`（含主题切换命令、工具用法、文件地图、动作卡、链接修复、附录重生成）；`#themeCmdCopy` 在 `setThemeCommand()` 同步 aria-label；21 个 `data-type="tool"` 速查行补 `工具：<名称>，点击复制安装命令`。
+  - **P2-5 元数据字号**：`.qmeta`/`.group-row code`/`.link-* code`/`.runtime-card .path`/`.contrast-head`/footer code → 11.5px；`.swatch .rgb`/`.wezrow code` → 11px；`.qtitle` → 13px。
+  - **P2-6 head 元信息**：模板新增 `description`、Open Graph（title/description/type/image 1200×630）、`twitter:card=summary_large_image`、内联 data-URI SVG favicon、夜灯/晨光两组 `theme-color`；theme-color 由主题 token 计算，og:image 指向 `docs/assets/preview/og-1200x630.jpg` 的 GitHub raw 地址（本轮新拍该图，首次推送前 URL 尚不可达）。
+  - **P2-7 必装标记**：新增中性 `.pill-neutral`（`--panel2` 底 + `--line` 边 + `--dim` 字），工具摘要的「必装」由 `pill-warn` 改 `pill-neutral`；绿色只给「已装」，琥珀只给未装/需升级/配置漂移等可操作状态。
+  - **P2-8 等高卡片**：`.status-grid`、`.config-grid`、`.changes-grid` 加 `align-items:start`，卡片随内容收尾。
+  - **P2-9 手机首屏**：≤720px 生成信息折叠为 `.stamp-details`（summary `生成 HH:mm · HEAD <sha>`，44px，完整 `dl` 可展开）；快照命令收进 `.snapshot-more`（summary「重新生成」44px），flag + 说明仍在左侧可见；`.snapshot-inner` 改双列 grid，整条 58px。为让 390×844 首屏同时看到 verdict 数字与退出码，仅移动端压缩 hero/section/verdict 间距（hero 20/12、section 20、section-head 12、verdict 16/18、numbers 14、exit-line 8）。
+  - 测试：新增 P1 回归 1 条（断言 flash 目标 `.qcopy`、禁止整行 `textContent` 覆写）与 P2 结构 6 条；品牌小字档用例由 13 增至 15 个选择器（新增两个折叠箭头），用例总数 207 → 214，无删减或弱化。
+  - 文档：`DESIGN.md` 的 Layout / Elevation / Status pills / Command rows / Search+filter / Tool blocks / Snapshot attribution / Head metadata / Do 同步。
+- **取舍依据**：P1 的根因是把复合按钮当成单文本按钮，修复点是缩小 flash 作用域而不是重建 DOM，这样复制反馈仍即时且行高、子节点、搜索属性全程不变。P2-2 只在窄屏抬升触控目标，桌面视觉零变化；P2-3 让「选中」与「当前主题」共用 accent 语义，避免筛选看起来像信息状态。P2-9 选择「flag 继续在 verdict 之前可见 + 移动端压缩间距」而不是「把快照条移到 verdict 之后」：来源声明必须在结论之前，否则首屏数字会被误读；间距压缩只作用于 ≤720px，可逆且不改文案/IA。
+- **验证**：`New-ConfigPreview` 生成 278.2 KB → `-Check` 一致（stable `a8bf2790ed5f`）→ `-Contrast` 夜灯 40/40（最低 3.91:1）、晨光 40/40（最低 3.45:1）；Pester **214/214**、PSScriptAnalyzer clean。Playwright（Chrome channel）：1440/1024/820/768/390/320 全部 `scrollWidth==clientWidth`、控制台 0 错误；P1 首行点击 `outerHTML` 369 → 370（仅 `.qcopy` 文案 +1 字）→ 369，`height` 40/40/40，子节点 4/4/4（qtag/qtitle/qmeta/qcopy），live 播报与剪贴板 `Ctrl+d` 均触发；聚焦 4 类目标均 `:focus-visible` 且 `outline-offset:-4px`；390 控制高度 `.theme-btn`/`.copy`/`.filter`/`.theme-pill`/`.theme-reset`/`.qrow` 全为 44px，眉标链接 44.6px；390×844 首屏 `flag` 可见、数字底 809px、退出码底 841px，均在 844 内；复制按钮 124 个全部有 aria-label、空 data-copy 0、可聚焦名称恰为「复制」的重复项 0、21 个工具行全部带 `工具：` 名称；卡片 `align-items:start` 三处生效。
+- **截图**：`review-p2-firstscreen-{night,dawn}-1440.jpg`、`review-p2-firstscreen-night-390.jpg`、`review-p2-focus-{tool,appendix,qrow,nav}-night-1440.jpg`、`review-p2-filter-{dark,light}-1440.jpg`、`review-p2-pill-{dark,light}-1440.jpg`、`og-1200x630.jpg`。
+- **已知代价**：≤720px 的间距压缩让首屏更紧，退出码距底边仅 3px（不同字体回退可能重新挤出首屏）；og:image 的 raw URL 要等首次推送后才可达；21 个工具行的 `aria-label` 让页面增加约 16 KB（262.5 → 278.2 KB，仍低于 300 KB）。**未验证**：Owner 对移动端密度、中性必装 pill、两个 new 折叠入口的观感验收；GitHub Actions 未运行。
+
 ## DEC-042: 快照通栏分隔线与浅底收进内容列（不再整宽）
 
 - **日期**：2026-12-13

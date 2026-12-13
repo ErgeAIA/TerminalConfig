@@ -598,8 +598,9 @@ Describe '页面结构与离线性' {
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
         $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
         $template | Should -Match '\.snapshot-cmd code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
-        # ≤720px 允许换行：内容区转单列，命令块占满下一行
-        $template | Should -Match '\.snapshot-inner\{padding:9px 16px;flex-direction:column;align-items:stretch\}'
+        # ≤720px：来源标识与「重新生成」摘要同排，命令收进折叠区，整条约 56px
+        $template | Should -Match '\.snapshot-inner\{display:grid;grid-template-columns:minmax\(0,1fr\) auto;align-items:center;gap:0 12px;padding:6px 16px\}'
+        $template | Should -Match '\.snapshot-more\[open\]\{grid-column:1/-1;grid-row:2\}'
         $template | Should -Match '\.snapshot-cmd\{width:100%\}'
         # 两套主题下通栏所用的小字令牌都达到 4.5:1（浅底 bg-surface + 命令盒 card）
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
@@ -842,9 +843,9 @@ Describe '颜色与对比度' {
         foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
             $large | Should -Contain $selector
         }
-        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前
-        $small.Count | Should -Be 13
-        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover')) {
+        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头
+        $small.Count | Should -Be 15
+        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.snapshot-more>summary::after')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档
@@ -955,5 +956,83 @@ Describe '页面排版（行长与孤行）' {
             $template | Should -Match ($selector + '[^}]*text-wrap:pretty')
         }
         $template | Should -Not -Match '\.lede\{[^}]*max-width:58ch'
+    }
+}
+
+Describe '无上下文评审 P1：速查行复制不破坏结构' {
+    It 'flash 只定位行内 .qcopy，且不存在整行 textContent 覆写路径' {
+        $template = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+        $flash = [regex]::Match($template, '(?s)function flash\(btn, text\)\{(?<body>.*?)\n  \}')
+        $flash.Success | Should -BeTrue
+        $body = $flash.Groups['body'].Value
+        # 速查行必须把 flash 目标收敛到 .qcopy；这是行结构不被抹掉的根因修复
+        $body | Should -Match "btn\.classList\.contains\('qrow'\)"
+        $body | Should -Match "querySelector\('\.qcopy'\)"
+        # 旧 bug 路径：直接改写整个行按钮的 textContent 并把旧文本挂在 btn 上
+        $template | Should -Not -Match "btn\.textContent\s*=\s*'已复制'"
+        $template | Should -Not -Match "btn\.setAttribute\('data-old'"
+        # 生成页保留完整的 qcopy 子节点与 201 个速查行
+        $script:Html | Should -Match '<span class="qcopy" aria-hidden="true">复制</span>'
+        ([regex]::Matches($script:Html, 'class="qrow')).Count | Should -BeGreaterThan 100
+    }
+}
+
+Describe '无上下文评审 P2：可用性与元数据' {
+    BeforeAll {
+        $script:ReviewTemplate = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'tools\preview\preview.template.html') -Raw
+    }
+
+    It 'head 元信息由模板生成：description / OG / Twitter / favicon / 双主题 theme-color' {
+        $t = $script:ReviewTemplate
+        $t | Should -Match '<meta name="description" content="[^"]+">'
+        foreach ($prop in @('og:title', 'og:description', 'og:type', 'og:image')) {
+            $t | Should -Match ('<meta property="' + [regex]::Escape($prop) + '" content="[^"]+">')
+        }
+        $t | Should -Match '<meta name="twitter:card" content="summary_large_image">'
+        $t | Should -Match '<link rel="icon" href="data:image/svg\+xml,'
+        $t | Should -Match '<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="\{\{THEME_COLOR_DARK\}\}">'
+        $t | Should -Match '<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="\{\{THEME_COLOR_LIGHT\}\}">'
+        $script:Html | Should -Not -Match '\{\{THEME_COLOR_(DARK|LIGHT)\}\}'
+        $script:Html | Should -Match '<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9a-f]{6}">'
+    }
+
+    It '所有复制按钮都有可区分名称，工具速查行也有 aria-label' {
+        $buttons = [regex]::Matches($script:Html, '<button type="button" class="copy"[^>]*>')
+        $buttons.Count | Should -BeGreaterThan 0
+        @($buttons | Where-Object { $_.Value -notmatch 'aria-label="复制命令：' }).Count | Should -Be 0
+        $toolRows = [regex]::Matches($script:Html, '<button[^>]*data-type="tool"[^>]*>')
+        $toolRows.Count | Should -BeGreaterThan 0
+        @($toolRows | Where-Object { $_.Value -notmatch 'aria-label="工具：' }).Count | Should -Be 0
+    }
+
+    It '筛选选中态用 accent，--info 只留给语义信息状态' {
+        $script:ReviewTemplate | Should -Match '\.filter\.active\{background:var\(--accent\);border-color:var\(--accent\);color:var\(--accent-foreground\)'
+        $script:ReviewTemplate | Should -Match '\.qrow:hover\{background:color-mix\(in srgb,var\(--accent\) 8%,var\(--panel2\)\)\}'
+        $script:ReviewTemplate | Should -Not -Match '\.filter\.active\{[^}]*var\(--info\)'
+        $script:ReviewTemplate | Should -Not -Match '\.qrow:hover\{[^}]*var\(--info\)'
+    }
+
+    It '折叠行 / 导航 / 速查行焦点环内收，窄屏点按目标 44px' {
+        $script:ReviewTemplate | Should -Match '\.tool-block>summary:focus-visible[^{]*\.qrow:focus-visible[^{]*\{outline-offset:-4px'
+        $script:ReviewTemplate | Should -Match '\.theme-btn,\.copy,\.filter,\.theme-pill,\.theme-reset,\.qrow,\.snapshot-cmd \.copy\{min-height:44px\}'
+        $script:ReviewTemplate | Should -Match '\.eyebrow a\{display:inline-block;padding-block:12px;margin-block:-12px\}'
+    }
+
+    It '卡片按内容收尾，必装标记为中性 pill' {
+        foreach ($sel in @('\.status-grid', '\.config-grid', '\.changes-grid')) {
+            $script:ReviewTemplate | Should -Match ($sel + '\{[^}]*align-items:start')
+        }
+        $script:ReviewTemplate | Should -Match '\.pill-neutral\{background:var\(--panel2\);color:var\(--dim\);border:1px solid var\(--line\)\}'
+        $script:Html | Should -Match '<span class="pill pill-neutral">必装</span>'
+        $script:Html | Should -Not -Match '<span class="pill pill-warn">必装</span>'
+    }
+
+    It '窄屏把生成信息与快照命令收进 details，桌面保留完整信息' {
+        $script:Html | Should -Match '<details class="stamp-details" open>\s*<summary class="stamp-summary">'
+        $script:Html | Should -Match '<summary class="stamp-summary"><span>生成 \d{2}:\d{2} · HEAD '
+        $script:Html | Should -Match '<details class="snapshot-more" open>\s*<summary>重新生成</summary>'
+        $script:ReviewTemplate | Should -Match 'syncCompactDetails'
+        $script:ReviewTemplate | Should -Match "matchMedia\('\(max-width:720px\)'\)"
+        $script:ReviewTemplate | Should -Match '\.stamp-details\{min-width:0;border-top:1px solid var\(--line\)\}'
     }
 }
