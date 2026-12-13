@@ -17,6 +17,15 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-13 首屏「首次使用」改为终端会话式（DEC-052，原型 B）
+  - `tools/preview/preview.template.html`：快照通栏改为单列——`.snapshot-copy` 一行（flag + sub，可换行）在上，`.term-panel` 满内容列宽在下；面板头「首次使用 · 在仓库根目录执行」+「复制全部」，三行 `$` 命令（`Set-Location` → `powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）+ 行尾注释（`# 无 pwsh 也可用` / `# 生成你的页面`）+ 逐行复制；「复制全部」的 `data-copy` 用 `&#10;` 连接三条命令、不含注释
+  - 视觉沿用 `--code` 底、`--line` 边框、`--brand-text` 提示符、`--dim` 注释；删除 32/68 分栏与旧 `.first-use-head/.first-use-title/.first-use-repo/.first-use-steps/.first-use-step/.step-label/.step-desc/.snapshot-cmd`；`.repo-prereq` 仍用于动作引导与失败面板，保留
+  - 响应式：≥1024px 面板满内容列宽；≤720px 每行改 grid（prompt/cmd/copy 首行、注释次行），复制按钮 44px，390 无横向溢出
+  - `Preview.Tests.ps1`：重写通栏结构用例，新增「首屏终端会话块（DEC-052，合成快照）」两条（三行结构 + 每行 aria-label；复制全部三行顺序/无注释）；总数 246 → **248**，状态分支守卫保持 3 条，既有断言未放宽
+  - 验证：`New-ConfigPreview.ps1` **297.4 KB**、`-Check` 一致（stable `af2896bdff7d`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Invoke-Tests.ps1 -Lint` **248/248** + PSScriptAnalyzer clean；干净 runner 模拟（deps oh-my-posh target 改不存在，按 SHA256 恢复、`git diff` 为空）**248/248**
+  - Playwright 1440/1024/820/768/390：`scrollWidth == clientWidth`；面板宽 1132/976/772/720/358（等于内容列宽）、面板高 189/189/189/189/276.6；三条命令 `code.scrollWidth == code.clientWidth`；复制按钮 32px（桌面）/44px（≤720）；「复制全部」aria-live 为三行命令且无注释；控制台 0 错误
+  - 截图：重拍 README 夜灯/晨光 1440、390，`og-1200x630.jpg`，以及 `first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`dashboard-*`、`layout-snapshot-*` 中展示该通栏的当前页/合成态图；历史 `snapshot-bar-*` / `snapshot-attribution-*` / `snapshot-separator-*` 保留为既往 DEC 记录
+  - 未验证：Owner 观感验收；GitHub Actions 未重跑（本地提交不推送）；>1600px 与 125%/150% 缩放未复测
 - **最后更新**：2026-12-13 发版两项待决按 A 落地（DEC-051）
   - README「3 步快速开始」保留三步不变，标题下、第一段命令前新增一句两步最短路径（`powershell ... Bootstrap.ps1` → `pwsh ... New-ConfigPreview.ps1`）；`docs/getting-started.md` 与页面未改
   - `PowerShell/Modules/PSFzf/2.7.12/PSGetModuleInfo.xml` 删除 `InstalledLocation` 节点（含 `C:\Users\<用户名>\...`）；`[xml]` 解析成功且无该节点，`Get-Module -ListAvailable PSFzf` 返回 2.7.12，`Import-Module PSFzf` 成功，`Invoke-EnvCheck -Json` 的 psfzf 项仍为 `Ok` / 退出码 0

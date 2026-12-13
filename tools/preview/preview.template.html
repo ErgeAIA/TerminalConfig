@@ -79,21 +79,20 @@ li{margin:.2em 0}
 .stamp code{font-size:.9em}
 /* 生成者机器快照：hero 与导航之间的通栏状态带，提醒这页不属于打开它的人 */
 .snapshot-bar{border:0;background:transparent}
-.snapshot-inner{max-width:1180px;margin:0 auto;padding:6px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-surface);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
-.snapshot-copy{display:grid;gap:1px;flex:1 1 280px;min-width:0}
+.snapshot-inner{max-width:1180px;margin:0 auto;padding:6px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg-surface);display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
+.snapshot-copy{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
 .snapshot-flag{margin:0;color:var(--brand-text);font-size:13px;font-weight:700;letter-spacing:.2px;line-height:1.3}
 .snapshot-sub{margin:0;color:var(--text-muted);font-size:12.5px;line-height:1.45;text-wrap:pretty}
-.first-use{display:grid;gap:6px;flex:1 1 620px;min-width:0}
-.first-use-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0}
-.first-use-title{margin:0;color:var(--text);font-size:13px;font-weight:700;letter-spacing:.2px}
-.first-use-repo{margin:0;color:var(--text-muted);font-size:12.5px;line-height:1.45}
-.first-use-steps{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.first-use-step{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
-.step-label{color:var(--text-muted);font-size:12px;line-height:1.45;white-space:nowrap}
-.step-desc{flex:1 1 220px;min-width:0;color:var(--text-muted);font-size:12px;line-height:1.45;text-wrap:pretty}
-.snapshot-cmd{display:inline-flex;align-items:center;gap:10px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--code);padding:4px 6px 4px 10px}
-.snapshot-cmd code{flex:1;min-width:0;background:transparent;border:0;padding:0;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
-.snapshot-cmd .copy{min-height:32px}
+.first-use{display:grid;gap:8px;min-width:0}
+.term-panel{border:1px solid var(--line);border-radius:12px;background:var(--code);overflow:hidden}
+.term-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:7px 12px;border-bottom:1px solid var(--line);color:var(--text-muted);font-size:12px;line-height:1.4}
+.term-title{font-size:12px;line-height:1.4}
+.term-line{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.term-line:last-child{border-bottom:0}
+.term-prompt{flex:none;color:var(--brand-text);font-family:var(--mono);font-size:12.5px;line-height:1.4}
+.term-line code{flex:0 1 auto;min-width:0;background:transparent;border:0;padding:0;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.term-comment{flex:none;color:var(--dim);font-size:12px;line-height:1.4;white-space:nowrap}
+.term-line .copy{margin-left:auto}
 .repo-prereq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;padding:5px 8px;border:1px dashed var(--line);border-radius:8px;background:var(--card);color:var(--text-muted);font-size:12.5px;line-height:1.45}
 .repo-prereq code{background:transparent;border:0;padding:0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .repo-prereq .copy{min-height:32px}
@@ -374,10 +373,6 @@ footer code{font-size:11.5px}
 footer p{margin:0 0 5px;text-wrap:pretty}
 
 /* ---------- 响应式 ---------- */
-/* ≥1024px：快照通栏固定左 32% / 右 68%，右侧首次使用命令有稳定宽度；窄屏沿用 flex 换行与 ≤720px 单列 */
-@media (min-width:1024px){
-  .snapshot-inner{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);align-items:center}
-}
 @media (max-width:1000px){
   .status-grid{grid-template-columns:1fr}
   .groups-panel,.links-panel{grid-column:span 12}
@@ -389,7 +384,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
 @media (max-width:720px){
   body{font-size:14px}
   /* 触屏点按目标 ≥44px：桌面视觉不变，只在窄屏抬升 */
-  .theme-btn,.copy,.filter,.theme-pill,.theme-reset,.qrow,.snapshot-cmd .copy{min-height:44px}
+  .theme-btn,.copy,.filter,.theme-pill,.theme-reset,.qrow{min-height:44px}
   /* 眉标折行时圆点贴住第一行品牌文字，不悬在两行之间；vertical-align 防行盒被基线抬高 */
   .eyebrow{vertical-align:top}
   .eyebrow{align-items:flex-start}
@@ -410,10 +405,11 @@ footer p{margin:0 0 5px;text-wrap:pretty}
   .stamp-summary::after{content:"▸";color:var(--brand-text);transition:transform .2s ease}
   .stamp-details[open] .stamp-summary::after{transform:rotate(90deg)}
   .snapshot-inner{display:grid;grid-template-columns:1fr;gap:8px;padding:8px 16px}
-  .first-use{width:100%;flex-basis:auto}
-  .first-use-step{align-items:flex-start}
-  .step-desc{flex-basis:100%}
-  .snapshot-cmd{width:100%}
+  .term-line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"prompt cmd copy" ". comment comment";align-items:start;gap:2px 8px}
+  .term-prompt{grid-area:prompt;padding-top:1px}
+  .term-line code{grid-area:cmd}
+  .term-comment{grid-area:comment;white-space:normal}
+  .term-line .copy{grid-area:copy;margin-left:0}
   .guide-card{padding:12px 14px}
   main{padding:8px 16px 40px}
   .section{padding-top:20px}
@@ -494,32 +490,29 @@ footer p{margin:0 0 5px;text-wrap:pretty}
       <p class="snapshot-sub">这份数据在生成时采集，不检测打开者的终端；若你不是生成者，请以本机为准并重新生成。</p>
     </div>
     <div class="first-use" id="first-use">
-      <div class="first-use-head">
-        <p class="first-use-title">首次使用（推荐）</p>
-        <p class="first-use-repo">前提：在<strong>仓库根目录</strong>打开终端；路径不同时替换为你的克隆目录。</p>
+      <div class="term-panel">
+        <div class="term-head">
+          <span class="term-title">首次使用 · 在仓库根目录执行</span>
+          <button type="button" class="copy" data-copy="{{REPO_SETLOCATION}}&#10;powershell -NoProfile -File tools\Bootstrap.ps1&#10;pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：全部三行，按顺序，不含注释">复制全部</button>
+        </div>
+        <div class="term-line">
+          <span class="term-prompt" aria-hidden="true">$</span>
+          <code>{{REPO_SETLOCATION}}</code>
+          <button type="button" class="copy" data-copy="{{REPO_SETLOCATION}}" aria-label="复制命令：{{REPO_SETLOCATION}}">复制</button>
+        </div>
+        <div class="term-line">
+          <span class="term-prompt" aria-hidden="true">$</span>
+          <code>powershell -NoProfile -File tools\Bootstrap.ps1</code>
+          <span class="term-comment"># 无 pwsh 也可用</span>
+          <button type="button" class="copy" data-copy="powershell -NoProfile -File tools\Bootstrap.ps1" aria-label="复制命令：powershell -NoProfile -File tools\Bootstrap.ps1">复制</button>
+        </div>
+        <div class="term-line">
+          <span class="term-prompt" aria-hidden="true">$</span>
+          <code>pwsh -NoProfile -File tools\New-ConfigPreview.ps1</code>
+          <span class="term-comment"># 生成你的页面</span>
+          <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：pwsh -NoProfile -File tools\New-ConfigPreview.ps1">复制</button>
+        </div>
       </div>
-      <div class="repo-prereq">
-        <code>{{REPO_SETLOCATION}}</code>
-        <button type="button" class="copy" data-copy="{{REPO_SETLOCATION}}" aria-label="复制命令：{{REPO_SETLOCATION}}">复制</button>
-      </div>
-      <ol class="first-use-steps">
-        <li class="first-use-step">
-          <span class="step-label">第一步</span>
-          <span class="snapshot-cmd">
-            <code>powershell -NoProfile -File tools\Bootstrap.ps1</code>
-            <button type="button" class="copy" data-copy="powershell -NoProfile -File tools\Bootstrap.ps1" aria-label="复制命令：powershell -NoProfile -File tools\Bootstrap.ps1">复制</button>
-          </span>
-          <span class="step-desc">没有 pwsh 也可用：先装 PowerShell 7（如缺），再装依赖、建链接、写 Windows Terminal 设置并复检。</span>
-        </li>
-        <li class="first-use-step">
-          <span class="step-label">第二步</span>
-          <span class="snapshot-cmd">
-            <code>pwsh -NoProfile -File tools\New-ConfigPreview.ps1</code>
-            <button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\New-ConfigPreview.ps1" aria-label="复制命令：pwsh -NoProfile -File tools\New-ConfigPreview.ps1">复制</button>
-          </span>
-          <span class="step-desc">生成属于你的这页；没有 pwsh 时，先用 powershell 跑 Bootstrap.ps1。</span>
-        </li>
-      </ol>
     </div>
   </div>
 </aside>
@@ -716,7 +709,7 @@ footer p{margin:0 0 5px;text-wrap:pretty}
     btn.addEventListener('click', function(){ setPageTheme(btn.getAttribute('data-page-theme'), true); });
   });
 
-  // ≤720px：生成信息与快照命令收进 details，桌面强制展开；跨断点时同步
+  // ≤720px：生成信息收进 details，桌面强制展开；跨断点时同步
   var compactQuery = window.matchMedia ? window.matchMedia('(max-width:720px)') : null;
   function syncCompactDetails(){
     var compact = compactQuery ? compactQuery.matches : false;

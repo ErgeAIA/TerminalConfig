@@ -16,6 +16,25 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-052: 首屏「首次使用」改为终端会话式（原型 B）
+
+- **日期**：2026-12-13
+- **背景**：DEC-046 引入的首次使用两步列表与 DEC-050 的 32/68 快照分栏，在 1440/1024 下把说明挤在左栏、命令拆成编号步骤。Owner 在三个原型中选定 **B 终端会话**：说明压成一行，下面一个终端块，三行 `$` 命令 + 行尾注释 +「复制全部」。
+- **决策**：
+  - **说明行**：`.snapshot-flag` + `.snapshot-sub` 从左侧窄栏改为 `.snapshot-copy` 一行（flex，可换行），不再占 32% 栏；下方内容列内只保留终端面板。
+  - **终端面板**：`.term-panel` 满内容列宽，`--code` 底、`--line` 边框、12px 圆角；头部为「首次使用 · 在仓库根目录执行」+ 右侧「复制全部」；三行结构固定为 `$` 提示符（`--brand-text`）+ 等宽命令 + 行尾注释（`--dim`）+ 行内复制按钮。
+  - **复制**：逐行按钮的 `data-copy` 为单条命令；「复制全部」的 `data-copy` 用 `&#10;` 连接三条命令，按 `Set-Location` → Bootstrap → 重新生成的顺序、不含注释；沿用现有 `[data-copy]` JS，无需新增脚本逻辑。
+  - **响应式**：删除 `@media (min-width:1024px)` 的 32/68 grid；≥1024px 面板满内容列宽；≤720px 每行改为 grid（prompt / command / copy 首行，注释第二行），复制按钮随全局 `.copy` 规则达到 44px，390 无横向溢出。
+  - **清理**：移除不再使用的 `.first-use-head`、`.first-use-title`、`.first-use-repo`、`.first-use-steps`、`.first-use-step`、`.step-label`、`.step-desc`、`.snapshot-cmd`；`.repo-prereq` 仍被动作引导与失败面板使用，保留。
+  - **测试**：重写通栏结构用例并新增「首屏终端会话块（DEC-052，合成快照）」两条用例；合成快照用 `Get-PreviewSnapshot -EnvCheckOverride` + `-WingetAvailableOverride`，并过滤 `wezterm-*` 注入动作。
+- **取舍依据**：不保留 32/68 分栏，是因为本轮目标明确要求说明不占左栏、面板满内容列宽；终端面板在 1024 下宽 976px，三条命令与注释均完整显示，比右栏约 650px 更稳。移动端选择「注释移到命令下一行」而不是隐藏注释，因为任务要求保留行尾注释的信息量；代价是 390 下每条命令行高增至 61–78px，但无横向溢出。
+- **验证**：
+  - `New-ConfigPreview.ps1` 生成 **297.4 KB**；`-Check` 一致（stable `af2896bdff7d`）；`-Contrast` 夜灯/晨光各 **40/40**（最低 3.91:1 / 3.45:1），终端三种前景 `text / card`、`text-muted / card`、`brand-text / card` 均 ≥4.5:1。
+  - Pester 本机 **248/248** + PSScriptAnalyzer clean；干净 runner 模拟（`deps.json` 的 oh-my-posh detect/verify target 改不存在，跑完按 SHA256 恢复、`git diff` 为空）**248/248**；状态分支守卫保持 3 条，总数由 246 增至 248。
+  - Playwright 实测 1440/1024/820/768/390（另含 320）：页面 `scrollWidth == clientWidth`；面板宽 1132/976/772/720/358，等于各档内容列宽；面板高 189/189/189/189/276.6（320 为 312.3）；三条命令 `code.scrollWidth == code.clientWidth` 全部成立；复制按钮桌面 32px、≤720px 44px；「复制全部」的 aria-live 文本为三行命令、顺序正确且无注释；控制台 0 错误。
+  - 截图：README 夜灯/晨光 1440、390，`og-1200x630.jpg`，`first-use-*`、`p2-*`、`review-p2-firstscreen-*`、`review-p3-*`、`dashboard-*`、`layout-snapshot-*` 中展示该通栏的当前页/合成态图。
+  - 未验证：Owner 观感验收；GitHub Actions 未重跑（本轮不推送）；>1600px 与 125%/150% 缩放未复测。
+
 ## DEC-051: 发版两项待决按 A 落地：README 两步最短路径指引 + 清理 vendored 个人路径
 
 - **日期**：2026-12-13

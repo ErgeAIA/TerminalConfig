@@ -572,7 +572,7 @@ Describe '页面结构与离线性' {
         $template | Should -Not -Match '\.hero-meta'
     }
 
-    It '导航前通栏标注生成时快照，并给出首次使用两步命令' {
+    It '导航前通栏标注生成时快照，并给出首次使用终端命令' {
         $script:Html | Should -Match '生成时快照 · 数据来自生成者机器'
         $script:Html | Should -Match '若你不是生成者，请以本机为准并重新生成'
         # 不再断言「非你的机器」；历史 CHANGELOG 条目仍可能保留旧措辞，这里只校验快照条本身。
@@ -583,21 +583,31 @@ Describe '页面结构与离线性' {
         $heroSide = [regex]::Match($script:Html, '(?s)<div class="hero-side">(.*?)</div>\s*</header>').Groups[1].Value
         $heroSide | Should -Not -Match 'snapshot'
         ([regex]::Matches($script:Html, 'class="snapshot-flag"')).Count | Should -Be 1
-        # 首次使用：第一步必须是无 pwsh 也能跑的 powershell Bootstrap；第二步才是 pwsh 生成
-        $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
-        $snapshot | Should -Match '首次使用（推荐）'
-        $snapshot | Should -Match '<code>powershell -NoProfile -File tools\\Bootstrap\.ps1</code>'
-        $snapshot | Should -Match '没有 pwsh 时，先用 powershell 跑 Bootstrap\.ps1'
-        $bootstrapIndex = $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1')
-        $regenIndex = $snapshot.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
-        $bootstrapIndex | Should -BeGreaterOrEqual 0
-        $regenIndex | Should -BeGreaterThan $bootstrapIndex -Because 'Bootstrap 必须是第一步，pwsh 只作为第二步'
-        # 仓库根目录前提与可复制 Set-Location（P1-5）
-        $snapshot | Should -Match '仓库根目录'
-        $snapshot | Should -Match 'Set-Location &#39;'
-        # 命令与复制按钮复用全局 [data-copy]；是原生 button，带 aria-label，键盘可达
-        $script:Html | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
-        $script:Html | Should -Match '<button type="button" class="copy" data-copy="pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1" aria-label="[^"]+">复制</button>'
+        ([regex]::Matches($script:Html, 'class="snapshot-sub"')).Count | Should -Be 1
+        # 说明行在内容列内（flag + sub 同一行，窄屏可换行），下面是通栏终端面板
+        $snapshotBar | Should -Match '(?s)<div class="snapshot-copy">\s*<p class="snapshot-flag">生成时快照 · 数据来自生成者机器</p>\s*<p class="snapshot-sub">[^<]*不检测打开者的终端[^<]*</p>\s*</div>'
+        $snapshotBar | Should -Match 'class="term-panel"'
+        $snapshotBar | Should -Match '<span class="term-title">首次使用 · 在仓库根目录执行</span>'
+        # 终端会话固定三行：定位仓库 → Bootstrap（无 pwsh 也可用）→ 生成页面
+        ([regex]::Matches($snapshotBar, 'class="term-line"')).Count | Should -Be 3
+        ([regex]::Matches($snapshotBar, 'class="term-prompt" aria-hidden="true">\$</span>')).Count | Should -Be 3
+        $snapshotBar | Should -Match '<code>Set-Location &#39;'
+        $snapshotBar | Should -Match '<code>powershell -NoProfile -File tools\\Bootstrap\.ps1</code>'
+        $snapshotBar | Should -Match '<code>pwsh -NoProfile -File tools\\New-ConfigPreview\.ps1</code>'
+        $snapshotBar | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
+        $snapshotBar | Should -Match '<span class="term-comment"># 生成你的页面</span>'
+        $repoIndex = $snapshotBar.IndexOf('Set-Location &#39;')
+        $bootstrapIndex = $snapshotBar.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1')
+        $regenIndex = $snapshotBar.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
+        $repoIndex | Should -BeGreaterOrEqual 0
+        $bootstrapIndex | Should -BeGreaterThan $repoIndex -Because '先定位到仓库根目录'
+        $regenIndex | Should -BeGreaterThan $bootstrapIndex -Because 'Bootstrap 在生成页面之前'
+        # 每行都有原生复制按钮与唯一 aria-label，复用全局 [data-copy]
+        foreach ($command in @('powershell -NoProfile -File tools\Bootstrap.ps1', 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1')) {
+            $encoded = [regex]::Escape($command)
+            $snapshotBar | Should -Match "<button type=`"button`" class=`"copy`" data-copy=`"$encoded`" aria-label=`"复制命令：$encoded`">复制</button>"
+        }
+        $snapshotBar | Should -Match '<button type="button" class="copy" data-copy="Set-Location &#39;[^"]*" aria-label="复制命令：Set-Location '
         # 标识是可见文本，不是仅靠颜色或图标
         $script:Html | Should -Match '<p class="snapshot-flag">[^<]+</p>'
         $script:Html | Should -Not -Match '<p class="snapshot-flag"[^>]*aria-hidden="true"'
@@ -608,20 +618,32 @@ Describe '页面结构与离线性' {
         $template | Should -Not -Match '\.snapshot-bar\{[^}]*background:var\(--bg-surface\)'
         $template | Should -Match '\.snapshot-inner\{[^}]*max-width:1180px[^}]*border-top:1px solid var\(--line\)[^}]*border-bottom:1px solid var\(--line\)[^}]*background:var\(--bg-surface\)'
         $template | Should -Not -Match '\.jump\{[^}]*border-top'
-        $template | Should -Match '\.snapshot-inner\{[^}]*display:flex[^}]*justify-content:space-between'
-        # ≥1024px：固定左 32% / 右 68%，首次使用两条命令有稳定宽度；左栏不再抢右侧空间
-        $template | Should -Match '(?s)@media \(min-width:1024px\)\{.*?\.snapshot-inner\{display:grid;grid-template-columns:minmax\(0,32fr\) minmax\(0,68fr\);align-items:center\}'
+        # 单列：说明一行在上，终端面板满内容列宽；不再有 32/68 分栏
+        $template | Should -Match '\.snapshot-inner\{[^}]*display:grid;grid-template-columns:1fr'
+        $template | Should -Not -Match '\.snapshot-inner\{[^}]*display:flex'
+        $template | Should -Not -Match '@media \(min-width:1024px\)'
+        $template | Should -Not -Match '32fr|68fr'
+        $template | Should -Match '\.snapshot-copy\{[^}]*display:flex;flex-wrap:wrap'
         $template | Should -Match '\.snapshot-flag\{[^}]*color:var\(--brand-text\)[^}]*font-size:13px'
         $template | Should -Match '\.snapshot-sub\{[^}]*color:var\(--text-muted\)[^}]*font-size:12\.5px'
-        $template | Should -Match '\.snapshot-cmd code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
-        # ≤720px：快照条转单列，两步命令保持可见（不再收进折叠 details）
+        # 终端面板：--code 底、--line 边框、--brand-text 提示符、--dim 注释；命令可换行
+        $template | Should -Match '\.term-panel\{[^}]*border:1px solid var\(--line\)[^}]*background:var\(--code\)'
+        $template | Should -Match '\.term-prompt\{[^}]*color:var\(--brand-text\)'
+        $template | Should -Match '\.term-comment\{[^}]*color:var\(--dim\)'
+        $template | Should -Match '\.term-line code\{[^}]*white-space:pre-wrap[^}]*overflow-wrap:anywhere'
+        # 旧首次使用列表已移除，不留死代码
+        foreach ($dead in @('\.first-use-head', '\.first-use-title', '\.first-use-repo', '\.first-use-steps', '\.first-use-step\{', '\.step-label', '\.step-desc', '\.snapshot-cmd')) {
+            $template | Should -Not -Match $dead
+        }
+        # ≤720px：单列、命令换行、注释落到命令下一行
         $template | Should -Match '\.snapshot-inner\{display:grid;grid-template-columns:1fr;gap:8px;padding:8px 16px\}'
-        $template | Should -Match '\.snapshot-cmd\{width:100%\}'
+        $template | Should -Match '(?s)@media \(max-width:720px\)\{.*?\.term-line\{display:grid'
+        $template | Should -Match '\.term-comment\{grid-area:comment;white-space:normal\}'
         $template | Should -Not -Match '\.snapshot-more'
-        # 两套主题下通栏所用的小字令牌都达到 4.5:1（浅底 bg-surface + 命令盒 card）
+        # 两套主题下通栏小字与终端三种前景都达到 4.5:1（浅底 bg-surface + 命令盒 card）
         $report = Get-PreviewContrastReport -RepoRoot $script:RepoRoot
         foreach ($id in @('dark', 'light')) {
-            foreach ($name in @('brand-text / bg-surface · 小字品牌档', 'text-muted / bg-surface · 小字', 'text / card · 正文')) {
+            foreach ($name in @('brand-text / bg-surface · 小字品牌档', 'text-muted / bg-surface · 小字', 'text / card · 正文', 'text-muted / card · 小字', 'brand-text / card · 小字品牌档')) {
                 $row = @($report | Where-Object { $_.ThemeId -eq $id -and $_.Name -eq $name })[0]
                 $row | Should -Not -BeNullOrEmpty -Because "$id 缺少对比度组合 $name"
                 $row.Ratio | Should -BeGreaterOrEqual 4.5
@@ -753,6 +775,80 @@ Describe '页面结构与离线性' {
     }
 }
 
+Describe '首屏终端会话块（DEC-052，合成快照）' {
+    BeforeAll {
+        Import-Module (Join-Path $script:RepoRoot 'tools\env\TerminalEnv.psm1') -Force
+        $items = foreach ($dep in @($script:Deps.dependencies)) {
+            [pscustomobject]@{
+                Id         = "$($dep.id)"
+                Name       = "$($dep.name)"
+                Purpose    = "$($dep.purpose)"
+                Required   = [bool]$dep.required
+                Scope      = "$($dep.scope)"
+                Admin      = [bool]$dep.admin
+                WingetId   = if ($dep.PSObject.Properties['wingetId']) { "$($dep.wingetId)" } else { '' }
+                RepairType = if ($dep.PSObject.Properties['repair']) { "$($dep.repair.type)" } else { '' }
+                State      = 'Ok'
+                Detected   = ''
+                Expected   = "$($dep.detect.target)"
+                Detail     = ''
+            }
+        }
+        $plan = ConvertTo-TerminalEnvPlan -State @($items)
+        $override = [pscustomobject]@{
+            Available = $true
+            ExitCode  = 0
+            Data      = [pscustomobject]@{
+                environment = [pscustomobject]@{ GeneratedAt = (Get-Date).ToString('o') }
+                items       = @($items)
+                plan        = [pscustomobject]@{ Actions = @($plan.Actions); Summary = $plan.Summary }
+            }
+            Error     = ''
+        }
+        $synthetic = Get-PreviewSnapshot -RepoRoot $script:RepoRoot -SkipStartup -SkipPrompt `
+            -EnvCheckOverride $override -WingetAvailableOverride $true
+        $synthetic.Platform = 'windows'
+        # 只保留合成 EnvCheck 的动作，去掉按本机 live 链接注入的 wezterm-* 项。
+        $synthetic.Actions = @($synthetic.Actions | Where-Object { "$($_.Id)" -notlike 'wezterm-*' })
+        $script:TerminalHtml = Format-PreviewHtml -Snapshot $synthetic
+        $script:TerminalBar = [regex]::Match($script:TerminalHtml, '(?s)<aside class="snapshot-bar".*?</aside>').Value
+    }
+
+    It '渲染为三行终端会话，每行都有提示符、命令、复制按钮与 aria-label' {
+        $lines = [regex]::Matches($script:TerminalBar, '(?s)<div class="term-line">(.*?)</div>')
+        $lines.Count | Should -Be 3
+        $commands = @(
+            'Set-Location',
+            'powershell -NoProfile -File tools\Bootstrap.ps1',
+            'pwsh -NoProfile -File tools\New-ConfigPreview.ps1'
+        )
+        for ($i = 0; $i -lt 3; $i++) {
+            $line = $lines[$i].Groups[1].Value
+            $line | Should -Match '<span class="term-prompt" aria-hidden="true">\$</span>'
+            $line | Should -Match ('<code>' + [regex]::Escape($commands[$i]))
+            $line | Should -Match ('aria-label="复制命令：' + [regex]::Escape($commands[$i]))
+            $line | Should -Match '>复制</button>'
+        }
+        $script:TerminalBar | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
+        $script:TerminalBar | Should -Match '<span class="term-comment"># 生成你的页面</span>'
+    }
+
+    It '「复制全部」按顺序复制三条命令，换行分隔且不含注释' {
+        $bulk = [regex]::Match($script:TerminalBar, '<button type="button" class="copy" data-copy="([^"]*)" aria-label="复制命令：全部三行，按顺序，不含注释">复制全部</button>')
+        $bulk.Success | Should -BeTrue
+        # 换行用 &#10; 写入，避免属性序列化时丢失
+        ([regex]::Matches($bulk.Groups[1].Value, '&#10;')).Count | Should -Be 2
+        $decoded = [System.Net.WebUtility]::HtmlDecode($bulk.Groups[1].Value)
+        $bulkLines = @($decoded -split "`n")
+        $bulkLines.Count | Should -Be 3
+        $bulkLines[0] | Should -Match "^Set-Location '"
+        $bulkLines[1] | Should -BeExactly 'powershell -NoProfile -File tools\Bootstrap.ps1'
+        $bulkLines[2] | Should -BeExactly 'pwsh -NoProfile -File tools\New-ConfigPreview.ps1'
+        $decoded | Should -Not -Match '#'
+        $decoded | Should -Not -Match '&#10;|&#39;'
+    }
+}
+
 Describe '启动产物边界（M8 / M10）' {
     It '缺失产物返回 missing' {
         $result = Get-PreviewArtifact -RepoRoot $script:RepoRoot -ArtifactPath (Join-Path $TestDrive 'missing.generated.ps1')
@@ -859,9 +955,9 @@ Describe '颜色与对比度' {
         foreach ($selector in @('body::before', '.eyebrow .dot', '.hero h1 span')) {
             $large | Should -Contain $selector
         }
-        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头、导航滚动箭头
-        $small.Count | Should -Be 16
-        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.actions-more>summary::after', '.jump-more')) {
+        # 小字档：eyebrow 文本、快照标识、subhead、主题名、箭头、分组标题、标签、日期、列表符号、移动端序号、主题预览/返回当前、窄屏折叠箭头、导航滚动箭头、终端提示符
+        $small.Count | Should -Be 17
+        foreach ($selector in @('.eyebrow', '.snapshot-flag', '.subhead', '.theme-head .theme-name', '.tool-block>summary::after', '.qgroup h3', '.qtag', '.cl-date', '.cl-list li::marker', '.appendix-block>summary::after', '.idx', '.theme-preview-state strong', '.theme-reset:hover', '.stamp-summary::after', '.actions-more>summary::after', '.jump-more', '.term-prompt')) {
             $small | Should -Contain $selector
         }
         # 激活导航：文字走小字档，2px 下划线走大字/装饰档
@@ -1030,7 +1126,7 @@ Describe '无上下文评审 P2：可用性与元数据' {
 
     It '折叠行 / 导航 / 速查行焦点环内收，窄屏点按目标 44px' {
         $script:ReviewTemplate | Should -Match '\.tool-block>summary:focus-visible[^{]*\.qrow:focus-visible[^{]*\{outline-offset:-4px'
-        $script:ReviewTemplate | Should -Match '\.theme-btn,\.copy,\.filter,\.theme-pill,\.theme-reset,\.qrow,\.snapshot-cmd \.copy\{min-height:44px\}'
+        $script:ReviewTemplate | Should -Match '\.theme-btn,\.copy,\.filter,\.theme-pill,\.theme-reset,\.qrow\{min-height:44px\}'
         $script:ReviewTemplate | Should -Match '\.eyebrow a\{display:inline-block;padding-block:12px;margin-block:-12px\}'
     }
 
@@ -1174,9 +1270,9 @@ Describe '无上下文评审 P3：十二项收尾' {
         $script:P3Template | Should -Match '\.eyebrow \.dot\{margin-top:2px\}'
     }
 
-    It '快照文案可换行且保留最小宽度，避免单字断行' {
-        $script:P3Template | Should -Match '\.snapshot-inner\{[^}]*flex-wrap:wrap'
-        $script:P3Template | Should -Match '\.snapshot-copy\{[^}]*flex:1 1 280px'
+    It '快照说明在内容列内一行排列，窄屏可换行' {
+        $script:P3Template | Should -Match '\.snapshot-copy\{[^}]*display:flex;flex-wrap:wrap'
+        $script:P3Template | Should -Match '\.snapshot-copy\{[^}]*min-width:0'
     }
 
     It '窄屏导航有溢出时右缘箭头可达，滚到末端隐藏' {
@@ -1263,9 +1359,9 @@ Describe '首次使用路径与动作闭环（DEC-046）' {
 
     It '首屏先给无 pwsh 也能跑的 Bootstrap，再给 pwsh 生成' {
         $snapshot = [regex]::Match($script:Html, '(?s)<aside class="snapshot-bar".*?</aside>').Value
-        $snapshot | Should -Match '首次使用（推荐）'
+        $snapshot | Should -Match '首次使用 · 在仓库根目录执行'
         $snapshot | Should -Match 'powershell -NoProfile -File tools\\Bootstrap\.ps1'
-        $snapshot | Should -Match '没有 pwsh 时，先用 powershell 跑 Bootstrap\.ps1'
+        $snapshot | Should -Match '<span class="term-comment"># 无 pwsh 也可用</span>'
         $snapshot.IndexOf('powershell -NoProfile -File tools\Bootstrap.ps1') | Should -BeLessThan $snapshot.IndexOf('pwsh -NoProfile -File tools\New-ConfigPreview.ps1')
         $snapshot | Should -Match '仓库根目录'
         $snapshot | Should -Match 'Set-Location &#39;'
