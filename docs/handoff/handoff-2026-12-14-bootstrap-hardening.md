@@ -54,8 +54,13 @@ pwsh msi      -> 630c66f5d33cc658b30a3d1df597da9a02324a8704f4a912d20a99a09ab9db8
 pwsh zip      -> 6be9b24d7675e053209e4c7a388f01524d95c8eb083523b45ee40523d91a463a
 ```
 
+PR：[#4](https://github.com/ErgeAIA/TerminalConfig/pull/4)。首个 PR CI run
+[49218668260](https://github.com/ErgeAIA/TerminalConfig/actions/runs/49218668260)
+success：干净 runner **331 passed / 0 failed / 4 skipped**（跳过 live 链接与提示符引擎用例），
+PSScriptAnalyzer clean，`-Check -Share` stable `a9fb19fb8587` 一致。
+
 ## 未验证与后续
 
 - Windows Sandbox / 干净机器上的真实安装全流程（`Add-AppxPackage`、`msiexec`、真实大文件哈希耗时未实跑）。
 - arm64 实机；发布方 `DesktopAppInstaller_Dependencies.json` 是否存在及 schema（当前按可选、失败回退内置常量）。
-- GitHub Actions 需推送后确认。
+- 本轮文档提交会再触发一次 PR CI，需以最终 HEAD 的 run 为准。

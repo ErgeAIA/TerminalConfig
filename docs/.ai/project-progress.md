@@ -23,7 +23,7 @@ description: >
   - PowerShell MSI/ZIP 与 winget bundle/依赖 zip 下载后校验 SHA-256：摘要文件缺失 → 警告并记录未校验；不匹配 → 立即中止并清理；所有临时文件与解压目录改 GUID 名；下载异常也清理半截文件
   - M1 删 `MsiSwitches`，新增 `Get-PwshBootstrapMsiArgumentList` 并真正用于 `msiexec`；M2 winget 别名等待 30s / 2s 并可读设置，失败文案区分「已注册但别名未生效」；M3 全部 `Get-Command -CommandType Application`
   - I2 文档改为真实顺序（先 pwsh 7、再 winget）：README、`docs/getting-started.md` 两处、CHANGELOG 新增当日「修复」条；不改历史条目
-  - 验证：全量 Pester **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）；真实发布摘要文件探测解析与 `curl` 原文一致
+  - 验证：全量 Pester **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）；真实发布摘要文件探测解析与 `curl` 原文一致；PR [#4](https://github.com/ErgeAIA/TerminalConfig/pull/4) CI run 49218668260 success（干净 runner 331 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean）
   - 未验证：Windows Sandbox 真实安装全流程、arm64 实机、发布方 JSON 实际 schema；CI 待推送后确认
 - **最后更新**：2026-12-14 Bootstrap 缺 winget 时自动安装 App Installer（DEC-060）
   - 新增 `tools/env/WingetBootstrap.psm1` 的 `Invoke-WingetBootstrapEnsure`，在 `tools/Bootstrap.ps1` 的 PowerShell 7 就绪后、依赖计划前执行：已有 winget 跳过；已有 App Installer 但别名未生效只刷新 PATH；缺失时下载固定 `winget-cli v1.30.320` 的官方 MSIX bundle，`Add-AppxPackage` 按用户安装（无需管理员、不弹 UAC）
