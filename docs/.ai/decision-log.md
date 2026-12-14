@@ -16,6 +16,19 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-062: v0.1.2 发版准备（只开 PR，不合并/不打 tag/不发 Release）
+
+- **日期**：2026-12-14
+- **背景**：`v0.1.1` tag = `292e962`，其后 `main` 累计 3 个提交：DEC-059（缺 pwsh 自动装 PowerShell 7）、DEC-060（缺 winget 自动装 App Installer）、DEC-061（依赖版本下限 / PATH `REG_EXPAND_SZ` / GUID 临时名 + SHA-256 / 文档顺序更正）。按 v0.1.1 的发版范式准备 v0.1.2，发版动作由 Owner 批准后由主会话执行。
+- **决策**：
+  - 分支 `release/v0.1.2`，基线 `1d403a1`；`VERSION` 0.1.1 → 0.1.2，作为唯一版本源。
+  - `CHANGELOG.md` 在 2026-12-14 下新增 `### 0.1.2` 小节，按「新增 / 变更 / 修复」记录 3 个 DEC 的用户可见变化；历史条目不改写、不重排。
+  - 新建 `docs/release/v0.1.2.md`（以 v0.1.1 为骨架，只写 v0.1.1 之后的用户可见变化与沿用/新增的已知限制）与 `docs/release/v0.1.2-checklist.md`（逐项预检、门禁原始输出、截图审计、发版动作）。
+  - `config-preview.html` 用 `-Share` 重新生成，页首徽标 `v0.1.2`；15 张当前展示截图（hero 5 / dashboard 6 / theme 3 / og 1）按既有尺寸与 JPEG 质量用 Playwright + 本机 Chrome 重拍，历史 DEC 证据图不重拍。
+  - 本 PR 只动版本、CHANGELOG、发布材料、生成物与截图；不改 `tools/**` 代码、不改 `deps.json`、不合并、不打 tag、不建 Release、不直接 push main。
+- **验证**：`VERSION` = `0.1.2`、页面徽标 `GitHub v0.1.2`；`-Check -Share` `OK: 页面与清单真源一致（302.5 KB · stable=0f31f482f2c4）`；页面 309,715 字节 ≤ 327,680；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；Pester **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`Test-GroupManifest` groups=20 helpGroups=14 total=34；`New-ProfileArtifact -Check` 一致；15 张截图控制台错误 0。PR [#5](https://github.com/ErgeAIA/TerminalConfig/pull/5) CI run 49220706080 success（干净 runner 331 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean，`-Check -Share` stable 一致 303.4 KB）。
+- **未验证**：PR CI 最终结果；干净 Windows Sandbox 真实安装（因继承宿主失效代理，winget 源索引下载未验证）；代理受限环境；arm64 实机；非 Windows 实机。合并 / tag / Release 未执行。
+
 ## DEC-061: Bootstrap 加固：依赖版本下限、PATH 原类型回写、哈希校验与临时名
 
 - **日期**：2026-12-14

@@ -17,6 +17,12 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-14 v0.1.2 发版准备（DEC-062）
+  - 分支 `release/v0.1.2`（基线 `1d403a1`）：`VERSION` 0.1.1 → **0.1.2**；CHANGELOG 在 2026-12-14 下新增 `### 0.1.2` 小节（新增 / 变更 / 修复），历史条目未改写
+  - 新建 `docs/release/v0.1.2.md` 与 `docs/release/v0.1.2-checklist.md`，只覆盖 `v0.1.1..1d403a1` 的 DEC-059 / DEC-060 / DEC-061 用户可见变化；已知限制沿用并补充 Sandbox 失效代理导致 winget 源索引未验证
+  - `config-preview.html` 用 `-Share` 重新生成：**309,715 字节**（302.5 KiB）≤ 327,680，stable `0f31f482f2c4`，页首徽标 `v0.1.2`，生成时 HEAD `1d403a1`；15 张展示截图（hero 5 / dashboard 6 / theme 3 / og 1）用 Playwright 1.66 + 本机 Chrome 按既有尺寸与质量重拍，控制台错误 0，历史 DEC 证据图未动
+  - 验证：Pester **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致；`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）；`Test-GroupManifest` groups=20 helpGroups=14 total=34；`New-ProfileArtifact -Check` 一致；PR [#5](https://github.com/ErgeAIA/TerminalConfig/pull/5) CI run 49220706080 success（干净 runner 331 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean，`-Check -Share` stable 一致 303.4 KB）
+  - 未验证：干净 Windows Sandbox 真实安装、代理受限环境、arm64、非 Windows 实机；未合并、未打 tag、未建 Release
 - **最后更新**：2026-12-14 Bootstrap 加固：评审 4 Important + 4 Minor（DEC-061）
   - 新增 `tools/env/BootstrapCommon.psm1`：`Join-BootstrapPathText` 纯函数 + 注册表薄封装（`DoNotExpandEnvironmentNames` 读原文、按原 `REG_EXPAND_SZ`/`REG_SZ` 写回、已包含不写、保留空段、合并后 >32767 跳过并警告）；`Get-BootstrapTempFilePath` GUID 临时名；SHA-256 摘要解析（支持 `hashes.sha256` 文件名行与 UTF-16 BOM）与文件校验
   - winget 依赖改为按版本下限判断（VCLibs 14.0.33519.0 / UWPDesktop 14.0.33728.0 / WindowsAppRuntime 8000.616.304.0），`Detail` 写明「已装 x，低于要求 y」；依赖分支可选下载 `DesktopAppInstaller_Dependencies.json` 覆盖下限，拿不到回退常量且不算失败

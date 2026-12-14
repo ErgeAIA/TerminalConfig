@@ -4,6 +4,19 @@
 
 ## 2026-12-14
 
+### 0.1.2
+
+#### 新增
+- 全新机器不再需要先手动装 winget 或 PowerShell 7：Bootstrap 缺 PowerShell 7 时自动安装固定 LTS 7.6.11（有 winget 优先用 winget，失败回退官方 MSI，非管理员且 MSI 因权限失败时回退官方 ZIP + 用户 PATH），装好自动以 pwsh 7 重跑（DEC-059）
+- Bootstrap 缺 winget 时按用户安装 App Installer（固定 winget-cli v1.30.320）及缺失的 VCLibs / Windows App Runtime，无需管理员、不弹 UAC；安装失败时给出一行可复制手动命令并继续原计划（DEC-060）
+
+#### 变更
+- Bootstrap 安装 winget 依赖前先比较版本（VCLibs 14.0.33519.0、VCLibs.UWPDesktop 14.0.33728.0、WindowsAppRuntime 8000.616.304.0），低于下限会重新安装而不是误跳过；README 与上手指南改为真实执行顺序（先 PowerShell 7、再 winget）（DEC-061）
+
+#### 修复
+- Bootstrap 下载 MSI / ZIP / MSIX bundle / 依赖 zip 后校验 SHA-256：摘要文件不可用时警告并记录「未校验」，哈希不匹配立即中止并清理；临时文件与解压目录改用 GUID 名，下载异常也会删除半截文件（DEC-061）
+- 写入用户 PATH 时保留 `REG_EXPAND_SZ` 类型、`%VAR%` 原文与空段，已包含目标目录不重复追加，合并后超过 32767 字符时跳过并提示（DEC-061）
+
 ### 修复
 - 更正 Bootstrap 执行顺序的文档表述：真实顺序为先确保 PowerShell 7（有 winget 时用 winget，失败回退官方 MSI，非管理员且 MSI 因权限失败时改用官方 ZIP + 用户 PATH），再确保 winget（缺失时按用户安装 App Installer 及运行库）；README、`docs/getting-started.md` 与同日「变更」条目的措辞按真实顺序修正（DEC-061）
 - Bootstrap 在缺少 winget 的 Windows 上按用户安装“应用安装程序”（App Installer）：PowerShell 7 就绪后先检测 winget，缺失时从固定 `winget-cli v1.30.320` 下载官方 MSIX bundle，`Add-AppxPackage` 按用户注册（无需管理员、不弹 UAC）；bundle 报 `0x80073CF3` 时再下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐缺失框架后重试；已装依赖跳过，已注册但别名未生效时只刷新 PATH；安装后在 `%LOCALAPPDATA%\Microsoft\WindowsApps` 刷新 PATH、复检 `winget --version` 并执行一次 `winget source update --disable-interactivity`（`source update` 不接受 `--accept-source-agreements`；失败时先 `winget source reset --force` 再重试一次）；失败时给出一行可复制的手动命令并继续原计划（DEC-060）
