@@ -1,6 +1,7 @@
 ﻿# tools/Bootstrap.ps1 —— 新机 / 新 Windows 用户一键引导（非交互）
 # 运行：pwsh -NoProfile -File tools\Bootstrap.ps1
 #   0) 确保运行在 PowerShell 7：缺失则用 winget / 官方 MSI 安装（必要时免管理员 ZIP 回退），并以 pwsh 自动重跑
+#   0.5) 确保 winget：缺失则按用户安装 App Installer（MSIX bundle + 必要时依赖），不弹 UAC
 #   1) 按 tools/env/deps.json 检测 → 计划 → 执行（安装依赖、重建链接、写入 Windows Terminal 设置）
 #   2) 复检并输出仍需人工处理的项
 # 幂等：已满足的步骤自动跳过；需管理员权限的项在普通会话下标为「需人工」。
@@ -36,6 +37,14 @@ if ($PSVersionTable.PSEdition -ne 'Core') {
     exit $LASTEXITCODE
 }
 Write-Step "PowerShell 7 已就绪（$($PSVersionTable.PSVersion)）"
+
+# ---------- 0.5) 确保 winget（App Installer）----------
+Import-Module (Join-Path $PSScriptRoot 'env\WingetBootstrap.psm1') -Force
+$winget = Invoke-WingetBootstrapEnsure -Progress { param([string]$Message) Write-Host "[bootstrap] $Message" -ForegroundColor Cyan }
+if (-not $winget.Ready) {
+    Write-Warn 'winget 仍不可用，依赖安装会跳过；可复制执行下面的命令安装后重跑本脚本：'
+    Write-Host "  $($winget.ManualCommand)" -ForegroundColor Yellow
+}
 
 Import-Module (Join-Path $PSScriptRoot 'env\TerminalEnv.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'env\TerminalEnv.Apply.psm1') -Force

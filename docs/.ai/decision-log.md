@@ -16,6 +16,24 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-060: Bootstrap 缺 winget 时按用户安装 App Installer
+
+- **日期**：2026-12-14
+- **背景**：Windows Sandbox 实测（2026-12-14，PS 5.1、无 winget、无 pwsh）在 DEC-059 后已能装好 PowerShell 7，但随后 oh-my-posh、zoxide、fzf、Nerd Font、Git Bash 等 20 项全部以 `winget 退出码 127：未找到 winget` 失败（证据：`bootstrap.log`，item 65）。Owner 选定「缺 winget 时自动安装 App Installer」。
+- **决策**：
+  - 新增模块 `tools/env/WingetBootstrap.psm1`（`Invoke-WingetBootstrapEnsure`），在 `tools/Bootstrap.ps1` 的 PowerShell 7 就绪之后、`Get-TerminalEnvState` 之前调用；模块化以便 Pester mock 覆盖，脚本仍保持薄入口。
+  - 版本固定为 **winget-cli v1.30.320**（2026-12-14 查询 GitHub Releases 的最新稳定版，与本机 `winget --version` 一致），运行时只访问固定 GitHub release 资产 URL，不调用 GitHub API、不需鉴权：
+    - `Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle`
+    - `DesktopAppInstaller_Dependencies.zip`（VCLibs 14.00、VCLibs 14.00.UWPDesktop、Windows App Runtime 1.8 的按架构 appx）
+  - 分支：① `winget` 可用 → 零下载、零安装，输出版本；② App Installer 已注册但别名不在 PATH → 只刷新 PATH（会话 + 持久用户 PATH 的 `%LOCALAPPDATA%\Microsoft\WindowsApps`）并复检，不重新安装；③ 完全缺失 → 下载 bundle，`Add-AppxPackage` 按用户注册（无需管理员、不弹 UAC）。
+  - 依赖只在 bundle 返回 `0x80073CF3`（依赖/冲突校验失败）时才下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐；`Get-AppxPackage` 已存在的框架跳过，bundle 安装成功后重试一次。已知错误区分处理：`0x80073CFB`（已安装）与 `0x80073D06`（更高版本已安装）视为成功；`0x80073D02`（包占用）等待 2s 重试一次；`0x80073CF3` 走依赖分支；其余错误保留 HRESULT 与消息。依赖安装失败时不重试 bundle。
+  - 下载跟随重定向（`MaximumRedirection 10`），并在落盘后校验扩展名（`.msixbundle` / `.zip`）与最小体积（bundle ≥100 MiB、依赖 zip ≥80 MiB）；下载超时 120s、`winget --version` 30s、`winget source update` 180s；设置 TLS 1.2。安装成功后执行一次 `winget source update --disable-interactivity`（**不带** `--accept-source-agreements`：该参数属于 install/upgrade，`source update` 会报「无法识别参数名称」，沙盒复测已复现）；若 update 非零，先 `winget source reset --force --disable-interactivity` 再 update 一次。该步骤非致命（现有 `TerminalEnv.Apply.psm1` 仍带 `--accept-source-agreements --accept-package-agreements`）。
+  - 失败路径：输出一行进度与可复制的一行手动命令（下载 bundle + 依赖 zip、解压后按 `Add-AppxPackage` 安装），然后**继续**原有检测/执行计划，不改变原有退出码语义与已能成功的 Deploy 分支；幂等：winget 可用时第 0.5 步零动作。
+  - 测试：新增 `tools/env/tests/WingetBootstrap.Tests.ps1` 25 条 mock 用例（URL/版本、架构映射、依赖选择与顺序、下载校验、HRESULT 解析、已安装/占用/依赖错误、PATH 刷新、已有 winget、已有 App Installer、依赖安装失败、安装失败手动命令、source update/reset 参数与回退、脚本接线），不联网、不调用 winget、不执行 `Add-AppxPackage`。`Invoke-Tests.ps1` 加入该测试与模块 lint 目标。
+  - README 与 `docs/getting-started.md` 的 winget 前置说明同步为「Bootstrap 会先确保 winget，缺失时按用户安装 App Installer 及依赖」。
+- **验证**：`Invoke-Tests.ps1 -Lint` **294 passed / 0 failed / 0 skipped**（原 269 + 新增 25）+ PSScriptAnalyzer clean；`New-ConfigPreview.ps1 -Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Test-GroupManifest` `groups=20 helpGroups=14 total=34`、`New-ProfileArtifact -Check` 一致；页面 308,607 bytes ≤ 327,680。对 v1.30.320 的 bundle 与依赖 zip URL 做 HEAD/Range 检查：bundle 219,133,260 bytes、依赖 zip 97,803,581 bytes，均可达；依赖 zip 中央目录确认包含 x64/arm64/x86 的 VCLibs 与 WindowsAppRuntime.1.8。PR [#3](https://github.com/ErgeAIA/TerminalConfig/pull/3) 修复提交 `5111aaf` 的 CI run 49212686496 success：290 passed / 0 failed / 4 skipped（干净 runner 跳过 live 链接与提示符引擎用例），PSScriptAnalyzer clean。
+- **未验证**：Windows Sandbox 中真实缺 winget 环境的安装全流程（`Add-AppxPackage` 未在本机执行，按任务由协调员复测）；arm64 实机；Owner 对进度与手动命令文案的验收。
+
 ## DEC-059: Bootstrap 缺 winget 时自动下载 MSI 安装 PowerShell 7
 
 - **日期**：2026-12-14

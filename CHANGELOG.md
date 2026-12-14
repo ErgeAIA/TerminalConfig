@@ -5,12 +5,15 @@
 ## 2026-12-14
 
 ### 修复
+- Bootstrap 在缺少 winget 的 Windows 上按用户安装“应用安装程序”（App Installer）：PowerShell 7 就绪后先检测 winget，缺失时从固定 `winget-cli v1.30.320` 下载官方 MSIX bundle，`Add-AppxPackage` 按用户注册（无需管理员、不弹 UAC）；bundle 报 `0x80073CF3` 时再下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐缺失框架后重试；已装依赖跳过，已注册但别名未生效时只刷新 PATH；安装后在 `%LOCALAPPDATA%\Microsoft\WindowsApps` 刷新 PATH、复检 `winget --version` 并执行一次 `winget source update --disable-interactivity`（`source update` 不接受 `--accept-source-agreements`；失败时先 `winget source reset --force` 再重试一次）；失败时给出一行可复制的手动命令并继续原计划（DEC-060）
 - Bootstrap 在缺少 winget 的 Windows 上不再停在「PowerShell 7 仍不可用」并退出 2：没有 pwsh 时自动从官方固定 LTS 版本（7.6.11）下载 MSI 静默安装（`/qn /norestart ADD_PATH=1`）；非管理员且 MSI 因权限失败（1603/1625/1620）时，回退到官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写入用户 PATH，不弹 UAC；安装后刷新会话 PATH，找到 pwsh 即自动重跑（DEC-059）
 
 ### 新增
+- 新增 `tools/env/WingetBootstrap.psm1` 与 `WingetBootstrap.Tests.ps1`：固定版本 URL、架构映射、依赖选择与安装顺序、`Add-AppxPackage` 已安装/占用/依赖错误分支、PATH 刷新、已装 App Installer 分支与失败手动命令均由 mock 覆盖，不联网、不调用 winget 或 `Add-AppxPackage`（DEC-060）
 - 新增 `tools/env/PwshBootstrap.psm1` 与 `Bootstrap.Tests.ps1`：固定版本 URL/架构映射/MSI 参数、缺 winget、winget 失败回退、ZIP 回退与手动命令均由 mock 覆盖，不联网、不调用 winget 或 msiexec（DEC-059）
 
 ### 变更
+- README 与 `docs/getting-started.md` 的 winget 前置说明同步：Bootstrap 会先确保 winget（缺失时按用户安装 App Installer 及依赖），再安装 PowerShell 7 与依赖；仅缺 PowerShell 7 时仍可直接下载官方 MSI（DEC-060）
 - README 与 `docs/getting-started.md` 的 winget 前置说明同步：仅缺 PowerShell 7 时不需要 winget，Bootstrap 会直接下载官方 MSI（DEC-059）
 
 ## 2026-12-13
