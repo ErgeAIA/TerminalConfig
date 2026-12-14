@@ -27,7 +27,7 @@ cd D:\Workspace\Code\TerminalConfig
 ## 第 0 步：前置准备
 
 - Windows 10/11。
-- 能联网（安装依赖需要 winget；winget 随“应用安装程序”提供。只缺 PowerShell 7 时不需要 winget，Bootstrap 会直接下载官方 MSI）。
+- 能联网（安装依赖需要 winget；Bootstrap 会先确保 winget：已可用则跳过，缺失时按用户安装“应用安装程序”（App Installer）及其运行库，无需管理员。只有 App Installer 查询或安装失败时才需要按下面的失败处置手动处理）。
 - 仓库克隆到固定目录：
 
 ```powershell
@@ -42,7 +42,7 @@ winget install --id Git.Git --exact --source winget
 
 **失败了怎么办**
 
-- `winget` 不存在：在 Microsoft Store 安装“应用安装程序”，或从 GitHub 安装 `microsoft/winget-cli` 后重开终端。若只是缺 PowerShell 7，可跳过此步——Bootstrap 会自动下载官方 MSI。
+- `winget` 不存在：Bootstrap 会自动按用户安装“应用安装程序”（App Installer）并刷新 PATH；若仍不可用，再在 Microsoft Store 安装“应用安装程序”，或从 GitHub 安装 `microsoft/winget-cli` 后重开终端。只缺 PowerShell 7 时也可直接下载官方 MSI。
 - 下载中断（代理/网络）：重试同一条命令；`winget` 的失败不会留下半配置，重跑是安全的。
 
 ---
@@ -125,7 +125,7 @@ pwsh -NoProfile -File tools\Bootstrap.ps1
 
 它做四件事，且**幂等**（已满足的步骤自动跳过）：
 
-1. 确保运行在 PowerShell 7；没有就先用 winget 安装，没有 winget 时下载官方 MSI（必要时免管理员 ZIP 回退），再自动以 `pwsh` 重跑；
+1. 确保运行在 PowerShell 7；没有就先确保 winget（缺失时按用户安装 App Installer，无需管理员），再用 winget 安装 pwsh（失败时回退官方 MSI，必要时免管理员 ZIP 回退），再自动以 `pwsh` 重跑；
 2. 按 `tools\env\deps.json` 检测 → 计划 → 执行（安装/升级依赖、重建链接、写入 Windows Terminal 设置）；
 3. 复检；
 4. 列出仍需人工处理的项（典型是需要管理员的字体与 Git Bash）。
