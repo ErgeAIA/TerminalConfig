@@ -10,6 +10,9 @@ Describe 'Winget Bootstrap · 包与依赖构造' {
         $package.Version | Should -BeExactly '1.30.320'
         $package.BundleUrl | Should -BeExactly 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
         $package.DependenciesUrl | Should -BeExactly 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/DesktopAppInstaller_Dependencies.zip'
+        $package.BundleDigestUrl | Should -BeExactly 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.txt'
+        $package.DependenciesDigestUrl | Should -BeExactly 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/DesktopAppInstaller_Dependencies.txt'
+        $package.DependenciesManifestUrl | Should -BeExactly 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320/DesktopAppInstaller_Dependencies.json'
         $package.MinimumBundleBytes | Should -BeGreaterThan 50MB
         $package.MinimumDependenciesBytes | Should -BeGreaterThan 50MB
     }
@@ -30,6 +33,9 @@ Describe 'Winget Bootstrap · 包与依赖构造' {
         $dependencies[0].FilePattern | Should -BeExactly 'Microsoft.VCLibs.140.00_*_x64.appx'
         $dependencies[1].FilePattern | Should -BeExactly 'Microsoft.VCLibs.140.00.UWPDesktop_*_x64.appx'
         $dependencies[2].FilePattern | Should -BeExactly 'Microsoft.WindowsAppRuntime.1.8_*_x64.appx'
+        $dependencies[0].MinimumVersion | Should -BeExactly '14.0.33519.0'
+        $dependencies[1].MinimumVersion | Should -BeExactly '14.0.33728.0'
+        $dependencies[2].MinimumVersion | Should -BeExactly '8000.616.304.0'
     }
 
     It 'arm64 依赖选择 arm64 的 appx' {
@@ -47,6 +53,97 @@ Describe 'Winget Bootstrap · 包与依赖构造' {
         $command | Should -Match 'DesktopAppInstaller_Dependencies\.zip'
         $command | Should -Match '\$d\\deps\\x64\\\*\.appx'
         $command | Should -Match 'Add-AppxPackage'
+    }
+}
+
+Describe 'Winget Bootstrap · 依赖版本下限' {
+    BeforeEach {
+        $global:WingetVersionTest = @{
+            Present  = $false
+            Versions = @()
+        }
+        Mock -ModuleName WingetBootstrap Get-AppxPackage {
+            param($Name)
+            if (-not $global:WingetVersionTest.Present) { return @() }
+            return @($global:WingetVersionTest.Versions | ForEach-Object {
+                [pscustomobject]@{ Name = $Name; Version = $_ }
+            })
+        }
+    }
+
+    AfterEach {
+        Remove-Variable -Name WingetVersionTest -Scope Global -ErrorAction Ignore
+    }
+
+    It '已装版本低于下限时仍需安装，并写明已装与要求版本' {
+        $global:WingetVersionTest.Present = $true
+        $global:WingetVersionTest.Versions = @('14.0.30000.0')
+        $dependency = (Get-WingetBootstrapDependency -Architecture 'x64')[0]
+
+        $state = Get-WingetBootstrapDependencyState -Dependency $dependency
+        $state.Satisfied | Should -BeFalse
+        $state.Detail | Should -BeExactly '已装 14.0.30000.0，低于要求 14.0.33519.0'
+    }
+
+    It '已装版本等于下限时跳过' {
+        $global:WingetVersionTest.Present = $true
+        $global:WingetVersionTest.Versions = @('14.0.33519.0')
+        $dependency = (Get-WingetBootstrapDependency -Architecture 'x64')[0]
+
+        (Get-WingetBootstrapDependencyState -Dependency $dependency).Satisfied | Should -BeTrue
+    }
+
+    It '已装版本高于下限时跳过' {
+        $global:WingetVersionTest.Present = $true
+        $global:WingetVersionTest.Versions = @('14.0.40000.0')
+        $dependency = (Get-WingetBootstrapDependency -Architecture 'x64')[0]
+
+        (Get-WingetBootstrapDependencyState -Dependency $dependency).Satisfied | Should -BeTrue
+    }
+
+    It '同包多版本时按最高版本比较' {
+        $global:WingetVersionTest.Present = $true
+        $global:WingetVersionTest.Versions = @('14.0.30000.0', '14.0.33519.0')
+        $dependency = (Get-WingetBootstrapDependency -Architecture 'x64')[0]
+
+        (Get-WingetBootstrapDependencyState -Dependency $dependency).Satisfied | Should -BeTrue
+    }
+
+    It '固定文件名模式命中发布方真实资产名' {
+        $root = Join-Path $TestDrive 'real-deps'
+        $x64 = Join-Path $root 'x64'
+        New-Item -ItemType Directory -Path $x64 -Force | Out-Null
+        $names = @(
+            'Microsoft.VCLibs.140.00_14.0.33519.0_x64.appx'
+            'Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x64.appx'
+            'Microsoft.WindowsAppRuntime.1.8_8000.616.304.0_x64.appx'
+        )
+        foreach ($name in $names) { Set-Content -LiteralPath (Join-Path $x64 $name) -Value 'stub' }
+
+        $dependencies = @(Get-WingetBootstrapDependency -Architecture 'x64')
+        for ($index = 0; $index -lt $dependencies.Count; $index++) {
+            Resolve-WingetBootstrapDependencyPath -Dependency $dependencies[$index] -Directory $root |
+                Should -BeExactly (Join-Path $x64 $names[$index])
+        }
+    }
+}
+
+Describe 'Winget Bootstrap · 依赖版本清单' {
+    It '从 dependencies 数组读取包名与版本' {
+        $json = '{"dependencies":[{"name":"Microsoft.VCLibs.140.00","version":"14.0.33519.0"}]}'
+        $versions = ConvertFrom-WingetBootstrapDependencyManifest -Json $json
+        $versions['Microsoft.VCLibs.140.00'] | Should -BeExactly '14.0.33519.0'
+    }
+
+    It '从根对象映射读取包名到版本' {
+        $json = '{"Microsoft.WindowsAppRuntime.1.8":"8000.616.304.0"}'
+        $versions = ConvertFrom-WingetBootstrapDependencyManifest -Json $json
+        $versions['Microsoft.WindowsAppRuntime.1.8'] | Should -BeExactly '8000.616.304.0'
+    }
+
+    It '无效 JSON 或空内容返回空表，不抛异常' {
+        (ConvertFrom-WingetBootstrapDependencyManifest -Json 'not json').Count | Should -Be 0
+        (ConvertFrom-WingetBootstrapDependencyManifest -Json '').Count | Should -Be 0
     }
 }
 
@@ -77,6 +174,16 @@ Describe 'Winget Bootstrap · 下载校验与错误码' {
         $inUse.Success | Should -BeFalse
         $inUse.InUse | Should -BeTrue
     }
+
+    It '下载抛异常时也清理半截文件' {
+        $path = Join-Path $TestDrive 'partial.msixbundle'
+        Set-Content -LiteralPath $path -Value 'partial'
+        Mock -ModuleName WingetBootstrap Invoke-WebRequest { throw 'network down' }
+
+        { Save-WingetBootstrapDownload -Url 'https://example.invalid/a.msixbundle' -Destination $path `
+                -ExpectedExtension '.msixbundle' -MinimumBytes 1 } | Should -Throw
+        Test-Path -LiteralPath $path | Should -BeFalse
+    }
 }
 
 Describe 'Winget Bootstrap · 依赖安装' {
@@ -84,10 +191,19 @@ Describe 'Winget Bootstrap · 依赖安装' {
         $global:WingetDependencyTest = @{
             Installed = @()
             Installs  = [System.Collections.ArrayList]@()
+            Floors    = @{}
         }
-        Mock -ModuleName WingetBootstrap Test-WingetBootstrapDependency {
-            param($Dependency)
-            return ($global:WingetDependencyTest.Installed -contains $Dependency.Name)
+        Mock -ModuleName WingetBootstrap Get-WingetBootstrapDependencyState {
+            param($Dependency, $MinimumVersion)
+            $global:WingetDependencyTest.Floors[$Dependency.Name] = [string]$MinimumVersion
+            $installed = $global:WingetDependencyTest.Installed -contains $Dependency.Name
+            return [pscustomobject]@{
+                Satisfied        = [bool]$installed
+                Installed        = [bool]$installed
+                InstalledVersion = if ($installed) { '14.0.33519.0' } else { '' }
+                MinimumVersion   = [string]$MinimumVersion
+                Detail           = if ($installed) { '已装 14.0.33519.0，满足要求' } else { '未安装' }
+            }
         }
         Mock -ModuleName WingetBootstrap Resolve-WingetBootstrapDependencyPath {
             param($Dependency, $Directory)
@@ -128,6 +244,15 @@ Describe 'Winget Bootstrap · 依赖安装' {
         $global:WingetDependencyTest.Installs[2] | Should -Match 'Microsoft\.WindowsAppRuntime\.1\.8_'
     }
 
+    It '传入的版本清单下限覆盖内置常量' {
+        $global:WingetDependencyTest.Installed = @('Microsoft.VCLibs.140.00')
+        $minimumVersions = @{ 'Microsoft.VCLibs.140.00' = '99.0.0.0' }
+        $null = Install-WingetBootstrapDependencySet -Directory 'C:\fake\deps' -Architecture 'x64' -MinimumVersions $minimumVersions
+
+        $global:WingetDependencyTest.Floors['Microsoft.VCLibs.140.00'] | Should -BeExactly '99.0.0.0'
+        $global:WingetDependencyTest.Floors['Microsoft.VCLibs.140.00.UWPDesktop'] | Should -BeExactly '14.0.33728.0'
+    }
+
     It '解压目录里按架构与文件名配置解析依赖包' {
         $root = Join-Path $TestDrive 'deps'
         $x64 = Join-Path $root 'x64'
@@ -165,14 +290,32 @@ Describe 'Winget Bootstrap · 安装重试' {
 
 Describe 'Winget Bootstrap · 确保 winget 分支' {
     BeforeEach {
+        $bundleBytes = [Text.Encoding]::UTF8.GetBytes('stub-bundle')
+        $dependenciesBytes = [Text.Encoding]::UTF8.GetBytes('stub-deps')
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            $bundleHash = ([BitConverter]::ToString($sha.ComputeHash($bundleBytes))).Replace('-', '').ToLowerInvariant()
+            $dependenciesHash = ([BitConverter]::ToString($sha.ComputeHash($dependenciesBytes))).Replace('-', '').ToLowerInvariant()
+        } finally {
+            $sha.Dispose()
+        }
+
         $global:WingetTest = @{
-            Winget              = $false
-            AppInstaller        = $false
-            WaitResult          = $true
-            Version             = 'v1.30.320'
-            Calls               = [System.Collections.ArrayList]@()
-            InstallResults      = [System.Collections.ArrayList]@()
-            DependencyResults   = @()
+            Winget                     = $false
+            AppInstaller                = $false
+            WaitResult                  = $true
+            Version                     = 'v1.30.320'
+            Calls                       = [System.Collections.ArrayList]@()
+            Destinations                = [System.Collections.ArrayList]@()
+            InstallResults              = [System.Collections.ArrayList]@()
+            DependencyResults           = @()
+            BundleBytes                 = $bundleBytes
+            DependenciesBytes           = $dependenciesBytes
+            BundleHash                  = $bundleHash
+            DependenciesHash            = $dependenciesHash
+            BundleHashMismatch          = $false
+            DependenciesHashMismatch    = $false
+            DigestFails                 = $false
         }
 
         Mock -ModuleName WingetBootstrap Test-WingetBootstrapCommand {
@@ -199,12 +342,32 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
         }
         Mock -ModuleName WingetBootstrap Save-WingetBootstrapDownload {
             param($Url, $Destination, $ExpectedExtension, $MinimumBytes)
-            $null = $global:WingetTest.Calls.Add('download:' + (Split-Path -Path $Destination -Leaf))
-            Set-Content -LiteralPath $Destination -Value 'stub'
+            $null = $global:WingetTest.Calls.Add("download:$Url")
+            $null = $global:WingetTest.Destinations.Add($Destination)
+            if ($Url -like '*.txt') {
+                if ($global:WingetTest.DigestFails) { throw '摘要文件下载失败' }
+                $hash = if ($Url -like '*Dependencies.txt') {
+                    if ($global:WingetTest.DependenciesHashMismatch) { '0' * 64 } else { $global:WingetTest.DependenciesHash }
+                } else {
+                    if ($global:WingetTest.BundleHashMismatch) { '0' * 64 } else { $global:WingetTest.BundleHash }
+                }
+                [IO.File]::WriteAllText($Destination, $hash, [Text.Encoding]::UTF8)
+                return
+            }
+            if ($Url -like '*.json') {
+                [IO.File]::WriteAllText($Destination, '{}', [Text.Encoding]::UTF8)
+                return
+            }
+            if ($Url -like '*.zip') {
+                [IO.File]::WriteAllBytes($Destination, $global:WingetTest.DependenciesBytes)
+                return
+            }
+            [IO.File]::WriteAllBytes($Destination, $global:WingetTest.BundleBytes)
         }
         Mock -ModuleName WingetBootstrap Expand-WingetBootstrapZip {
             param($ZipPath, $Destination)
             $null = $global:WingetTest.Calls.Add('expand')
+            New-Item -ItemType Directory -Path $Destination -Force | Out-Null
         }
         Mock -ModuleName WingetBootstrap Install-WingetBootstrapPackage {
             param($Path, $Attempts)
@@ -217,7 +380,7 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
             return [pscustomobject]@{ Success = $true; AlreadyInstalled = $false; DependencyIssue = $false; InUse = $false; Code = ''; Message = ''; Attempts = 1 }
         }
         Mock -ModuleName WingetBootstrap Install-WingetBootstrapDependencySet {
-            param($Directory, $Architecture)
+            param($Directory, $Architecture, $MinimumVersions)
             $null = $global:WingetTest.Calls.Add('dependencies')
             return $global:WingetTest.DependencyResults
         }
@@ -270,17 +433,22 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
     It '缺 winget 时下载并安装 App Installer，随后刷新 PATH 与 source' {
         $messages = [System.Collections.ArrayList]@()
         $result = Invoke-WingetBootstrapEnsure -Progress { param($m) $null = $messages.Add($m) }
+        $package = Get-WingetBootstrapPackage
 
         $result.Ready | Should -BeTrue
         $result.Mode | Should -BeExactly 'appx'
         $calls = @($global:WingetTest.Calls)
-        $calls | Should -Contain 'download:DesktopAppInstaller-1.30.320.msixbundle'
-        $calls | Should -Contain 'install:DesktopAppInstaller-1.30.320.msixbundle'
+        $calls | Should -Contain "download:$($package.BundleDigestUrl)"
+        $calls | Should -Contain "download:$($package.BundleUrl)"
+        $installCalls = @($calls | Where-Object { $_ -like 'install:bootstrap-*.msixbundle' })
+        $installCalls.Count | Should -Be 1
         $calls | Should -Contain 'sync'
         $calls | Should -Contain 'windowsapps'
         $calls | Should -Contain 'source-update'
-        $calls.IndexOf('install:DesktopAppInstaller-1.30.320.msixbundle') | Should -BeLessThan $calls.IndexOf('sync')
+        $calls.IndexOf("download:$($package.BundleDigestUrl)") | Should -BeLessThan $calls.IndexOf("download:$($package.BundleUrl)")
+        $calls.IndexOf($installCalls[0]) | Should -BeLessThan $calls.IndexOf('sync')
         ($messages -join "`n") | Should -Match '未检测到 winget'
+        ($messages -join "`n") | Should -Match 'SHA-256 校验通过'
         ($messages -join "`n") | Should -Match 'winget 已就绪'
     }
 
@@ -295,14 +463,16 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
         )
 
         $result = Invoke-WingetBootstrapEnsure
+        $package = Get-WingetBootstrapPackage
 
         $result.Ready | Should -BeTrue
         $result.Mode | Should -BeExactly 'appx'
         @($result.Dependencies).Count | Should -Be 3
         $calls = @($global:WingetTest.Calls)
-        $calls.IndexOf('download:DesktopAppInstaller-1.30.320.msixbundle') | Should -BeLessThan $calls.IndexOf('download:DesktopAppInstaller-Dependencies-1.30.320.zip')
-        $calls.IndexOf('download:DesktopAppInstaller-Dependencies-1.30.320.zip') | Should -BeLessThan $calls.IndexOf('dependencies')
-        @($calls | Where-Object { $_ -eq 'install:DesktopAppInstaller-1.30.320.msixbundle' }).Count | Should -Be 2
+        $calls.IndexOf("download:$($package.BundleUrl)") | Should -BeLessThan $calls.IndexOf("download:$($package.DependenciesDigestUrl)")
+        $calls.IndexOf("download:$($package.DependenciesDigestUrl)") | Should -BeLessThan $calls.IndexOf("download:$($package.DependenciesUrl)")
+        $calls.IndexOf("download:$($package.DependenciesUrl)") | Should -BeLessThan $calls.IndexOf('dependencies')
+        @($calls | Where-Object { $_ -like 'install:bootstrap-*.msixbundle' }).Count | Should -Be 2
     }
 
     It '依赖安装失败时不重试 bundle，并保留失败依赖信息' {
@@ -318,7 +488,58 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
         $result.Ready | Should -BeFalse
         $result.Detail | Should -Match '依赖安装失败'
         $result.Detail | Should -Match 'Microsoft\.WindowsAppRuntime\.1\.8'
-        @($global:WingetTest.Calls | Where-Object { $_ -eq 'install:DesktopAppInstaller-1.30.320.msixbundle' }).Count | Should -Be 1
+        @($global:WingetTest.Calls | Where-Object { $_ -like 'install:bootstrap-*.msixbundle' }).Count | Should -Be 1
+    }
+
+    It 'bundle SHA-256 不匹配时立即中止安装并清理下载文件' {
+        $global:WingetTest.BundleHashMismatch = $true
+        $result = Invoke-WingetBootstrapEnsure
+
+        $result.Ready | Should -BeFalse
+        $result.Detail | Should -Match 'SHA-256 校验失败'
+        @($global:WingetTest.Calls | Where-Object { $_ -like 'install:*' }).Count | Should -Be 0
+        $downloaded = @($global:WingetTest.Destinations)
+        $downloaded.Count | Should -Be 2
+        foreach ($path in $downloaded) {
+            Test-Path -LiteralPath $path | Should -BeFalse
+        }
+    }
+
+    It '摘要文件下载失败时继续安装并记录未校验' {
+        $global:WingetTest.DigestFails = $true
+        $messages = [System.Collections.ArrayList]@()
+        $result = Invoke-WingetBootstrapEnsure -Progress { param($m) $null = $messages.Add($m) }
+
+        $result.Ready | Should -BeTrue
+        $result.Mode | Should -BeExactly 'appx'
+        ($messages -join "`n") | Should -Match '未校验'
+    }
+
+    It '依赖 zip SHA-256 不匹配时中止依赖安装' {
+        $global:WingetTest.InstallResults.Add([pscustomobject]@{
+            Success = $false; AlreadyInstalled = $false; DependencyIssue = $true; InUse = $false; Code = '0x80073CF3'; Message = 'dependency validation failed'; Attempts = 1
+        })
+        $global:WingetTest.DependenciesHashMismatch = $true
+        $result = Invoke-WingetBootstrapEnsure
+
+        $result.Ready | Should -BeFalse
+        $result.Detail | Should -Match 'SHA-256 校验失败'
+        $global:WingetTest.Calls | Should -Not -Contain 'dependencies'
+        $global:WingetTest.Calls | Should -Not -Contain 'expand'
+    }
+
+    It '每次安装使用不同的临时文件名' {
+        $null = Invoke-WingetBootstrapEnsure
+        $first = @($global:WingetTest.Destinations | Where-Object { $_ -like '*.msixbundle' })
+        $global:WingetTest.Destinations.Clear()
+        $global:WingetTest.Calls.Clear()
+        $null = Invoke-WingetBootstrapEnsure
+        $second = @($global:WingetTest.Destinations | Where-Object { $_ -like '*.msixbundle' })
+
+        $first.Count | Should -Be 1
+        $second.Count | Should -Be 1
+        $first[0] | Should -Not -BeExactly $second[0]
+        $first[0] | Should -Match 'bootstrap-[0-9a-f]{32}\.msixbundle$'
     }
 
     It '安装失败时返回失败与可复制手动命令' {
@@ -402,6 +623,52 @@ Describe 'Winget Bootstrap · source 初始化' {
         $code = Invoke-WingetBootstrapSourceUpdate
         $code | Should -Be 2
         @($global:WingetSourceTest.Calls).Count | Should -Be 2
+    }
+}
+
+Describe 'Winget Bootstrap · 别名等待策略' {
+    It '默认等待 30 秒级，间隔可配置' {
+        $setting = Get-WingetBootstrapAliasWaitSetting
+        $setting.TimeoutSeconds | Should -BeGreaterOrEqual 30
+        $setting.IntervalSeconds | Should -BeGreaterThan 0
+        $setting.IntervalSeconds | Should -BeLessThan $setting.TimeoutSeconds
+    }
+
+    It '命令已存在时立即返回 True' {
+        Mock -ModuleName WingetBootstrap Test-WingetBootstrapCommand { return $true }
+        Wait-WingetBootstrapCommand -Name 'winget' -TimeoutSeconds 30 -IntervalSeconds 2 | Should -BeTrue
+    }
+
+    It '超时为 0 且命令缺失时立即返回 False' {
+        Mock -ModuleName WingetBootstrap Test-WingetBootstrapCommand { return $false }
+        Wait-WingetBootstrapCommand -Name 'winget' -TimeoutSeconds 0 -IntervalSeconds 1 | Should -BeFalse
+    }
+}
+
+Describe 'Winget Bootstrap · 命令探测只认 Application' {
+    It '同名函数或别名不会被误判为已安装' {
+        function global:tc-winget-fake-command { 'stub' }
+        Set-Alias -Name tc-winget-fake-alias -Value Get-Date -Scope Global
+        try {
+            Test-WingetBootstrapCommand -Name 'tc-winget-fake-command' | Should -BeFalse
+            Test-WingetBootstrapCommand -Name 'tc-winget-fake-alias' | Should -BeFalse
+        } finally {
+            Remove-Item -Path 'Function:\tc-winget-fake-command' -ErrorAction Ignore
+            Remove-Item -Path 'Alias:\tc-winget-fake-alias' -ErrorAction Ignore
+        }
+    }
+
+    It 'PATH 中的可执行文件仍能命中' {
+        $directory = Join-Path $TestDrive 'bin'
+        New-Item -ItemType Directory -Path $directory -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $directory 'tc-winget-fake-tool.cmd') -Value '@echo off'
+        $previous = $env:PATH
+        $env:PATH = $directory + ';' + $previous
+        try {
+            Test-WingetBootstrapCommand -Name 'tc-winget-fake-tool' | Should -BeTrue
+        } finally {
+            $env:PATH = $previous
+        }
     }
 }
 

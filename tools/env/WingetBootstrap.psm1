@@ -9,13 +9,20 @@
 # 幂等：winget 可用时零下载；App Installer 已注册但别名未生效时只刷新 PATH。
 Set-StrictMode -Version Latest
 
+Import-Module (Join-Path $PSScriptRoot 'BootstrapCommon.psm1') -Force
+
 $script:WingetVersion = '1.30.320'
 $script:ReleaseBase = 'https://github.com/microsoft/winget-cli/releases/download/v1.30.320'
 $script:BundleAsset = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
 $script:DependenciesAsset = 'DesktopAppInstaller_Dependencies.zip'
+$script:DependenciesManifestAsset = 'DesktopAppInstaller_Dependencies.json'
+$script:BundleDigestAsset = [IO.Path]::GetFileNameWithoutExtension($script:BundleAsset) + '.txt'
+$script:DependenciesDigestAsset = [IO.Path]::GetFileNameWithoutExtension($script:DependenciesAsset) + '.txt'
 $script:DownloadTimeoutSeconds = 120
 $script:VersionTimeoutSeconds = 30
 $script:SourceUpdateTimeoutSeconds = 180
+$script:AliasWaitTimeoutSeconds = 30
+$script:AliasWaitIntervalSeconds = 2
 $script:MinimumBundleBytes = 100MB
 $script:MinimumDependenciesBytes = 80MB
 $script:AppInstallerPackageName = 'Microsoft.DesktopAppInstaller'
@@ -23,6 +30,11 @@ $script:AlreadyInstalledCodes = @('0x80073CFB', '0x80073D06')
 $script:InUseCode = '0x80073D02'
 $script:DependencyCode = '0x80073CF3'
 $script:InstallAttempts = 2
+$script:DependencyMinimumVersions = @{
+    'Microsoft.VCLibs.140.00'            = '14.0.33519.0'
+    'Microsoft.VCLibs.140.00.UWPDesktop' = '14.0.33728.0'
+    'Microsoft.WindowsAppRuntime.1.8'    = '8000.616.304.0'
+}
 
 function Get-WingetBootstrapArchitecture {
     [CmdletBinding()]
@@ -49,6 +61,9 @@ function Get-WingetBootstrapPackage {
         Architecture            = $Architecture
         BundleUrl               = '{0}/{1}' -f $script:ReleaseBase, $script:BundleAsset
         DependenciesUrl         = '{0}/{1}' -f $script:ReleaseBase, $script:DependenciesAsset
+        DependenciesManifestUrl = '{0}/{1}' -f $script:ReleaseBase, $script:DependenciesManifestAsset
+        BundleDigestUrl         = '{0}/{1}' -f $script:ReleaseBase, $script:BundleDigestAsset
+        DependenciesDigestUrl   = '{0}/{1}' -f $script:ReleaseBase, $script:DependenciesDigestAsset
         MinimumBundleBytes      = $script:MinimumBundleBytes
         MinimumDependenciesBytes = $script:MinimumDependenciesBytes
     }
@@ -61,22 +76,25 @@ function Get-WingetBootstrapDependency {
     # 数组顺序即安装顺序：先 VC++ 运行库，再 UWPDesktop 变体，最后 Windows App Runtime。
     return @(
         [pscustomobject]@{
-            Name        = 'Microsoft.VCLibs.140.00'
-            Architecture = $Architecture
-            FilePattern = 'Microsoft.VCLibs.140.00_*_{0}.appx' -f $Architecture
-            Order       = 1
+            Name           = 'Microsoft.VCLibs.140.00'
+            Architecture   = $Architecture
+            FilePattern    = 'Microsoft.VCLibs.140.00_*_{0}.appx' -f $Architecture
+            MinimumVersion = $script:DependencyMinimumVersions['Microsoft.VCLibs.140.00']
+            Order          = 1
         }
         [pscustomobject]@{
-            Name        = 'Microsoft.VCLibs.140.00.UWPDesktop'
-            Architecture = $Architecture
-            FilePattern = 'Microsoft.VCLibs.140.00.UWPDesktop_*_{0}.appx' -f $Architecture
-            Order       = 2
+            Name           = 'Microsoft.VCLibs.140.00.UWPDesktop'
+            Architecture   = $Architecture
+            FilePattern    = 'Microsoft.VCLibs.140.00.UWPDesktop_*_{0}.appx' -f $Architecture
+            MinimumVersion = $script:DependencyMinimumVersions['Microsoft.VCLibs.140.00.UWPDesktop']
+            Order          = 2
         }
         [pscustomobject]@{
-            Name        = 'Microsoft.WindowsAppRuntime.1.8'
-            Architecture = $Architecture
-            FilePattern = 'Microsoft.WindowsAppRuntime.1.8_*_{0}.appx' -f $Architecture
-            Order       = 3
+            Name           = 'Microsoft.WindowsAppRuntime.1.8'
+            Architecture   = $Architecture
+            FilePattern    = 'Microsoft.WindowsAppRuntime.1.8_*_{0}.appx' -f $Architecture
+            MinimumVersion = $script:DependencyMinimumVersions['Microsoft.WindowsAppRuntime.1.8']
+            Order          = 3
         }
     )
 }
@@ -99,7 +117,7 @@ function Test-WingetBootstrapCommand {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Name)
 
-    return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
+    return [bool](Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue)
 }
 
 function Test-WingetBootstrapAppInstaller {
@@ -115,17 +133,122 @@ function Test-WingetBootstrapAppInstaller {
     }
 }
 
+function ConvertTo-WingetBootstrapVersion {
+    [CmdletBinding()]
+    param([AllowNull()][AllowEmptyString()][string]$Text)
+
+    if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
+    try { return [version]$Text } catch { return $null }
+}
+
+function Get-WingetBootstrapDependencyState {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Dependency,
+        [AllowEmptyString()][string]$MinimumVersion
+    )
+
+    $floor = $MinimumVersion
+    if (-not $floor -and $Dependency.PSObject.Properties['MinimumVersion']) {
+        $floor = [string]$Dependency.MinimumVersion
+    }
+
+    $state = [pscustomobject]@{
+        Satisfied        = $false
+        Installed        = $false
+        InstalledVersion = ''
+        MinimumVersion   = [string]$floor
+        Detail           = ''
+    }
+
+    try {
+        $packages = @(Get-AppxPackage -Name $Dependency.Name -ErrorAction Stop)
+    } catch {
+        Write-Verbose "无法查询依赖 $($Dependency.Name)：$($_.Exception.Message)"
+        $state.Detail = "无法查询已安装版本：$($_.Exception.Message)"
+        return $state
+    }
+
+    if ($packages.Count -eq 0) {
+        $state.Detail = '未安装'
+        return $state
+    }
+
+    $state.Installed = $true
+    $installedVersion = $null
+    foreach ($package in $packages) {
+        $candidate = ConvertTo-WingetBootstrapVersion -Text ([string]$package.Version)
+        if (-not $candidate) { continue }
+        if ($null -eq $installedVersion -or $candidate -gt $installedVersion) { $installedVersion = $candidate }
+    }
+    if ($installedVersion) {
+        $state.InstalledVersion = $installedVersion.ToString()
+    } else {
+        $state.InstalledVersion = [string]$packages[0].Version
+    }
+
+    $minimum = ConvertTo-WingetBootstrapVersion -Text $floor
+    if ($minimum -and $installedVersion -and $installedVersion -lt $minimum) {
+        $state.Detail = '已装 {0}，低于要求 {1}' -f $state.InstalledVersion, $floor
+        return $state
+    }
+
+    $state.Satisfied = $true
+    if ($minimum) {
+        $state.Detail = '已装 {0}，满足要求 {1}' -f $state.InstalledVersion, $floor
+    } else {
+        $state.Detail = '已装 {0}' -f $state.InstalledVersion
+    }
+    return $state
+}
+
 function Test-WingetBootstrapDependency {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Dependency)
 
+    return [bool](Get-WingetBootstrapDependencyState -Dependency $Dependency).Satisfied
+}
+
+function ConvertFrom-WingetBootstrapDependencyManifest {
+    [CmdletBinding()]
+    param([AllowNull()][AllowEmptyString()][string]$Json)
+
+    $versions = @{}
+    if ([string]::IsNullOrWhiteSpace($Json)) { return $versions }
     try {
-        $packages = @(Get-AppxPackage -Name $Dependency.Name -ErrorAction Stop)
-        return $packages.Count -gt 0
+        $data = $Json | ConvertFrom-Json -ErrorAction Stop
     } catch {
-        Write-Verbose "无法查询依赖 $($Dependency.Name)：$($_.Exception.Message)"
-        return $false
+        Write-Verbose "依赖版本清单不是有效 JSON：$($_.Exception.Message)"
+        return $versions
     }
+    if ($null -eq $data) { return $versions }
+
+    $items = @()
+    if ($data -is [System.Collections.IEnumerable] -and $data -isnot [string]) {
+        $items = @($data)
+    } elseif ($data.PSObject.Properties['dependencies']) {
+        $items = @($data.dependencies)
+    } else {
+        foreach ($property in $data.PSObject.Properties) {
+            if ($property.Value -is [string] -and $property.Name -like 'Microsoft.*') {
+                $versions[$property.Name] = $property.Value
+            }
+        }
+        return $versions
+    }
+
+    foreach ($item in $items) {
+        if ($null -eq $item -or -not $item.PSObject.Properties) { continue }
+        $name = $null
+        $version = $null
+        foreach ($property in $item.PSObject.Properties) {
+            if ($property.Value -isnot [string]) { continue }
+            if ($property.Name -match '^(name|packageName|package|id)$') { $name = $property.Value }
+            elseif ($property.Name -match '^(version|minimumVersion|minVersion)$') { $version = $property.Value }
+        }
+        if ($name -and $version) { $versions[$name] = $version }
+    }
+    return $versions
 }
 
 function Test-WingetBootstrapDownload {
@@ -165,13 +288,8 @@ function Add-WingetBootstrapWindowsAppsPath {
         $env:Path = (@($env:Path, $normalized) | Where-Object { $_ }) -join ';'
     }
 
-    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $parts = @($user -split ';' | Where-Object { $_ })
-    $present = @($parts | Where-Object { $_.TrimEnd('\') -ieq $normalized }).Count -gt 0
-    if (-not $present) {
-        $parts += $normalized
-        [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')
-    }
+    # 持久用户 PATH 交给公共模块：保留 %VAR% 原文、原类型与空段，已包含时不写。
+    return Add-BootstrapUserPath -Directory $normalized
 }
 
 function Save-WingetBootstrapDownload {
@@ -198,6 +316,10 @@ function Save-WingetBootstrapDownload {
     $ProgressPreference = 'SilentlyContinue'
     try {
         Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing -TimeoutSec $script:DownloadTimeoutSeconds -MaximumRedirection 10
+    } catch {
+        # 下载抛异常时也要清掉半截文件（不只校验失败路径）。
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction Ignore
+        throw
     } finally {
         $ProgressPreference = $previous
     }
@@ -324,7 +446,8 @@ function Install-WingetBootstrapDependencySet {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Directory,
-        [ValidateSet('x64', 'arm64')][string]$Architecture = (Get-WingetBootstrapArchitecture)
+        [ValidateSet('x64', 'arm64')][string]$Architecture = (Get-WingetBootstrapArchitecture),
+        [hashtable]$MinimumVersions = @{}
     )
 
     $results = [System.Collections.Generic.List[object]]::new()
@@ -337,9 +460,17 @@ function Install-WingetBootstrapDependencySet {
             Success     = $false
             Code        = ''
             Message     = ''
+            Detail      = ''
         }
 
-        if (Test-WingetBootstrapDependency -Dependency $dependency) {
+        $floor = $dependency.MinimumVersion
+        if ($MinimumVersions -and $MinimumVersions.ContainsKey($dependency.Name)) {
+            $floor = [string]$MinimumVersions[$dependency.Name]
+        }
+        $state = Get-WingetBootstrapDependencyState -Dependency $dependency -MinimumVersion $floor
+        $entry.Detail = $state.Detail
+
+        if ($state.Satisfied) {
             $entry.Skipped = $true
             $entry.Success = $true
             $results.Add($entry)
@@ -369,7 +500,7 @@ function Get-WingetBootstrapVersion {
     [CmdletBinding()]
     param([int]$TimeoutSeconds = $script:VersionTimeoutSeconds)
 
-    $command = Get-Command winget -ErrorAction SilentlyContinue
+    $command = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue
     if (-not $command) { return $null }
 
     $stdout = [IO.Path]::GetTempFileName()
@@ -392,19 +523,31 @@ function Get-WingetBootstrapVersion {
     }
 }
 
+function Get-WingetBootstrapAliasWaitSetting {
+    [CmdletBinding()]
+    param()
+
+    return [pscustomobject]@{
+        TimeoutSeconds  = $script:AliasWaitTimeoutSeconds
+        IntervalSeconds = $script:AliasWaitIntervalSeconds
+    }
+}
+
 function Wait-WingetBootstrapCommand {
     [CmdletBinding()]
     param(
         [string]$Name = 'winget',
-        [int]$Attempts = 3,
-        [int]$DelaySeconds = 1
+        [int]$TimeoutSeconds = $script:AliasWaitTimeoutSeconds,
+        [int]$IntervalSeconds = $script:AliasWaitIntervalSeconds
     )
 
-    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+    if ($IntervalSeconds -lt 1) { $IntervalSeconds = 1 }
+    $deadline = [DateTime]::UtcNow.AddSeconds([Math]::Max(0, $TimeoutSeconds))
+    while ($true) {
         if (Test-WingetBootstrapCommand -Name $Name) { return $true }
-        if ($attempt -lt $Attempts) { Start-Sleep -Seconds $DelaySeconds }
+        if ([DateTime]::UtcNow -ge $deadline) { return $false }
+        Start-Sleep -Seconds $IntervalSeconds
     }
-    return $false
 }
 
 function Get-WingetBootstrapSourceUpdateArgumentList {
@@ -430,7 +573,7 @@ function Invoke-WingetBootstrapWingetCommand {
         [int]$TimeoutSeconds = $script:SourceUpdateTimeoutSeconds
     )
 
-    $command = Get-Command winget -ErrorAction SilentlyContinue
+    $command = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue
     if (-not $command) { return 127 }
 
     try {
@@ -509,30 +652,88 @@ function Invoke-WingetBootstrapEnsure {
             $result.Version = [string]$version
             return $result
         }
-        $result.Detail = 'App Installer 已安装，但 winget 别名仍不可用（可在“设置 → 应用 → 应用执行别名”中启用）'
+        $result.Detail = 'App Installer 已注册，但 winget 别名未生效（可在“设置 → 应用 → 应用执行别名”中启用）'
         & $report $result.Detail
         return $result
     }
 
     & $report ('未检测到 winget，安装 App Installer（{0}）...' -f $script:WingetVersion)
-    $bundlePath = Join-Path ([IO.Path]::GetTempPath()) ('DesktopAppInstaller-{0}.msixbundle' -f $script:WingetVersion)
-    $dependenciesPath = Join-Path ([IO.Path]::GetTempPath()) ('DesktopAppInstaller-Dependencies-{0}.zip' -f $script:WingetVersion)
-    $dependenciesDirectory = Join-Path ([IO.Path]::GetTempPath()) ('DesktopAppInstaller-Dependencies-{0}' -f $script:WingetVersion)
+    $bundlePath = Get-BootstrapTempFilePath -Extension '.msixbundle'
+    $dependenciesPath = Get-BootstrapTempFilePath -Extension '.zip'
+    $dependenciesDirectory = Get-BootstrapTempFilePath
 
     try {
+        # 发布方为两个资产各提供一个 64 字节 SHA-256 摘要文件；拿不到时打警告继续（未校验）。
+        $bundleHash = $null
+        $bundleDigestPath = Get-BootstrapTempFilePath -Extension '.txt'
+        try {
+            & $report ('下载校验文件 {0}' -f $package.BundleDigestUrl)
+            Save-WingetBootstrapDownload -Url $package.BundleDigestUrl -Destination $bundleDigestPath `
+                -ExpectedExtension '.txt' -MinimumBytes 32
+            $bundleHash = Get-BootstrapHashFromText -Text (Read-BootstrapTextFile -Path $bundleDigestPath)
+            if (-not $bundleHash) { & $report 'bundle 的 SHA-256 摘要无法解析，跳过校验（未校验）' }
+        } catch {
+            & $report ('bundle 校验文件不可用，跳过校验（未校验）：{0}' -f $_.Exception.Message)
+        } finally {
+            Remove-Item -LiteralPath $bundleDigestPath -Force -ErrorAction Ignore
+        }
+
         & $report ('下载 {0}' -f $package.BundleUrl)
         Save-WingetBootstrapDownload -Url $package.BundleUrl -Destination $bundlePath `
             -ExpectedExtension '.msixbundle' -MinimumBytes $package.MinimumBundleBytes
+        if ($bundleHash) {
+            $actualHash = Get-BootstrapFileHash -Path $bundlePath
+            if ($actualHash -ne $bundleHash) {
+                throw ('SHA-256 校验失败：{0}（期望 {1}，实际 {2}）' -f $script:BundleAsset, $bundleHash, $actualHash)
+            }
+            & $report 'bundle SHA-256 校验通过'
+        }
 
         & $report '安装 App Installer（Add-AppxPackage，按用户安装，无需管理员）...'
         $install = Install-WingetBootstrapPackage -Path $bundlePath
 
         if (-not $install.Success -and $install.DependencyIssue) {
             & $report '缺少运行库依赖，安装 VCLibs 与 Windows App Runtime ...'
+
+            $dependenciesHash = $null
+            $dependenciesDigestPath = Get-BootstrapTempFilePath -Extension '.txt'
+            try {
+                & $report ('下载校验文件 {0}' -f $package.DependenciesDigestUrl)
+                Save-WingetBootstrapDownload -Url $package.DependenciesDigestUrl -Destination $dependenciesDigestPath `
+                    -ExpectedExtension '.txt' -MinimumBytes 32
+                $dependenciesHash = Get-BootstrapHashFromText -Text (Read-BootstrapTextFile -Path $dependenciesDigestPath)
+                if (-not $dependenciesHash) { & $report '依赖 zip 的 SHA-256 摘要无法解析，跳过校验（未校验）' }
+            } catch {
+                & $report ('依赖校验文件不可用，跳过校验（未校验）：{0}' -f $_.Exception.Message)
+            } finally {
+                Remove-Item -LiteralPath $dependenciesDigestPath -Force -ErrorAction Ignore
+            }
+
             Save-WingetBootstrapDownload -Url $package.DependenciesUrl -Destination $dependenciesPath `
                 -ExpectedExtension '.zip' -MinimumBytes $package.MinimumDependenciesBytes
+            if ($dependenciesHash) {
+                $actualHash = Get-BootstrapFileHash -Path $dependenciesPath
+                if ($actualHash -ne $dependenciesHash) {
+                    throw ('SHA-256 校验失败：{0}（期望 {1}，实际 {2}）' -f $script:DependenciesAsset, $dependenciesHash, $actualHash)
+                }
+                & $report '依赖 zip SHA-256 校验通过'
+            }
+
+            # 发布方若提供依赖版本清单，优先采用其下限；拿不到不算失败，回退内置常量。
+            $minimumVersions = @{}
+            $manifestPath = Get-BootstrapTempFilePath -Extension '.json'
+            try {
+                Save-WingetBootstrapDownload -Url $package.DependenciesManifestUrl -Destination $manifestPath `
+                    -ExpectedExtension '.json' -MinimumBytes 2
+                $minimumVersions = ConvertFrom-WingetBootstrapDependencyManifest -Json (Read-BootstrapTextFile -Path $manifestPath)
+            } catch {
+                & $report ('依赖版本清单不可用，使用内置下限：{0}' -f $_.Exception.Message)
+            } finally {
+                Remove-Item -LiteralPath $manifestPath -Force -ErrorAction Ignore
+            }
+
             Expand-WingetBootstrapZip -ZipPath $dependenciesPath -Destination $dependenciesDirectory
-            $dependencies = @(Install-WingetBootstrapDependencySet -Directory $dependenciesDirectory -Architecture $package.Architecture)
+            $dependencies = @(Install-WingetBootstrapDependencySet -Directory $dependenciesDirectory -Architecture $package.Architecture -MinimumVersions $minimumVersions)
             $result.Dependencies = $dependencies
             $failedDependencies = @($dependencies | Where-Object { -not $_.Success })
             if ($failedDependencies.Count -gt 0) {
@@ -557,7 +758,7 @@ function Invoke-WingetBootstrapEnsure {
         Sync-WingetBootstrapPath
         Add-WingetBootstrapWindowsAppsPath
         if (-not (Wait-WingetBootstrapCommand -Name 'winget')) {
-            $result.Detail = 'App Installer 已安装，但 winget 仍不在 PATH；请新开终端后重跑'
+            $result.Detail = 'App Installer 已注册，但 winget 别名未生效；请新开终端后重跑，或在“设置 → 应用 → 应用执行别名”中启用'
             & $report $result.Detail
             return $result
         }
@@ -580,4 +781,4 @@ function Invoke-WingetBootstrapEnsure {
     }
 }
 
-Export-ModuleMember -Function Get-WingetBootstrapArchitecture, Get-WingetBootstrapWindowsAppsDirectory, Get-WingetBootstrapPackage, Get-WingetBootstrapDependency, Get-WingetBootstrapManualCommand, Test-WingetBootstrapCommand, Test-WingetBootstrapAppInstaller, Test-WingetBootstrapDependency, Test-WingetBootstrapDownload, Sync-WingetBootstrapPath, Add-WingetBootstrapWindowsAppsPath, Save-WingetBootstrapDownload, Expand-WingetBootstrapZip, Get-WingetBootstrapErrorCode, Invoke-WingetBootstrapAppx, Install-WingetBootstrapPackage, Resolve-WingetBootstrapDependencyPath, Install-WingetBootstrapDependencySet, Get-WingetBootstrapVersion, Wait-WingetBootstrapCommand, Get-WingetBootstrapSourceUpdateArgumentList, Get-WingetBootstrapSourceResetArgumentList, Invoke-WingetBootstrapWingetCommand, Invoke-WingetBootstrapSourceUpdate, Invoke-WingetBootstrapEnsure
+Export-ModuleMember -Function Get-WingetBootstrapArchitecture, Get-WingetBootstrapWindowsAppsDirectory, Get-WingetBootstrapPackage, Get-WingetBootstrapDependency, Get-WingetBootstrapManualCommand, Test-WingetBootstrapCommand, Test-WingetBootstrapAppInstaller, Test-WingetBootstrapDependency, Get-WingetBootstrapDependencyState, ConvertFrom-WingetBootstrapDependencyManifest, Test-WingetBootstrapDownload, Sync-WingetBootstrapPath, Add-WingetBootstrapWindowsAppsPath, Save-WingetBootstrapDownload, Expand-WingetBootstrapZip, Get-WingetBootstrapErrorCode, Invoke-WingetBootstrapAppx, Install-WingetBootstrapPackage, Resolve-WingetBootstrapDependencyPath, Install-WingetBootstrapDependencySet, Get-WingetBootstrapVersion, Get-WingetBootstrapAliasWaitSetting, Wait-WingetBootstrapCommand, Get-WingetBootstrapSourceUpdateArgumentList, Get-WingetBootstrapSourceResetArgumentList, Invoke-WingetBootstrapWingetCommand, Invoke-WingetBootstrapSourceUpdate, Invoke-WingetBootstrapEnsure

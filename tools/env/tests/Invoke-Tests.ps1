@@ -32,6 +32,7 @@ Import-Module $pester.Path -Force
 $result = Invoke-Pester -Path @(
     (Join-Path $PSScriptRoot 'TerminalEnv.Tests.ps1'),
     (Join-Path $PSScriptRoot 'TerminalEnv.Apply.Tests.ps1'),
+    (Join-Path $PSScriptRoot 'BootstrapCommon.Tests.ps1'),
     (Join-Path $PSScriptRoot 'Bootstrap.Tests.ps1'),
     (Join-Path $PSScriptRoot 'WingetBootstrap.Tests.ps1'),
     (Join-Path $PSScriptRoot 'ProfileGroups.Tests.ps1'),
@@ -58,6 +59,7 @@ if ($Lint) {
     $targets = @(
         (Join-Path $envDir 'TerminalEnv.psm1'),
         (Join-Path $envDir 'TerminalEnv.Apply.psm1'),
+        (Join-Path $envDir 'BootstrapCommon.psm1'),
         (Join-Path $envDir 'PwshBootstrap.psm1'),
         (Join-Path $envDir 'WingetBootstrap.psm1'),
         (Join-Path $toolsDir 'Invoke-EnvCheck.ps1'),

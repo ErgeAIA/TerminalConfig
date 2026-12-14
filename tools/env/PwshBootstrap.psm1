@@ -7,8 +7,12 @@
 # 把官方 ZIP 解压到 %LOCALAPPDATA%\Microsoft\PowerShell\7 并写入用户 PATH，不弹 UAC。
 Set-StrictMode -Version Latest
 
+Import-Module (Join-Path $PSScriptRoot 'BootstrapCommon.psm1') -Force
+
 $script:PwshVersion = '7.6.11'
 $script:ReleaseBase = 'https://github.com/PowerShell/PowerShell/releases/download/v{0}' -f $script:PwshVersion
+$script:HashesAsset = 'hashes.sha256'
+$script:HashesUrl = '{0}/{1}' -f $script:ReleaseBase, $script:HashesAsset
 $script:DownloadTimeoutSeconds = 120
 $script:InstallerTimeoutSeconds = 900
 $script:PermissionExitCodes = @(1603, 1625, 1620)
@@ -29,11 +33,20 @@ function Get-PwshBootstrapPackage {
     return [pscustomobject]@{
         Version        = $script:PwshVersion
         Architecture   = $Architecture
+        MsiFileName    = '{0}.msi' -f $baseName
+        ZipFileName    = '{0}.zip' -f $baseName
         MsiUrl         = '{0}/{1}.msi' -f $script:ReleaseBase, $baseName
         ZipUrl         = '{0}/{1}.zip' -f $script:ReleaseBase, $baseName
-        MsiSwitches    = @('/qn', '/norestart', 'ADD_PATH=1')
+        HashesUrl      = $script:HashesUrl
         ZipDestination = Join-Path $env:LOCALAPPDATA 'Microsoft\PowerShell\7'
     }
+}
+
+function Get-PwshBootstrapMsiArgumentList {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$MsiPath)
+
+    return @('/i', $MsiPath, '/qn', '/norestart', 'ADD_PATH=1')
 }
 
 function Get-PwshBootstrapManualCommand {
@@ -48,7 +61,7 @@ function Test-PwshBootstrapCommand {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Name)
 
-    return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
+    return [bool](Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue)
 }
 
 function Test-PwshBootstrapElevated {
@@ -73,7 +86,7 @@ function Invoke-PwshBootstrapWinget {
     [CmdletBinding()]
     param()
 
-    $command = Get-Command winget -ErrorAction SilentlyContinue
+    $command = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue
     if (-not $command) { return 127 }
 
     $arguments = @(
@@ -110,6 +123,10 @@ function Save-PwshBootstrapDownload {
     $ProgressPreference = 'SilentlyContinue'
     try {
         Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing -TimeoutSec $script:DownloadTimeoutSeconds
+    } catch {
+        # 下载中断时清掉半截文件，避免后续误把残留当作有效下载。
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction Ignore
+        throw
     } finally {
         $ProgressPreference = $previous
     }
@@ -121,7 +138,7 @@ function Install-PwshBootstrapMsi {
     param([Parameter(Mandatory)][string]$MsiPath)
 
     $msiexec = Join-Path $env:SystemRoot 'System32\msiexec.exe'
-    $arguments = @('/i', $MsiPath, '/qn', '/norestart', 'ADD_PATH=1')
+    $arguments = Get-PwshBootstrapMsiArgumentList -MsiPath $MsiPath
     $process = Start-Process -FilePath $msiexec -ArgumentList $arguments -PassThru
     if (-not $process.WaitForExit($script:InstallerTimeoutSeconds * 1000)) {
         try { $process.Kill() } catch { Write-Verbose "无法结束 msiexec：$($_.Exception.Message)" }
@@ -148,14 +165,8 @@ function Add-PwshBootstrapUserPath {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Directory)
 
-    $normalized = $Directory.TrimEnd('\')
-    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $parts = @($user -split ';' | Where-Object { $_ })
-    $present = @($parts | Where-Object { $_.TrimEnd('\') -ieq $normalized }).Count -gt 0
-    if (-not $present) {
-        $parts += $normalized
-        [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')
-    }
+    # 交给公共模块：读取原始注册表值（保留 %VAR% 与 REG_EXPAND_SZ），不重排、不吞空段。
+    return Add-BootstrapUserPath -Directory $Directory
 }
 
 function Invoke-PwshBootstrapEnsure7 {
@@ -207,11 +218,33 @@ function Invoke-PwshBootstrapEnsure7 {
     }
 
     # 分支 2：下载官方 MSI 静默安装。
-    $msiPath = Join-Path ([IO.Path]::GetTempPath()) ('PowerShell-{0}-win-{1}.msi' -f $package.Version, $package.Architecture)
+    $hashText = $null
+    $hashPath = Get-BootstrapTempFilePath -Extension '.sha256'
+    try {
+        & $report ('下载校验文件 {0}' -f $package.HashesUrl)
+        Save-PwshBootstrapDownload -Url $package.HashesUrl -Destination $hashPath
+        $hashText = Read-BootstrapTextFile -Path $hashPath
+    } catch {
+        & $report ('SHA-256 校验文件不可用，本次跳过校验（未校验）：{0}' -f $_.Exception.Message)
+    } finally {
+        Remove-Item -LiteralPath $hashPath -Force -ErrorAction Ignore
+    }
+
+    $msiPath = Get-BootstrapTempFilePath -Extension '.msi'
     $msiCode = -1
     try {
         & $report ('下载 {0}' -f $package.MsiUrl)
         Save-PwshBootstrapDownload -Url $package.MsiUrl -Destination $msiPath
+        $expectedHash = Get-BootstrapHashFromText -Text $hashText -FileName $package.MsiFileName
+        if (-not $expectedHash) {
+            & $report '未取得 MSI 的 SHA-256 摘要，跳过校验（未校验）'
+        } else {
+            $actualHash = Get-BootstrapFileHash -Path $msiPath
+            if ($actualHash -ne $expectedHash) {
+                throw ('SHA-256 校验失败：{0}（期望 {1}，实际 {2}）' -f $package.MsiFileName, $expectedHash, $actualHash)
+            }
+            & $report 'MSI SHA-256 校验通过'
+        }
         & $report '静默安装 MSI（/qn /norestart ADD_PATH=1）...'
         $msiCode = Install-PwshBootstrapMsi -MsiPath $msiPath
         $result.ExitCode = $msiCode
@@ -233,10 +266,20 @@ function Invoke-PwshBootstrapEnsure7 {
     # 分支 3：非提升会话且 MSI 因权限失败时，走免管理员 ZIP 回退。
     if (-not (Test-PwshBootstrapElevated) -and $script:PermissionExitCodes -contains $msiCode) {
         & $report ('当前会话非管理员，MSI 返回 {0}；改用免管理员 ZIP 解压到用户目录 ...' -f $msiCode)
-        $zipPath = Join-Path ([IO.Path]::GetTempPath()) ('PowerShell-{0}-win-{1}.zip' -f $package.Version, $package.Architecture)
+        $zipPath = Get-BootstrapTempFilePath -Extension '.zip'
         try {
             & $report ('下载 {0}' -f $package.ZipUrl)
             Save-PwshBootstrapDownload -Url $package.ZipUrl -Destination $zipPath
+            $expectedHash = Get-BootstrapHashFromText -Text $hashText -FileName $package.ZipFileName
+            if (-not $expectedHash) {
+                & $report '未取得 ZIP 的 SHA-256 摘要，跳过校验（未校验）'
+            } else {
+                $actualHash = Get-BootstrapFileHash -Path $zipPath
+                if ($actualHash -ne $expectedHash) {
+                    throw ('SHA-256 校验失败：{0}（期望 {1}，实际 {2}）' -f $package.ZipFileName, $expectedHash, $actualHash)
+                }
+                & $report 'ZIP SHA-256 校验通过'
+            }
             Expand-PwshBootstrapZip -ZipPath $zipPath -Destination $package.ZipDestination
             Add-PwshBootstrapUserPath -Directory $package.ZipDestination
             Sync-PwshBootstrapPath
@@ -255,8 +298,9 @@ function Invoke-PwshBootstrapEnsure7 {
         }
     }
 
+    if ($result.Detail) { & $report $result.Detail }
     & $report 'PowerShell 7 安装失败，请按手动命令安装后重跑'
     return $result
 }
 
-Export-ModuleMember -Function Get-PwshBootstrapArchitecture, Get-PwshBootstrapPackage, Get-PwshBootstrapManualCommand, Invoke-PwshBootstrapEnsure7
+Export-ModuleMember -Function Get-PwshBootstrapArchitecture, Get-PwshBootstrapPackage, Get-PwshBootstrapManualCommand, Get-PwshBootstrapMsiArgumentList, Invoke-PwshBootstrapEnsure7
