@@ -407,25 +407,58 @@ function Wait-WingetBootstrapCommand {
     return $false
 }
 
-function Invoke-WingetBootstrapSourceUpdate {
+function Get-WingetBootstrapSourceUpdateArgumentList {
     [CmdletBinding()]
-    param([int]$TimeoutSeconds = $script:SourceUpdateTimeoutSeconds)
+    param()
+
+    # winget 1.30.320 的 source update 只接受源相关选项；--accept-source-agreements
+    # 属于 install/upgrade，传给 source update 会报「无法识别参数名称」。
+    return @('source', 'update', '--disable-interactivity')
+}
+
+function Get-WingetBootstrapSourceResetArgumentList {
+    [CmdletBinding()]
+    param()
+
+    return @('source', 'reset', '--force', '--disable-interactivity')
+}
+
+function Invoke-WingetBootstrapWingetCommand {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string[]]$Arguments,
+        [int]$TimeoutSeconds = $script:SourceUpdateTimeoutSeconds
+    )
 
     $command = Get-Command winget -ErrorAction SilentlyContinue
     if (-not $command) { return 127 }
 
-    $arguments = @('source', 'update', '--accept-source-agreements', '--disable-interactivity')
     try {
-        $process = Start-Process -FilePath $command.Source -ArgumentList $arguments -NoNewWindow -PassThru
+        $process = Start-Process -FilePath $command.Source -ArgumentList $Arguments -NoNewWindow -PassThru
         if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-            try { $process.Kill() } catch { Write-Verbose "无法结束 winget source update：$($_.Exception.Message)" }
+            try { $process.Kill() } catch { Write-Verbose "无法结束 winget：$($_.Exception.Message)" }
             return 124
         }
         return $process.ExitCode
     } catch {
-        Write-Verbose "winget source update 失败：$($_.Exception.Message)"
+        Write-Verbose "winget $($Arguments -join ' ') 失败：$($_.Exception.Message)"
         return 128
     }
+}
+
+function Invoke-WingetBootstrapSourceUpdate {
+    [CmdletBinding()]
+    param([int]$TimeoutSeconds = $script:SourceUpdateTimeoutSeconds)
+
+    $updateArguments = Get-WingetBootstrapSourceUpdateArgumentList
+    $code = Invoke-WingetBootstrapWingetCommand -Arguments $updateArguments -TimeoutSeconds $TimeoutSeconds
+    if ($code -eq 0) { return 0 }
+
+    # 新装 winget 的源可能尚未初始化：按官方支持的方式先重置源，再更新一次。
+    Write-Verbose "winget source update 退出码 $code，尝试重置源后重试"
+    $resetCode = Invoke-WingetBootstrapWingetCommand -Arguments (Get-WingetBootstrapSourceResetArgumentList) -TimeoutSeconds $TimeoutSeconds
+    if ($resetCode -ne 0) { return $resetCode }
+    return Invoke-WingetBootstrapWingetCommand -Arguments $updateArguments -TimeoutSeconds $TimeoutSeconds
 }
 
 function Invoke-WingetBootstrapEnsure {
@@ -547,4 +580,4 @@ function Invoke-WingetBootstrapEnsure {
     }
 }
 
-Export-ModuleMember -Function Get-WingetBootstrapArchitecture, Get-WingetBootstrapWindowsAppsDirectory, Get-WingetBootstrapPackage, Get-WingetBootstrapDependency, Get-WingetBootstrapManualCommand, Test-WingetBootstrapCommand, Test-WingetBootstrapAppInstaller, Test-WingetBootstrapDependency, Test-WingetBootstrapDownload, Sync-WingetBootstrapPath, Add-WingetBootstrapWindowsAppsPath, Save-WingetBootstrapDownload, Expand-WingetBootstrapZip, Get-WingetBootstrapErrorCode, Invoke-WingetBootstrapAppx, Install-WingetBootstrapPackage, Resolve-WingetBootstrapDependencyPath, Install-WingetBootstrapDependencySet, Get-WingetBootstrapVersion, Wait-WingetBootstrapCommand, Invoke-WingetBootstrapSourceUpdate, Invoke-WingetBootstrapEnsure
+Export-ModuleMember -Function Get-WingetBootstrapArchitecture, Get-WingetBootstrapWindowsAppsDirectory, Get-WingetBootstrapPackage, Get-WingetBootstrapDependency, Get-WingetBootstrapManualCommand, Test-WingetBootstrapCommand, Test-WingetBootstrapAppInstaller, Test-WingetBootstrapDependency, Test-WingetBootstrapDownload, Sync-WingetBootstrapPath, Add-WingetBootstrapWindowsAppsPath, Save-WingetBootstrapDownload, Expand-WingetBootstrapZip, Get-WingetBootstrapErrorCode, Invoke-WingetBootstrapAppx, Install-WingetBootstrapPackage, Resolve-WingetBootstrapDependencyPath, Install-WingetBootstrapDependencySet, Get-WingetBootstrapVersion, Wait-WingetBootstrapCommand, Get-WingetBootstrapSourceUpdateArgumentList, Get-WingetBootstrapSourceResetArgumentList, Invoke-WingetBootstrapWingetCommand, Invoke-WingetBootstrapSourceUpdate, Invoke-WingetBootstrapEnsure

@@ -338,6 +338,73 @@ Describe 'Winget Bootstrap · 确保 winget 分支' {
     }
 }
 
+Describe 'Winget Bootstrap · source 初始化' {
+    BeforeEach {
+        $global:WingetSourceTest = @{
+            Codes = [System.Collections.Queue]::new()
+            Calls = [System.Collections.ArrayList]@()
+        }
+        Mock -ModuleName WingetBootstrap Invoke-WingetBootstrapWingetCommand {
+            param($Arguments, $TimeoutSeconds)
+            $null = $global:WingetSourceTest.Calls.Add(($Arguments -join ' '))
+            if ($global:WingetSourceTest.Codes.Count -gt 0) {
+                return [int]$global:WingetSourceTest.Codes.Dequeue()
+            }
+            return 0
+        }
+    }
+
+    AfterEach {
+        Remove-Variable -Name WingetSourceTest -Scope Global -ErrorAction Ignore
+    }
+
+    It 'source update 命令行不含 --accept-source-agreements' {
+        $arguments = @(Get-WingetBootstrapSourceUpdateArgumentList)
+        $arguments[0] | Should -BeExactly 'source'
+        $arguments[1] | Should -BeExactly 'update'
+        $arguments | Should -Not -Contain '--accept-source-agreements'
+        $arguments | Should -Contain '--disable-interactivity'
+    }
+
+    It 'source reset 使用 --force，且同样不含接受协议参数' {
+        $arguments = @(Get-WingetBootstrapSourceResetArgumentList)
+        $arguments[0] | Should -BeExactly 'source'
+        $arguments[1] | Should -BeExactly 'reset'
+        $arguments | Should -Contain '--force'
+        $arguments | Should -Not -Contain '--accept-source-agreements'
+    }
+
+    It 'source update 成功时不重置源' {
+        $code = Invoke-WingetBootstrapSourceUpdate
+        $code | Should -Be 0
+        @($global:WingetSourceTest.Calls).Count | Should -Be 1
+        $global:WingetSourceTest.Calls[0] | Should -BeExactly 'source update --disable-interactivity'
+    }
+
+    It 'source update 失败时先 reset --force 再 update' {
+        $global:WingetSourceTest.Codes.Enqueue(1)
+        $global:WingetSourceTest.Codes.Enqueue(0)
+        $global:WingetSourceTest.Codes.Enqueue(0)
+
+        $code = Invoke-WingetBootstrapSourceUpdate
+        $code | Should -Be 0
+        $calls = @($global:WingetSourceTest.Calls)
+        $calls.Count | Should -Be 3
+        $calls[0] | Should -BeExactly 'source update --disable-interactivity'
+        $calls[1] | Should -BeExactly 'source reset --force --disable-interactivity'
+        $calls[2] | Should -BeExactly 'source update --disable-interactivity'
+    }
+
+    It 'reset 也失败时不再重试 update，返回 reset 退出码' {
+        $global:WingetSourceTest.Codes.Enqueue(1)
+        $global:WingetSourceTest.Codes.Enqueue(2)
+
+        $code = Invoke-WingetBootstrapSourceUpdate
+        $code | Should -Be 2
+        @($global:WingetSourceTest.Calls).Count | Should -Be 2
+    }
+}
+
 Describe 'Winget Bootstrap · 脚本接线' {
     It 'Bootstrap.ps1 在依赖计划前调用 WingetBootstrap 模块' {
         $bootstrapPath = Join-Path $PSScriptRoot '..\..\Bootstrap.ps1'

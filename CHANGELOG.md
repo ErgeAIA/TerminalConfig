@@ -5,7 +5,7 @@
 ## 2026-12-14
 
 ### 修复
-- Bootstrap 在缺少 winget 的 Windows 上按用户安装“应用安装程序”（App Installer）：PowerShell 7 就绪后先检测 winget，缺失时从固定 `winget-cli v1.30.320` 下载官方 MSIX bundle，`Add-AppxPackage` 按用户注册（无需管理员、不弹 UAC）；bundle 报 `0x80073CF3` 时再下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐缺失框架后重试；已装依赖跳过，已注册但别名未生效时只刷新 PATH；安装后在 `%LOCALAPPDATA%\Microsoft\WindowsApps` 刷新 PATH、复检 `winget --version` 并执行一次 `winget source update --accept-source-agreements`；失败时给出一行可复制的手动命令并继续原计划（DEC-060）
+- Bootstrap 在缺少 winget 的 Windows 上按用户安装“应用安装程序”（App Installer）：PowerShell 7 就绪后先检测 winget，缺失时从固定 `winget-cli v1.30.320` 下载官方 MSIX bundle，`Add-AppxPackage` 按用户注册（无需管理员、不弹 UAC）；bundle 报 `0x80073CF3` 时再下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐缺失框架后重试；已装依赖跳过，已注册但别名未生效时只刷新 PATH；安装后在 `%LOCALAPPDATA%\Microsoft\WindowsApps` 刷新 PATH、复检 `winget --version` 并执行一次 `winget source update --disable-interactivity`（`source update` 不接受 `--accept-source-agreements`；失败时先 `winget source reset --force` 再重试一次）；失败时给出一行可复制的手动命令并继续原计划（DEC-060）
 - Bootstrap 在缺少 winget 的 Windows 上不再停在「PowerShell 7 仍不可用」并退出 2：没有 pwsh 时自动从官方固定 LTS 版本（7.6.11）下载 MSI 静默安装（`/qn /norestart ADD_PATH=1`）；非管理员且 MSI 因权限失败（1603/1625/1620）时，回退到官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写入用户 PATH，不弹 UAC；安装后刷新会话 PATH，找到 pwsh 即自动重跑（DEC-059）
 
 ### 新增

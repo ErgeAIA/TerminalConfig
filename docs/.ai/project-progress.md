@@ -19,11 +19,12 @@ description: >
 
 - **最后更新**：2026-12-14 Bootstrap 缺 winget 时自动安装 App Installer（DEC-060）
   - 新增 `tools/env/WingetBootstrap.psm1` 的 `Invoke-WingetBootstrapEnsure`，在 `tools/Bootstrap.ps1` 的 PowerShell 7 就绪后、依赖计划前执行：已有 winget 跳过；已有 App Installer 但别名未生效只刷新 PATH；缺失时下载固定 `winget-cli v1.30.320` 的官方 MSIX bundle，`Add-AppxPackage` 按用户安装（无需管理员、不弹 UAC）
-  - bundle 报 `0x80073CF3` 时才下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐，已装框架跳过；`0x80073CFB` / `0x80073D06` 视为已安装，`0x80073D02` 重试一次；安装后刷新 `%LOCALAPPDATA%\Microsoft\WindowsApps`、复检 `winget --version` 并执行一次 `winget source update --accept-source-agreements`
+  - bundle 报 `0x80073CF3` 时才下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐，已装框架跳过；`0x80073CFB` / `0x80073D06` 视为已安装，`0x80073D02` 重试一次；安装后刷新 `%LOCALAPPDATA%\Microsoft\WindowsApps`、复检 `winget --version` 并执行一次 `winget source update --disable-interactivity`（不带 `--accept-source-agreements`；失败时先 `winget source reset --force` 再重试）
   - 下载跟随重定向并校验扩展名/最小体积；超时 120s / 30s / 180s；失败给一行可复制手动命令并继续原计划，退出码语义不变；幂等
-  - 新增 `WingetBootstrap.Tests.ps1` 20 条 mock 用例（包/依赖构造、下载校验、错误码、安装重试、PATH 刷新、各分支与脚本接线），不联网、不调用 winget 或 `Add-AppxPackage`
+  - 新增 `WingetBootstrap.Tests.ps1` 25 条 mock 用例（包/依赖构造、下载校验、错误码、安装重试、PATH 刷新、各分支、source update/reset 参数与回退、脚本接线），不联网、不调用 winget 或 `Add-AppxPackage`
   - 文档：CHANGELOG 2026-12-14、DEC-060、README 与 `docs/getting-started.md` 的 winget 前置说明同步
-  - 验证：Pester **289 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）、`-Contrast` 双主题各 40/40、`Test-GroupManifest` 34 组、`New-ProfileArtifact -Check` 一致；页面 308,607 bytes ≤ 327,680；v1.30.320 bundle/依赖 zip URL 实测可达；PR [#3](https://github.com/ErgeAIA/TerminalConfig/pull/3) CI run 49209751261 success（285 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean）
+  - 验证：Pester **294 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）、`-Contrast` 双主题各 40/40、`Test-GroupManifest` 34 组、`New-ProfileArtifact -Check` 一致；页面 308,607 bytes ≤ 327,680；v1.30.320 bundle/依赖 zip URL 实测可达；PR [#3](https://github.com/ErgeAIA/TerminalConfig/pull/3) CI run 49209751261 success（285 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean）
+  - 沙盒复测反馈修正：`winget source update` 不接受 `--accept-source-agreements`（会报「无法识别参数名称」）；已去掉该参数，失败时按 `winget source reset --force` → `winget source update` 回退，并新增 5 条参数/回退用例（总 25 条）
   - 未验证：Windows Sandbox 真实缺 winget 环境的安装全流程（由协调员复测）；arm64 实机；Owner 对进度与手动命令文案的验收
 - **最后更新**：2026-12-14 Bootstrap 缺 winget 时自动安装 PowerShell 7（DEC-059）
   - `tools/Bootstrap.ps1` 第 0 步改为调用新模块 `tools/env/PwshBootstrap.psm1` 的 `Invoke-PwshBootstrapEnsure7`：已有 pwsh 跳过；有 winget 保持原命令与行为；无 winget 或 winget 安装后仍无 pwsh → 下载固定 LTS **7.6.11** 官方 MSI，`/qn /norestart ADD_PATH=1` 静默安装；非提升会话且 MSI 返回 1603/1625/1620 → 官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写用户 PATH（免管理员、不弹 UAC）；安装后刷新 PATH 并以 pwsh 重跑
