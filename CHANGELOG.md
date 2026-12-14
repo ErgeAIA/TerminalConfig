@@ -2,6 +2,17 @@
 
 本项目所有值得注意的变更都记录在此文件中，按日期倒序排列（不使用版本号）。
 
+## 2026-12-14
+
+### 修复
+- Bootstrap 在缺少 winget 的 Windows 上不再停在「PowerShell 7 仍不可用」并退出 2：没有 pwsh 时自动从官方固定 LTS 版本（7.6.11）下载 MSI 静默安装（`/qn /norestart ADD_PATH=1`）；非管理员且 MSI 因权限失败（1603/1625/1620）时，回退到官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写入用户 PATH，不弹 UAC；安装后刷新会话 PATH，找到 pwsh 即自动重跑（DEC-059）
+
+### 新增
+- 新增 `tools/env/PwshBootstrap.psm1` 与 `Bootstrap.Tests.ps1`：固定版本 URL/架构映射/MSI 参数、缺 winget、winget 失败回退、ZIP 回退与手动命令均由 mock 覆盖，不联网、不调用 winget 或 msiexec（DEC-059）
+
+### 变更
+- README 与 `docs/getting-started.md` 的 winget 前置说明同步：仅缺 PowerShell 7 时不需要 winget，Bootstrap 会直接下载官方 MSI（DEC-059）
+
 ## 2026-12-13
 
 ### 新增

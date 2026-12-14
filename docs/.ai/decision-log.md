@@ -2,7 +2,7 @@
 title: Decision Log
 type: decision-log
 project: TerminalConfig
-updated: 2026-12-13
+updated: 2026-12-14
 priority: higher-than-prd
 description: >
   开发过程决策日志，优先级高于 PRD；冲突时以本文件最新条目为准并回写 PRD/ADR。
@@ -15,6 +15,19 @@ description: >
 > **优先级高于 PRD**：冲突时以本文件最新决策为准，并回写 PRD/ADR。
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
+
+## DEC-059: Bootstrap 缺 winget 时自动下载 MSI 安装 PowerShell 7
+
+- **日期**：2026-12-14
+- **背景**：Windows Sandbox 实测（2026-12-14，PS 5.1.26100、无 winget、无 pwsh）中 `powershell -NoProfile -File tools\Bootstrap.ps1` 4 秒后以退出码 2 结束，EnvCheck 与页面生成均被跳过；原第 0 步只在 winget 存在时尝试安装 pwsh。Owner 选定：缺 winget 时下载官方 MSI 自动安装 PowerShell 7，再以 pwsh 自动重跑。
+- **决策**：
+  - 第 0 步逻辑抽到新模块 `tools/env/PwshBootstrap.psm1`（`Invoke-PwshBootstrapEnsure7`），`Bootstrap.ps1` 只负责导入模块、打印进度、失败时给一行手动命令并 `exit 2`。模块化是为了让分支可用 Pester mock 覆盖，脚本本身保持薄入口。
+  - 版本固定为 **7.6.11**（LTS，2026-12-08 发布），来源 `https://github.com/PowerShell/PowerShell/releases/tag/v7.6.11` 与 `https://learn.microsoft.com/powershell/scripting/install/powershell-support-lifecycle`；运行时只访问固定下载 URL，不调用 GitHub API，避免鉴权与限流。架构按 `PROCESSOR_ARCHITECTURE` 选择：`ARM64` → arm64，其余 → x64。
+  - 分支顺序：① 已有 pwsh → 直接跳过；② 有 winget → 保持原命令与行为（`winget install --id Microsoft.PowerShell ...`）；③ winget 安装后仍无 pwsh，或本来没有 winget → 下载官方 MSI，`msiexec /i <msi> /qn /norestart ADD_PATH=1` 静默安装；④ 非提升会话且 MSI 返回 1603/1625/1620 → 免管理员回退：下载官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写入用户 PATH，不弹 UAC。每步一行进度；安装后刷新会话 PATH 再探测 pwsh。
+  - 失败路径统一返回手动一行命令（`iwr <msi> -OutFile ...; Start-Process msiexec ... -Wait`）并退出 2；下载超时 120s、安装器超时 900s，超时即结束进程，不挂起。幂等：pwsh 可用时第 0 步不产生任何动作。
+  - 测试只用 mock：URL/架构/MSI 参数构造、已有 pwsh、缺 winget、winget 成功/失败、ZIP 回退、权限码与提升会话边界、全部失败的手动命令；不联网、不调用 winget 或 msiexec。README 与 `docs/getting-started.md` 的 winget 前置说明同步为「仅缺 PowerShell 7 时不需要 winget」。
+- **验证**：`Invoke-Tests.ps1 -Lint` **269 passed / 0 failed / 0 skipped**（原 255 + 新增 14）+ PSScriptAnalyzer clean；`New-ConfigPreview.ps1 -Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）、`-Contrast` 夜灯/晨光各 40/40（最低 3.91:1 / 3.45:1）、`Test-GroupManifest` `groups=20 helpGroups=14 total=34`、`New-ProfileArtifact -Check` 一致；页面 308,607 bytes ≤ 327,680。Windows PowerShell 5.1 实测可导入模块并构造 x64 URL/手动命令；对 v7.6.11 的 win-x64/arm64 MSI 与 ZIP 资源 URL 做 HEAD 检查均可达（200）。
+- **未验证**：Windows Sandbox 全流程真实安装（MSI 与 ZIP 回退均未在真实缺 winget 环境执行，按任务由协调员复核后复测）；Owner 对进度输出与手动命令文案的验收。
 
 ## DEC-058: v0.1.1 收口：主检出重生成分享版页面并重拍当前截图
 

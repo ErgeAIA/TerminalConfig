@@ -2,7 +2,7 @@
 title: Project Progress
 type: project-progress
 project: TerminalConfig
-updated: 2026-12-13
+updated: 2026-12-14
 description: >
   项目开发进度实时记录：阶段、分支、代码状态、最近进展。每次会话更新。
   AI 在本文件新增进展或修改当前状态后，必须同步更新 frontmatter 的 updated 字段为当日日期（YYYY-MM-DD）。
@@ -17,6 +17,13 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-14 Bootstrap 缺 winget 时自动安装 PowerShell 7（DEC-059）
+  - `tools/Bootstrap.ps1` 第 0 步改为调用新模块 `tools/env/PwshBootstrap.psm1` 的 `Invoke-PwshBootstrapEnsure7`：已有 pwsh 跳过；有 winget 保持原命令与行为；无 winget 或 winget 安装后仍无 pwsh → 下载固定 LTS **7.6.11** 官方 MSI，`/qn /norestart ADD_PATH=1` 静默安装；非提升会话且 MSI 返回 1603/1625/1620 → 官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写用户 PATH（免管理员、不弹 UAC）；安装后刷新 PATH 并以 pwsh 重跑
+  - 进度每步一行；下载 120s / 安装 900s 超时；全部失败给一行可复制手动命令并 `exit 2`；幂等（pwsh 可用时零动作）
+  - 新增 `tools/env/tests/Bootstrap.Tests.ps1` 14 条 mock 用例（URL/架构/MSI 参数、缺 winget、winget 成功/失败、ZIP 回退、权限码边界、手动命令），不联网、不调用 winget/msiexec；`Invoke-Tests.ps1` 加入该测试与模块 lint 目标
+  - 文档：CHANGELOG 2026-12-14；README 与 `docs/getting-started.md` 的 winget 前置说明同步；getting-started 事实表行号更新
+  - 验证：Pester **269 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）、`-Contrast` 双主题各 40/40、`Test-GroupManifest` 34 组、`New-ProfileArtifact -Check` 一致；页面 308,607 bytes ≤ 327,680；PS 5.1 可导入模块并构造 URL/手动命令；v7.6.11 x64/arm64 MSI 与 ZIP URL HEAD 200
+  - 未验证：Windows Sandbox 真实缺 winget 环境的 MSI/ZIP 安装全流程（由协调员复核后复测）；Owner 对进度与手动命令文案的验收
 - **最后更新**：2026-12-13 v0.1.1 收口：主检出重生成分享版页面并重拍当前截图（DEC-058）
   - PR #1 / 分支 `release/v0.1.1` 已存在（HEAD `00e4343`），本轮接管收口，不新建分支/PR
   - 发现并修复：worktree 生成的 `config-preview.html` 含主检出绝对路径 `D:\Workspace\Code\TerminalConfig`，主检出 `-Check -Share` 失败；在项目工作区 `-Share` 重生成后页面回到健康态（退出码 0、待处理 0），身份值 grep 0 命中
