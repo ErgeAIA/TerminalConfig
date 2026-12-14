@@ -27,7 +27,7 @@ cd D:\Workspace\Code\TerminalConfig
 ## 第 0 步：前置准备
 
 - Windows 10/11。
-- 能联网（安装依赖需要 winget；winget 随“应用安装程序”提供）。
+- 能联网（安装依赖需要 winget；winget 随“应用安装程序”提供。只缺 PowerShell 7 时不需要 winget，Bootstrap 会直接下载官方 MSI）。
 - 仓库克隆到固定目录：
 
 ```powershell
@@ -42,7 +42,7 @@ winget install --id Git.Git --exact --source winget
 
 **失败了怎么办**
 
-- `winget` 不存在：在 Microsoft Store 安装“应用安装程序”，或从 GitHub 安装 `microsoft/winget-cli` 后重开终端。
+- `winget` 不存在：在 Microsoft Store 安装“应用安装程序”，或从 GitHub 安装 `microsoft/winget-cli` 后重开终端。若只是缺 PowerShell 7，可跳过此步——Bootstrap 会自动下载官方 MSI。
 - 下载中断（代理/网络）：重试同一条命令；`winget` 的失败不会留下半配置，重跑是安全的。
 
 ---
@@ -125,7 +125,7 @@ pwsh -NoProfile -File tools\Bootstrap.ps1
 
 它做四件事，且**幂等**（已满足的步骤自动跳过）：
 
-1. 确保运行在 PowerShell 7；没有就先用 winget 安装，再自动以 `pwsh` 重跑；
+1. 确保运行在 PowerShell 7；没有就先用 winget 安装，没有 winget 时下载官方 MSI（必要时免管理员 ZIP 回退），再自动以 `pwsh` 重跑；
 2. 按 `tools\env\deps.json` 检测 → 计划 → 执行（安装/升级依赖、重建链接、写入 Windows Terminal 设置）；
 3. 复检；
 4. 列出仍需人工处理的项（典型是需要管理员的字体与 Git Bash）。
@@ -410,9 +410,10 @@ erge profile diff                 # 只看当前生效了哪些组
 | 体检退出码映射 | `tools/env/TerminalEnv.psm1:368-377`、`tools/Invoke-EnvCheck.ps1:88-96` |
 | 体检 JSON 四个键 | `tools/Invoke-EnvCheck.ps1:42-50` |
 | 依赖项数（14）与 id | `tools/env/deps.json:4-250` |
-| Bootstrap 四步与幂等 | `tools/Bootstrap.ps1:1-6`、`tools/Bootstrap.ps1:49-83` |
-| Bootstrap 在 Windows PowerShell 下自举 pwsh | `tools/Bootstrap.ps1:29-43` |
-| Bootstrap 拿不到 pwsh 时退出 2 | `tools/Bootstrap.ps1:36-39` |
+| Bootstrap 四步与幂等 | `tools/Bootstrap.ps1:1-6`、`tools/Bootstrap.ps1:43-77` |
+| Bootstrap 在 Windows PowerShell 下自举 pwsh | `tools/Bootstrap.ps1:26-37` |
+| Bootstrap 拿不到 pwsh 时退出 2 | `tools/Bootstrap.ps1:29-33` |
+| PowerShell 7 固定版本与 MSI/ZIP 回退 | `tools/env/PwshBootstrap.psm1:1-10` |
 | EnvSetup 参数 | `tools/Invoke-EnvSetup.ps1:2-13` |
 | EnvSetup 交互键（回车/编号/区间/a/n/q/l） | `tools/Invoke-EnvSetup.ps1:126-145` |
 | `-Only` 用 id、未知 id 忽略 | `tools/Invoke-EnvSetup.ps1:77-84` |

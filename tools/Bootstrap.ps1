@@ -1,6 +1,6 @@
 ﻿# tools/Bootstrap.ps1 —— 新机 / 新 Windows 用户一键引导（非交互）
 # 运行：pwsh -NoProfile -File tools\Bootstrap.ps1
-#   0) 确保运行在 PowerShell 7：缺失则用 winget 安装，并以 pwsh 自动重跑
+#   0) 确保运行在 PowerShell 7：缺失则用 winget / 官方 MSI 安装（必要时免管理员 ZIP 回退），并以 pwsh 自动重跑
 #   1) 按 tools/env/deps.json 检测 → 计划 → 执行（安装依赖、重建链接、写入 Windows Terminal 设置）
 #   2) 复检并输出仍需人工处理的项
 # 幂等：已满足的步骤自动跳过；需管理员权限的项在普通会话下标为「需人工」。
@@ -19,22 +19,16 @@ function Sync-SessionPath {
     $env:Path = (@($machine, $user) | Where-Object { $_ }) -join ';'
 }
 
-function Test-CommandAvailable([string]$Name) {
-    return [bool](Get-Command $Name -ErrorAction SilentlyContinue)
-}
-
 Write-Host '=== TerminalConfig 引导 ===' -ForegroundColor Cyan
 Sync-SessionPath
+Import-Module (Join-Path $PSScriptRoot 'env\PwshBootstrap.psm1') -Force
 
 # ---------- 0) 确保运行在 PowerShell 7 ----------
 if ($PSVersionTable.PSEdition -ne 'Core') {
-    if (-not (Test-CommandAvailable 'pwsh') -and (Test-CommandAvailable 'winget')) {
-        Write-Warn '未检测到 PowerShell 7，先安装 Microsoft.PowerShell ...'
-        & winget install --id Microsoft.PowerShell --exact --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
-        Sync-SessionPath
-    }
-    if (-not (Test-CommandAvailable 'pwsh')) {
-        Write-Warn 'PowerShell 7 仍不可用：请安装后新开 pwsh 窗口重跑，或手动完成依赖安装'
+    $ensure = Invoke-PwshBootstrapEnsure7 -Progress { param([string]$Message) Write-Host "[bootstrap] $Message" -ForegroundColor Cyan }
+    if (-not $ensure.Ready) {
+        Write-Warn 'PowerShell 7 仍不可用。可复制执行下面的命令手动安装，然后重跑本脚本：'
+        Write-Host "  $($ensure.ManualCommand)" -ForegroundColor Yellow
         exit 2
     }
     Write-Step '以 PowerShell 7 重新启动引导 ...'
