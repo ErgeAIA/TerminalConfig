@@ -27,7 +27,7 @@ cd D:\Workspace\Code\TerminalConfig
 ## 第 0 步：前置准备
 
 - Windows 10/11。
-- 能联网（安装依赖需要 winget；Bootstrap 会先确保 winget：已可用则跳过，缺失时按用户安装“应用安装程序”（App Installer）及其运行库，无需管理员。只有 App Installer 查询或安装失败时才需要按下面的失败处置手动处理）。
+- 能联网（安装依赖需要 winget；Bootstrap 在 PowerShell 7 就绪后会确保 winget：已可用则跳过，缺失时按用户安装“应用安装程序”（App Installer）及其运行库，无需管理员。只有 App Installer 查询或安装失败时才需要按下面的失败处置手动处理）。
 - 仓库克隆到固定目录：
 
 ```powershell
@@ -125,7 +125,7 @@ pwsh -NoProfile -File tools\Bootstrap.ps1
 
 它做四件事，且**幂等**（已满足的步骤自动跳过）：
 
-1. 确保运行在 PowerShell 7；没有就先确保 winget（缺失时按用户安装 App Installer，无需管理员），再用 winget 安装 pwsh（失败时回退官方 MSI，必要时免管理员 ZIP 回退），再自动以 `pwsh` 重跑；
+1. 确保运行在 PowerShell 7：有 winget 时用 winget 安装；失败时回退官方 MSI；非管理员且 MSI 因权限失败时改用官方 ZIP 解压到 `%LOCALAPPDATA%\Microsoft\PowerShell\7` 并写入用户 PATH，不需要管理员；安装后自动以 `pwsh` 重跑。随后确保 winget（缺失时按用户安装 App Installer 及运行库，无需管理员）；
 2. 按 `tools\env\deps.json` 检测 → 计划 → 执行（安装/升级依赖、重建链接、写入 Windows Terminal 设置）；
 3. 复检；
 4. 列出仍需人工处理的项（典型是需要管理员的字体与 Git Bash）。

@@ -121,7 +121,7 @@ WezTerm 只收编**定制层**：`config/`、`events/` 两个目录的真源在�
 pwsh -NoProfile -File tools\Bootstrap.ps1
 ```
 
-全新机器还没有 PowerShell 7 时，可以用系统自带的 Windows PowerShell 跑同一脚本；它会先确保 winget（缺失时按用户安装官方 App Installer 及其运行库，无需管理员），再用 winget 安装 pwsh（失败时回退官方 MSI，必要时免管理员 ZIP 回退），然后自动以 pwsh 7 重新执行，无需手动重跑：
+全新机器还没有 PowerShell 7 时，可以用系统自带的 Windows PowerShell 跑同一脚本；它会先确保 PowerShell 7（有 winget 时用 winget 安装；失败时回退官方 MSI；非管理员且 MSI 因权限失败时改用官方 ZIP 解压到用户目录并写入用户 PATH，全程不需要管理员），再确保 winget（缺失时按用户安装官方 App Installer 及其运行库，无需管理员），然后自动以 pwsh 7 重新执行，无需手动重跑：
 
 ```powershell
 powershell -NoProfile -File tools\Bootstrap.ps1

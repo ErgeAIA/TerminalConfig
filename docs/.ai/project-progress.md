@@ -17,6 +17,14 @@ description: >
 
 ## 当前状态
 
+- **最后更新**：2026-12-14 Bootstrap 加固：评审 4 Important + 4 Minor（DEC-061）
+  - 新增 `tools/env/BootstrapCommon.psm1`：`Join-BootstrapPathText` 纯函数 + 注册表薄封装（`DoNotExpandEnvironmentNames` 读原文、按原 `REG_EXPAND_SZ`/`REG_SZ` 写回、已包含不写、保留空段、合并后 >32767 跳过并警告）；`Get-BootstrapTempFilePath` GUID 临时名；SHA-256 摘要解析（支持 `hashes.sha256` 文件名行与 UTF-16 BOM）与文件校验
+  - winget 依赖改为按版本下限判断（VCLibs 14.0.33519.0 / UWPDesktop 14.0.33728.0 / WindowsAppRuntime 8000.616.304.0），`Detail` 写明「已装 x，低于要求 y」；依赖分支可选下载 `DesktopAppInstaller_Dependencies.json` 覆盖下限，拿不到回退常量且不算失败
+  - PowerShell MSI/ZIP 与 winget bundle/依赖 zip 下载后校验 SHA-256：摘要文件缺失 → 警告并记录未校验；不匹配 → 立即中止并清理；所有临时文件与解压目录改 GUID 名；下载异常也清理半截文件
+  - M1 删 `MsiSwitches`，新增 `Get-PwshBootstrapMsiArgumentList` 并真正用于 `msiexec`；M2 winget 别名等待 30s / 2s 并可读设置，失败文案区分「已注册但别名未生效」；M3 全部 `Get-Command -CommandType Application`
+  - I2 文档改为真实顺序（先 pwsh 7、再 winget）：README、`docs/getting-started.md` 两处、CHANGELOG 新增当日「修复」条；不改历史条目
+  - 验证：全量 Pester **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`-Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）；真实发布摘要文件探测解析与 `curl` 原文一致；PR [#4](https://github.com/ErgeAIA/TerminalConfig/pull/4) CI run 49218668260 success（干净 runner 331 passed / 0 failed / 4 skipped，PSScriptAnalyzer clean）
+  - 未验证：Windows Sandbox 真实安装全流程、arm64 实机、发布方 JSON 实际 schema；CI 待推送后确认
 - **最后更新**：2026-12-14 Bootstrap 缺 winget 时自动安装 App Installer（DEC-060）
   - 新增 `tools/env/WingetBootstrap.psm1` 的 `Invoke-WingetBootstrapEnsure`，在 `tools/Bootstrap.ps1` 的 PowerShell 7 就绪后、依赖计划前执行：已有 winget 跳过；已有 App Installer 但别名未生效只刷新 PATH；缺失时下载固定 `winget-cli v1.30.320` 的官方 MSIX bundle，`Add-AppxPackage` 按用户安装（无需管理员、不弹 UAC）
   - bundle 报 `0x80073CF3` 时才下载依赖 zip，按 VCLibs → VCLibs.UWPDesktop → Windows App Runtime 顺序补齐，已装框架跳过；`0x80073CFB` / `0x80073D06` 视为已安装，`0x80073D02` 重试一次；安装后刷新 `%LOCALAPPDATA%\Microsoft\WindowsApps`、复检 `winget --version` 并执行一次 `winget source update --disable-interactivity`（不带 `--accept-source-agreements`；失败时先 `winget source reset --force` 再重试）

@@ -16,6 +16,20 @@ description: >
 > 格式：`## DEC-NNN: 标题`，新条目置顶，NNN 三位递增。
 > 字段：`- **日期**：` / `- **背景**：` / `- **决策**：` / `- **验证**：`
 
+## DEC-061: Bootstrap 加固：依赖版本下限、PATH 原类型回写、哈希校验与临时名
+
+- **日期**：2026-12-14
+- **背景**：Bootstrap 只读代码评审结论 Needs changes：0 Critical / 4 Important / 9 Minor。本轮修 4 个 Important（I1 依赖只比包名、I2 文档与实现顺序矛盾、I3 PATH 整串回写破坏 `REG_EXPAND_SZ`、I4 固定临时名且无哈希校验）与 4 个指定 Minor（M1 `MsiSwitches` 死属性、M2 winget 别名等待过短、M3 `Get-Command` 未限定 Application、M7 下载异常残留半截文件），为 v0.1.2 扫清阻断；不改第 0 / 0.5 步顺序、不改 `VERSION`、不动 `tools/preview/**` 与 `deps.json` 项。
+- **决策**：
+  - **I1 依赖版本下限**：新增 `BootstrapCommon.psm1` 之外的模块内常量 `$script:DependencyMinimumVersions`（VCLibs 14.0.33519.0、VCLibs.UWPDesktop 14.0.33728.0、WindowsAppRuntime 8000.616.304.0）；`Get-WingetBootstrapDependencyState` 用 `Get-AppxPackage -Name` 返回的最高 `Version` 与下限比较，低于下限视为需安装，`Detail` 写明「已装 x，低于要求 y」；`Test-WingetBootstrapDependency` 保留为布尔包装。发布方若提供 `DesktopAppInstaller_Dependencies.json`，`Invoke-WingetBootstrapEnsure` 会在依赖分支尝试下载并由 `ConvertFrom-WingetBootstrapDependencyManifest` 解析（支持 `dependencies` 数组、根数组与包名→版本映射），解析成功时覆盖内置下限；下载或解析失败只提示并按内置下限继续，不算失败。
+  - **I2 文档顺序**：不改代码顺序（先保 pwsh 7、再保 winget 是已发布行为）。README、`docs/getting-started.md`（两处）改成真实顺序，并写明无管理员时 MSI 权限失败会回退官方 ZIP + 用户 PATH；CHANGELOG 不改历史条目，另加当日「修复」条更正措辞。
+  - **I3 PATH 写回**：新增 `BootstrapCommon.psm1` 的 `Join-BootstrapPathText`（纯函数）与 `Get/Set-BootstrapUserPathValue`（注册表薄封装）。读取用 `RegistryKey.GetValue(..., DoNotExpandEnvironmentNames)`，保留 `%VAR%` 原文；原值为 `REG_EXPAND_SZ` 时按 `REG_EXPAND_SZ` 写回，否则 `REG_SZ`；已包含目标目录时不写；追加保留原顺序与空段（不做 `Where-Object { $_ }` 重排）；合并后超过 32767 字符时跳过写入并 `Write-Warning`。`Add-PwshBootstrapUserPath` 与 `Add-WingetBootstrapWindowsAppsPath` 的持久用户 PATH 部分都委托给该公共函数。
+  - **I4 临时名与哈希**：新增 `Get-BootstrapTempFilePath`（`bootstrap-<GUID><后缀>`），PowerShell MSI/ZIP、winget bundle/依赖 zip/解压目录、摘要与清单临时文件全部改用唯一名。下载后校验 SHA-256：winget 两个资产分别与发布方 64 字节摘要文件比对；PowerShell MSI/ZIP 与 `hashes.sha256` 中对应文件名行比对（`Read-BootstrapTextFile` 支持 UTF-16 BOM）。摘要文件下载失败打警告继续并记录「未校验」；哈希不匹配立即抛错中止该安装，临时文件在 `finally` 中清理；`Save-*Download` 在下载异常时也删除半截文件。
+  - **Minor**：M1 删除 `MsiSwitches`，新增纯函数 `Get-PwshBootstrapMsiArgumentList` 并由 `Install-PwshBootstrapMsi` 使用；M2 winget 别名等待改为默认 30 秒 / 2 秒间隔（`Get-WingetBootstrapAliasWaitSetting` 可读），失败文案区分「App Installer 已注册但别名未生效」；M3 全部 `Get-Command` 加 `-CommandType Application`；M7 见 I4 的下载异常清理。
+  - 测试只用 mock / 临时目录 / HKCU 临时测试键：不联网、不调用 winget、`Add-AppxPackage` 或 `msiexec`；真实资产名固定为 `x64/Microsoft.VCLibs.140.00_14.0.33519.0_x64.appx`、`x64/Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x64.appx`、`x64/Microsoft.WindowsAppRuntime.1.8_8000.616.304.0_x64.appx` 用于钉住文件名模式。新增 `BootstrapCommon.Tests.ps1`，并更新 `Bootstrap.Tests.ps1`、`WingetBootstrap.Tests.ps1` 与 `Invoke-Tests.ps1` 的测试 / lint 清单。
+- **验证**：全量 `Invoke-Tests.ps1 -Lint` **335 passed / 0 failed / 0 skipped** + PSScriptAnalyzer clean；`New-ConfigPreview.ps1 -Check -Share` 一致（301.4 KB · stable `a9fb19fb8587`）；用真实发布摘要文件探测解析：winget bundle `b2e5161a…627a3c`、依赖 zip `30201a7a…b500a0`、PowerShell x64 MSI `630c66f5…9bdb87`、x64 ZIP `6be9b24d…a463a`，均与 `curl` 原文一致。
+- **未验证**：Windows Sandbox / 干净机器上的真实安装全流程（`Add-AppxPackage`、`msiexec`、真实大文件哈希耗时未实跑）；arm64 实机；发布方 `DesktopAppInstaller_Dependencies.json` 实际是否存在与 schema（当前按可选、失败回退处理）；CI 需推送后确认。
+
 ## DEC-060: Bootstrap 缺 winget 时按用户安装 App Installer
 
 - **日期**：2026-12-14
